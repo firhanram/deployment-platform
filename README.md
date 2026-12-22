@@ -26,7 +26,7 @@ pnpm format
 Before the first e2e run: `pnpm e2e:install`.
 
 The web dev server proxies `/api` to `API_URL` (default `http://localhost:3000`).
-The server reads `PORT` (default `3000`) and `DATABASE_FILE` (default `data/app.db`,
+The server reads `HOST` (default `127.0.0.1`), `PORT` (default `3000`) and `DATABASE_FILE` (default `data/app.db`,
 relative to `apps/server`).
 
 ## Docker
@@ -35,8 +35,10 @@ Run from the repository root:
 
 ```bash
 docker build -f apps/server/Dockerfile -t deployment-platform-server .
-docker run --rm -p 3000:3000 -v deployment-platform-data:/data deployment-platform-server
+docker run --rm -p 127.0.0.1:3000:3000 -v deployment-platform-data:/data deployment-platform-server
 ```
+
+The API has no authentication yet, so keep the port bound to `127.0.0.1`.
 
 The SQLite database is stored in the `deployment-platform-data` volume.
 

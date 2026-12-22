@@ -7,7 +7,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["PORT", "DATABASE_FILE", "API_URL"]
+      "passThroughEnv": ["HOST", "PORT", "DATABASE_FILE", "API_URL"]
     },
     "e2e": {
       "dependsOn": ["@dp/web#build"],

@@ -31,7 +31,9 @@ export function SiteList() {
               <Card>
                 <CardHeader>
                   <CardTitle>{site.name}</CardTitle>
-                  <CardDescription>{site.slug}</CardDescription>
+                  <CardDescription>
+                    {site.slug} · {site.repository} · {site.productionBranch}
+                  </CardDescription>
                 </CardHeader>
               </Card>
             </li>

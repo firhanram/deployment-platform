@@ -40,6 +40,27 @@ test(
 );
 
 test(
+  "creates the site's address with its DNS record",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    const site = (yield* (yield* createSite(url, "Address book")).json) as {
+      id: string;
+    };
+
+    const domains = yield* HttpClient.get(`${url}/api/domains`);
+    expect(yield* domains.json).toContainEqual(
+      expect.objectContaining({
+        siteId: site.id,
+        hostname: "address-book.localhost",
+        kind: "address",
+        status: "ready",
+      }),
+    );
+  }),
+);
+
+test(
   "returns 409 for a duplicate slug",
   Effect.gen(function* () {
     const { url } = yield* stack;

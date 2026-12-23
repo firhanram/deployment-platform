@@ -3,11 +3,13 @@ import { HttpApi } from "effect/http-api";
 import { RequireAgent, RequireOwner } from "./auth/require-caller.ts";
 import { AgentStatusApi } from "./features/agent-status/agent-status.api.ts";
 import { DeploymentsApi } from "./features/deployments/deployments.api.ts";
+import { DomainsApi } from "./features/domains/domains.api.ts";
 import { SitesApi } from "./features/sites/sites.api.ts";
 
 export class Api extends HttpApi.make("deployment-platform")
   .add(SitesApi.middleware(RequireOwner))
   .add(DeploymentsApi.middleware(RequireOwner))
   .add(AgentStatusApi.middleware(RequireOwner))
+  .add(DomainsApi.middleware(RequireOwner))
   .add(AgentApi.middleware(RequireAgent))
   .prefix("/api") {}

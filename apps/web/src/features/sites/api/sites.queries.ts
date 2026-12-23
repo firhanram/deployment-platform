@@ -3,6 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { domainsQueryOptions } from "@/features/domains/api/domains.queries";
 import { createSite, fetchSites } from "./sites.api";
 
 export const sitesQueryOptions = queryOptions({
@@ -16,6 +17,11 @@ export function useCreateSiteMutation() {
   return useMutation({
     mutationFn: createSite,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: sitesQueryOptions.queryKey }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: sitesQueryOptions.queryKey }),
+        queryClient.invalidateQueries({
+          queryKey: domainsQueryOptions.queryKey,
+        }),
+      ]),
   });
 }

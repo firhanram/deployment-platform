@@ -5,6 +5,7 @@ import { HttpApiTest } from "effect/http-api";
 import { Api } from "../../api.ts";
 import { allowEveryCallerLayer } from "../../auth/test-callers.ts";
 import { testDatabaseLayer } from "../../database/test-database.ts";
+import { testDomainsLayer } from "../domains/test-dns-records.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -15,7 +16,7 @@ import { DeploymentsService } from "./deployments.service.ts";
 const TestLayer = Layer.mergeAll(
   SitesHandlers.pipe(
     Layer.provide(SitesService.layer),
-    Layer.provide(SitesRepository.layer),
+    Layer.provide([SitesRepository.layer, testDomainsLayer()]),
   ),
   DeploymentsHandlers.pipe(
     Layer.provide(DeploymentsService.layer),

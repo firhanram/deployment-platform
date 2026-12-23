@@ -24,6 +24,7 @@ const checkMode = Effect.gen(function* () {
       "DASHBOARD_HOSTNAME",
       "ACCESS_TEAM_DOMAIN",
       "OWNER_EMAIL",
+      "VPS_IPV4",
     ]) {
       const value = yield* Config.option(Config.String(name)).pipe(
         Effect.orDie,

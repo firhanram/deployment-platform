@@ -46,9 +46,11 @@ Before the first deploy:
 
 1. Create a Zero Trust team in the Cloudflare dashboard and keep the One-time PIN login method enabled.
 2. Copy `apps/server/.env.example` to `apps/server/.env` and fill in the dashboard's hostname (in a zone on your
-   account), the team domain and your email. The file is git-ignored, so none of these are committed.
+   account), the team domain, your email and the VPS's public IPv4 address. The file is git-ignored, so none of these
+   are committed.
 3. Connect Alchemy to Cloudflare: `pnpm --filter @dp/server exec alchemy profile edit --add Cloudflare`. The profile
-   needs permission to edit Workers, D1, DNS and Access.
+   needs permission to edit Workers, D1, DNS, Access and account API tokens. Alchemy creates the Worker's DNS token,
+   limited to DNS in the sites' zone.
 
 Then run `pnpm run deploy`.
 

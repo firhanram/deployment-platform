@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. Sites get no DNS record yet, so the address resolves only once one is added by hand. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. Sites get no DNS record yet, so the address resolves only once one is added by hand. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -156,7 +156,17 @@ clean up     remove the previous container; on any failure, remove the new conta
 - Caddy loads only its Caddyfile when it restarts or reloads, so it forgets the routes. The agent compares them with `live-sites.json` every 30 seconds and loads them again if they differ.
 - When the agent starts, it starts any stopped live container, removes site containers that are not live, such as one left by a deployment it was stopped in the middle of, and restores the routes. If `live-sites.json` is missing it removes nothing.
 - If Caddy refuses the new routes, the agent puts back the previous file and routes, and the deployment fails at the health check.
-- Images of earlier deployments are kept for rollback. How many to keep is an open question.
+- Images of earlier deployments are kept for rollback: the live deployment's and the 2 newest others of each site, or as many as `ROLLBACK_IMAGES` says. After a deployment or rollback goes live, the agent removes the rest and reports which deployments lost their image, so the dashboard stops offering them.
+
+## Rolling back
+
+A rollback makes a superseded deployment live again from its kept image, without a clone or build.
+
+1. **Roll back** on a superseded deployment queues a `rollback` job, after the same check that nothing else of the site is queued, building or rolling back. Deploying waits for a rollback the same way.
+2. The agent checks that the image still exists, then starts it, runs the health check and switches Caddy exactly as for a deployment. The previous version stays online until the health check passes.
+3. On success the deployment is `live` again and the previous one `superseded`. On failure the deployment stays `superseded`, its image is kept so it can be tried again, and the reason is saved for the dashboard. If the image is gone, the deployment is marked as having none.
+
+A rollback does not change the deployment's steps, commit or times: they describe its original build. Its progress is kept in `rollbackStatus` (`queued`, `running` or `failed`) beside the status, which stays `superseded` until the switch.
 
 ## Data model
 
@@ -188,6 +198,9 @@ erDiagram
     text failureReason
     text createdAt
     text finishedAt
+    text imageRemovedAt
+    text rollbackStatus
+    text rollbackFailureReason
   }
   deployment_steps {
     text deploymentId PK, FK
@@ -229,7 +242,8 @@ erDiagram
 - A job is claimed with one `UPDATE ... RETURNING` statement, so it cannot be handed out twice. D1 has no interactive transactions.
 - `deployment_steps` has one row for each step a deployment reaches: clone, build, start and health check.
 - `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch. `branch` is copied from the site when the deployment is queued, so changing the production branch later does not change what an earlier deployment built.
-- The owner cannot queue a deployment while another one of the same site is queued or building. One `INSERT ... SELECT ... WHERE NOT EXISTS` statement checks and inserts.
+- The owner cannot queue a deployment while another one of the same site is queued or building, or a rollback of it is queued or running. One `INSERT ... SELECT ... WHERE NOT EXISTS` statement checks and inserts. Queueing a rollback is one `UPDATE ... WHERE NOT EXISTS` statement in the same way.
+- `imageRemovedAt` is set when the agent reports that a deployment's image was removed. Only superseded deployments without it can be rolled back to.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains, each with its own DNS record.
@@ -252,7 +266,7 @@ Agent endpoints:
 | `POST /api/agent/jobs/claim`          | Take the next job, if any                                             |
 | `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on                            |
 | `POST /api/agent/jobs/:id/steps`      | Report that a step started or finished, with the commit after cloning |
-| `POST /api/agent/jobs/:id/result`     | Report success, or the failed step and reason                         |
+| `POST /api/agent/jobs/:id/result`     | Report success, or the failed step and reason, and removed images     |
 | `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                    |
 
 ## Repositories
@@ -356,11 +370,7 @@ The owner can give a site more names under the platform's own domain, such as `p
 
 ## Open questions
 
-Decide these before building the feature they affect.
-
-| Question                                   | Affects  |
-| ------------------------------------------ | -------- |
-| How many old images are kept for rollback? | Rollback |
+Decide these before building the feature they affect. None are open.
 
 ## Later ideas
 

@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository and builds an image. It cannot start the image yet, so every deployment fails at the start step. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. Sites get no DNS record yet, so the address resolves only once one is added by hand. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -115,8 +115,8 @@ A deployment fails when:
 | ------------ | ------------------------------------------------------------------ |
 | Clone        | Git exits with an error                                            |
 | Build        | The build exits with a non-zero code or exceeds 15 minutes         |
-| Start        | The container stops or keeps restarting                            |
-| Health check | No successful response within 60 seconds                           |
+| Start        | `docker run` fails, or the container stops or restarts             |
+| Health check | No response below 500 within 60 seconds, or Caddy refuses routes   |
 | Any          | No heartbeat for a few minutes; a Cron Trigger checks every minute |
 
 ## Building sites
@@ -137,6 +137,25 @@ The agent writes each site's Dockerfile from what its repository contains. The r
 - Each build runs in its own BuildKit container, created with `docker buildx create` with CPU and memory limits (1 CPU and 2 GB unless `BUILD_CPUS` and `BUILD_MEMORY` say otherwise) and removed after success, failure or timeout. It gets no Docker socket, no mounts and no credentials. BuildKit's container is privileged, which under rootless Docker gives it no more than the `dp-agent` user has, and `RUN` steps inside it are not privileged.
 - The agent checks every value in a job before using it, and runs git and docker with separate arguments, never through a shell. A job it cannot accept is reported as failed.
 - A private repository's token reaches git only through git's environment, never its arguments.
+
+## Running sites
+
+The agent starts each new image next to the version already online, and moves traffic only once the new container answers.
+
+```text
+docker run   --publish 127.0.0.1:<port>:3000, restarts unless stopped, no capabilities
+health check every second for up to 60 s: the container still running, and GET / answering below 500
+switch       write live-sites.json, then load Caddy's routes from it
+clean up     remove the previous container; on any failure, remove the new container and its image
+```
+
+- Each container gets its own port from 20000 to 29999, kept in the label `dp.port`. Docker keeps a fixed port when it restarts a container, so Caddy's route stays right.
+- `live-sites.json`, in the agent's state directory, records which container serves each site. It is the source of truth for routing: Caddy's routes are made from it.
+- The agent owns one Caddy server, `dp`, listening on 443. It holds one route per live site, from `<slug>.<domain>` to the site's port. The domain is the dashboard's hostname without its first label, as in the dashboard. Caddy gets each hostname's certificate and redirects HTTP to HTTPS.
+- Caddy loads only its Caddyfile when it restarts or reloads, so it forgets the routes. The agent compares them with `live-sites.json` every 30 seconds and loads them again if they differ.
+- When the agent starts, it starts any stopped live container, removes site containers that are not live, such as one left by a deployment it was stopped in the middle of, and restores the routes. If `live-sites.json` is missing it removes nothing.
+- If Caddy refuses the new routes, the agent puts back the previous file and routes, and the deployment fails at the health check.
+- Images of earlier deployments are kept for rollback. How many to keep is an open question.
 
 ## Data model
 

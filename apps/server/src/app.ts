@@ -10,6 +10,7 @@ import { AgentStatusHandlers } from "./features/agent-status/agent-status.handle
 import { DeploymentsHandlers } from "./features/deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "./features/deployments/deployments.repository.ts";
 import { DeploymentsService } from "./features/deployments/deployments.service.ts";
+import { LogRoutes } from "./features/logs/logs.routes.ts";
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
 import { SitesRepository } from "./features/sites/sites.repository.ts";
 import { SitesService } from "./features/sites/sites.service.ts";
@@ -48,4 +49,4 @@ export const ApiLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([RequireOwner.layer, RequireAgent.layer]),
 );
 
-export const AppLayer = Layer.merge(ApiLayer, AuthLayer);
+export const AppLayer = Layer.mergeAll(ApiLayer, LogRoutes, AuthLayer);

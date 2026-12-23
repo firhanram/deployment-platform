@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { TopBar } from "@/components/layout/top-bar";
 import { CardPlaceholder, PageNotice } from "@/components/page-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
 } from "../model/deployment";
 import { DeploymentFacts, DeploymentOutcome } from "./deployment-summary";
 import { DeploymentTrack } from "./deployment-track";
+import { LogViewer } from "./log-viewer";
 import { CardHeader } from "./site-overview";
 
 export function DeploymentPage({ slug, id }: { slug: string; id: string }) {
@@ -113,6 +115,11 @@ function DeploymentDetails({
   const now = useNow();
   const navigate = useNavigate();
   const deploy = useCreateDeploymentMutation();
+  const queryClient = useQueryClient();
+  const refreshStatus = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["deployments"] }),
+    [queryClient],
+  );
   const isLive = deployment.status === "live";
   const duration = deploymentDuration(deployment, now);
 
@@ -171,6 +178,7 @@ function DeploymentDetails({
       >
         <DeploymentTrack deployment={deployment} now={now} />
       </Collapsible>
+      <LogViewer deploymentId={deployment.id} onEnd={refreshStatus} />
     </>
   );
 }

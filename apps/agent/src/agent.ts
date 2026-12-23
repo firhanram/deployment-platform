@@ -7,11 +7,19 @@ import {
   removeWorkspace,
   StepFailed,
 } from "./build.ts";
+import { BuildLogs, CurrentBuildLog, writeLog } from "./build-log.ts";
 import { removeContainer, removeImage } from "./containers.ts";
 import { Dashboard } from "./dashboard.ts";
 import { parseJob } from "./job.ts";
 import { LiveSites } from "./live-sites.ts";
 import { containerName, startSite, waitUntilHealthy } from "./run.ts";
+
+const stepLabels: Record<StepName, string> = {
+  clone: "clone",
+  build: "build",
+  start: "start",
+  healthCheck: "health check",
+};
 
 export const claimInterval = "5 seconds";
 export const heartbeatInterval = "30 seconds";
@@ -51,10 +59,12 @@ const goLive = (job: DeployJob) =>
     const liveSites = yield* LiveSites;
     let live = false;
     yield* Effect.gen(function* () {
+      yield* writeLog("Starting the site");
       const started = yield* runStep("start", job.id, startSite(job));
       yield* withRetries(
         dashboard.reportStep(job.id, { step: "start", status: "finished" }),
       );
+      yield* writeLog("Waiting for the site to answer");
       yield* runStep("healthCheck", job.id, waitUntilHealthy(started));
       const previous = yield* liveSites
         .switchTo(job.site.slug, {
@@ -72,6 +82,7 @@ const goLive = (job: DeployJob) =>
           ),
         );
       live = true;
+      yield* writeLog("The site is live");
       yield* Effect.logInfo(
         `${job.site.slug} is served by ${started.container}`,
       );
@@ -103,6 +114,7 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
   job: DeployJob,
 ) {
   const dashboard = yield* Dashboard;
+  const buildLogs = yield* BuildLogs;
   yield* Effect.logInfo(
     `Deploying ${job.site.repository}@${job.branch} for ${job.site.slug}`,
   );
@@ -113,7 +125,7 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
     Effect.forkScoped,
   );
 
-  const result: JobResult = yield* Effect.gen(function* () {
+  const work = Effect.gen(function* () {
     const commit = yield* runStep("clone", job.id, clone(job));
     yield* withRetries(
       dashboard.reportStep(job.id, {
@@ -127,19 +139,37 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
       dashboard.reportStep(job.id, { step: "build", status: "finished" }),
     );
     yield* goLive(job);
-    return { status: "succeeded" } as const;
+    const succeeded: JobResult = { status: "succeeded" };
+    return succeeded;
   }).pipe(
     Effect.catchTag("StepFailed", ({ step, reason }) =>
-      Effect.succeed({ status: "failed", step, reason } as const),
+      Effect.succeed<JobResult>({ status: "failed", step, reason }),
     ),
     Effect.catchTag("DashboardError", (error) =>
-      Effect.succeed({
+      Effect.succeed<JobResult>({
         status: "failed",
         step: "clone",
         reason: error.message.slice(0, 2000),
-      } as const),
+      }),
     ),
     Effect.ensuring(removeWorkspace(job)),
+  );
+
+  // The log ends before the result is reported, so a page that sees the
+  // result already has every line.
+  const result = yield* Effect.scoped(
+    Effect.gen(function* () {
+      const log = yield* buildLogs.open(job.deploymentId);
+      const result = yield* work.pipe(
+        Effect.provideService(CurrentBuildLog, log),
+      );
+      if (result.status === "failed") {
+        log.line(
+          `Failed at ${stepLabels[result.step]}: ${result.reason.split("\n")[0]}`,
+        );
+      }
+      return result;
+    }),
   );
 
   yield* Effect.logInfo(

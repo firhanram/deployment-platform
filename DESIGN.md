@@ -347,7 +347,4 @@ The [architecture](docs/architecture.md#data-model) defines these:
 - **Site status counts:** the latest deployment of each site, and whether it has a live one
 - **Commit and message:** saved with the deployment once the repository is cloned. Until then, show the branch name.
 - **Site preview:** `previews`, with its status and image
-
-One part needs an addition to the architecture first:
-
-- **Log times:** log chunks are numbered but have no time yet. The agent should add one to each line.
+- **Log times:** the agent adds the time it read each line, and the log stream keeps it with the line

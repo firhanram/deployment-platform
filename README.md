@@ -46,8 +46,8 @@ Before the first deploy:
 
 1. Create a Zero Trust team in the Cloudflare dashboard and keep the One-time PIN login method enabled.
 2. Copy `apps/server/.env.example` to `apps/server/.env` and fill in the dashboard's hostname (in a zone on your
-   account), the team domain, your email and the VPS's public IPv4 address. The file is git-ignored, so none of these
-   are committed.
+   account), the team domain, your email, the VPS's public IPv4 address and a random GitHub webhook secret
+   (`openssl rand -hex 32`). The file is git-ignored, so none of these are committed.
 3. Connect Alchemy to Cloudflare: `pnpm --filter @dp/server exec alchemy profile edit --add Cloudflare`. The profile
    needs permission to edit Workers, D1, DNS, Access and account API tokens. Alchemy creates the Worker's DNS token,
    limited to DNS in the sites' zone.
@@ -57,6 +57,22 @@ Then run `pnpm run deploy`.
 The Worker is served only on its hostname: its `workers.dev` and preview URLs are turned off. Access lets only your
 email and the agent's service token through, and the Worker verifies the Access token again on every `/api` request.
 The owner can use everything except `/api/agent/*`, and the agent only `/api/agent/*`.
+
+A second Access application lets GitHub reach `/api/webhooks/github`, which checks GitHub's signature instead. The
+Worker still asks for an Access token on every other path, including paths below the webhook's.
+
+## GitHub
+
+Pushes to a site's production branch deploy it. In the settings of the GitHub App
+([ADR 0008](docs/adr/0008-connect-to-github-with-a-github-app.md)), turn on the webhook with:
+
+- **Webhook URL:** `https://<dashboard hostname>/api/webhooks/github`
+- **Secret:** the `GITHUB_WEBHOOK_SECRET` from `apps/server/.env`
+- **Permissions:** Contents, read-only, which GitHub needs to send push events
+- **Events:** Push
+
+GitHub's ping and the delivery log under **Advanced** show whether the Worker accepted a delivery and why it ignored
+one.
 
 Deploys keep their state in Cloudflare. `pnpm dev`, `pnpm test:stack` and `pnpm e2e` run everything locally, with
 `ALCHEMY_STATE=local`, and need no Cloudflare account. In that mode every request to `localhost` is signed in as the

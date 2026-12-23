@@ -1,10 +1,11 @@
 import { AgentApi } from "@dp/agent-api";
 import { HttpApi } from "effect/http-api";
+import { RequireAgent, RequireOwner } from "./auth/require-caller.ts";
 import { DeploymentsApi } from "./features/deployments/deployments.api.ts";
 import { SitesApi } from "./features/sites/sites.api.ts";
 
 export class Api extends HttpApi.make("deployment-platform")
-  .add(SitesApi)
-  .add(DeploymentsApi)
-  .add(AgentApi)
+  .add(SitesApi.middleware(RequireOwner))
+  .add(DeploymentsApi.middleware(RequireOwner))
+  .add(AgentApi.middleware(RequireAgent))
   .prefix("/api") {}

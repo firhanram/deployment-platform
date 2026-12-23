@@ -200,6 +200,43 @@ describe("auth", () => {
     }),
   );
 
+  // The router ignores case, repeated slashes and percent-encoding in paths,
+  // so these reach agent and owner routes under spellings the path check
+  // does not recognise.
+  const agentPathSpellings = [
+    "/api/Agent/jobs/claim",
+    "/API/agent/jobs/claim",
+    "/api//agent/jobs/claim",
+    "/api/%61gent/jobs/claim",
+  ];
+  for (const path of agentPathSpellings) {
+    it.effect(`keeps the owner out of ${path}`, () =>
+      Effect.gen(function* () {
+        const token = yield* Effect.promise(() => sign({ email: ownerEmail }));
+        assert.strictEqual(
+          yield* call(accessConfig, path, { token, method: "POST" }),
+          403,
+        );
+      }),
+    );
+  }
+
+  for (const path of [
+    "/api/Sites",
+    "/API/sites",
+    "/api//sites",
+    "/api/%73ites",
+  ]) {
+    it.effect(`keeps the agent out of ${path}`, () =>
+      Effect.gen(function* () {
+        const token = yield* Effect.promise(() =>
+          sign({ common_name: agentClientId }),
+        );
+        assert.strictEqual(yield* call(accessConfig, path, { token }), 403);
+      }),
+    );
+  }
+
   it.effect("rejects every caller on unknown routes before routing", () =>
     Effect.gen(function* () {
       assert.strictEqual(yield* call(accessConfig, "/api/new-endpoint"), 403);

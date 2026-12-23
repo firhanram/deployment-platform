@@ -2,6 +2,7 @@ import { Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "./api.ts";
 import { AuthLayer } from "./auth/auth.middleware.ts";
+import { RequireAgent, RequireOwner } from "./auth/require-caller.ts";
 import { AgentHandlers } from "./features/agent/agent.handlers.ts";
 import { AgentRepository } from "./features/agent/agent.repository.ts";
 import { AgentService } from "./features/agent/agent.service.ts";
@@ -35,6 +36,7 @@ export const FeaturesLayer = Layer.mergeAll(
 
 export const ApiLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(FeaturesLayer),
+  Layer.provide([RequireOwner.layer, RequireAgent.layer]),
 );
 
 export const AppLayer = Layer.merge(ApiLayer, AuthLayer);

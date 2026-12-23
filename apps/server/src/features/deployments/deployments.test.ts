@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
 import { Api } from "../../api.ts";
+import { allowEveryCallerLayer } from "../../auth/test-callers.ts";
 import { testDatabaseLayer } from "../../database/test-database.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
@@ -20,7 +21,11 @@ const TestLayer = Layer.mergeAll(
     Layer.provide(DeploymentsService.layer),
     Layer.provide(DeploymentsRepository.layer),
   ),
-).pipe(Layer.provide(testDatabaseLayer), Layer.merge(HttpServer.layerServices));
+).pipe(
+  Layer.provide(testDatabaseLayer),
+  Layer.merge(HttpServer.layerServices),
+  Layer.provideMerge(allowEveryCallerLayer),
+);
 
 const makeClient = HttpApiTest.groups(Api, ["sites", "deployments"]);
 

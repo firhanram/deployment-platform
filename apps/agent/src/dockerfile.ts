@@ -154,7 +154,10 @@ export const dockerfileFor = (site: SiteKind): string => {
           ...nodeSetup(site.packageManager),
           `RUN ${install(site.packageManager, site.hasLockfile)}`,
           `RUN ${site.packageManager} run build`,
-          `RUN mkdir /tmp/site && for dir in dist build out; do if [ -f "$dir/index.html" ]; then cp -R "$dir/." /tmp/site/ && exit 0; fi; done; echo "The build made no dist, build or out folder with an index.html" >&2; exit 1`,
+          // The agent clones with umask 0077 and bundlers copy public/ files
+          // with their mode, so they arrive as 0600. Caddy runs with every
+          // capability dropped and could not read them.
+          `RUN mkdir /tmp/site && for dir in dist build out; do if [ -f "$dir/index.html" ]; then cp -R "$dir/." /tmp/site/ && chmod -R a+rX /tmp/site && exit 0; fi; done; echo "The build made no dist, build or out folder with an index.html" >&2; exit 1`,
           "",
           ...serveStatic("COPY --from=build /tmp/site /srv"),
         ];

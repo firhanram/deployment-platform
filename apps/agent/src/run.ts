@@ -1,6 +1,11 @@
-import type { DeployJob } from "@dp/agent-api";
 import { Context, Effect, Layer, Option } from "effect";
-import { failure, imageName, StepFailed, withOutput } from "./build.ts";
+import {
+  type DeploymentRef,
+  failure,
+  imageName,
+  StepFailed,
+  withOutput,
+} from "./build.ts";
 import { Commands } from "./commands.ts";
 import { listSiteContainers, siteLabel } from "./containers.ts";
 import { sitePort } from "./dockerfile.ts";
@@ -13,10 +18,10 @@ export const healthCheckTimeout = "60 seconds";
 export const firstHostPort = 20000;
 export const lastHostPort = 29999;
 
-export const containerName = (job: DeployJob) =>
+export const containerName = (job: DeploymentRef) =>
   `dp-site-${job.site.slug}-${job.deploymentId}`;
 
-export const runArgs = (job: DeployJob, port: number) => [
+export const runArgs = (job: DeploymentRef, port: number) => [
   "run",
   "--detach",
   "--name",
@@ -56,7 +61,7 @@ export interface StartedSite {
   readonly port: number;
 }
 
-export const startSite = Effect.fn("startSite")(function* (job: DeployJob) {
+export const startSite = Effect.fn("startSite")(function* (job: DeploymentRef) {
   const commands = yield* Commands;
   const liveSites = yield* LiveSites;
   const live = yield* liveSites.current.pipe(

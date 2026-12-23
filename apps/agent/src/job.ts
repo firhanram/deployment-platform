@@ -1,8 +1,8 @@
-import { type DeployJob, Job } from "@dp/agent-api";
+import { Job } from "@dp/agent-api";
 import { Option, Schema } from "effect";
 
 export type ParsedJob =
-  | { readonly _tag: "Accepted"; readonly job: DeployJob }
+  | { readonly _tag: "Accepted"; readonly job: Job }
   | {
       readonly _tag: "Rejected";
       readonly jobId: Option.Option<string>;
@@ -40,7 +40,7 @@ export const parseJob = (input: unknown): ParsedJob => {
         ? input.type
         : undefined;
     return reject(
-      typeof type === "string" && type !== "deploy"
+      typeof type === "string" && type !== "deploy" && type !== "rollback"
         ? `The agent does not know the job type "${type.slice(0, 50)}"`
         : "The job is missing fields or has fields of the wrong type",
     );
@@ -54,6 +54,7 @@ export const parseJob = (input: unknown): ParsedJob => {
   if (!slug.test(job.site.slug)) {
     return reject("The site's address is not a valid DNS label");
   }
+  if (job.type === "rollback") return { _tag: "Accepted", job };
   if (!isRepository(job.site.repository)) {
     return reject(
       "The repository is not a GitHub repository written as owner/name",

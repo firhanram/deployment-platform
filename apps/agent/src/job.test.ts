@@ -19,6 +19,30 @@ describe("parseJob", () => {
     expect(parseJob(job)).toEqual({ _tag: "Accepted", job });
   });
 
+  it("accepts a valid rollback job", () => {
+    const rollback = {
+      type: "rollback",
+      id: job.id,
+      deploymentId: job.deploymentId,
+      site: { id: job.site.id, slug: job.site.slug },
+    };
+    expect(parseJob(rollback)).toEqual({ _tag: "Accepted", job: rollback });
+  });
+
+  it("rejects a rollback job with an invalid slug", () => {
+    expect(
+      parseJob({
+        type: "rollback",
+        id: job.id,
+        deploymentId: job.deploymentId,
+        site: { id: job.site.id, slug: "../etc" },
+      }),
+    ).toMatchObject({
+      _tag: "Rejected",
+      reason: "The site's address is not a valid DNS label",
+    });
+  });
+
   it.each(["main", "feature/new-header", "release-1.2"])(
     "accepts the branch %s",
     (branch) => {

@@ -56,8 +56,12 @@ interface FakeContainer {
 
 // Stands in for git and docker. Cloning writes a static site, and containers
 // are kept in a map.
+// Images map each name to when it was created.
 const fakeTools =
-  (containers: Map<string, FakeContainer>): Reply =>
+  (
+    containers: Map<string, FakeContainer>,
+    images: Map<string, string>,
+  ): Reply =>
   (call) => {
     const target = call.args.at(-1) ?? "";
     if (call.command === "git") {
@@ -76,6 +80,25 @@ const fakeTools =
     const [command] = call.args;
     const valuesOf = (flag: string) =>
       call.args.filter((_, index) => call.args[index - 1] === flag);
+    if (command === "buildx" && call.args[1] === "build") {
+      images.set(valuesOf("--tag")[0] ?? "", "2026-12-23 12:00:00 +0000 UTC");
+      return Effect.succeed("");
+    }
+    if (command === "image" && call.args[1] === "ls") {
+      if (call.args[2] === "--quiet") {
+        return Effect.succeed(images.has(target) ? "sha256:f00d\n" : "");
+      }
+      return Effect.succeed(
+        [...images]
+          .filter(([name]) => name.startsWith(`${target}:`))
+          .map(([name, createdAt]) => `${createdAt}\t${name.split(":")[1]}\n`)
+          .join(""),
+      );
+    }
+    if (command === "image" && call.args[1] === "rm") {
+      images.delete(target);
+      return Effect.succeed("");
+    }
     switch (command) {
       case "run": {
         const labels = Object.fromEntries(
@@ -128,6 +151,7 @@ const setup = (options: {
   readonly live?: LiveState;
   readonly healthy?: boolean;
   readonly caddyRefuses?: boolean;
+  readonly images?: Record<string, string>;
 }) =>
   Effect.gen(function* () {
     const workDirectory = yield* Effect.promise(() =>
@@ -162,7 +186,8 @@ const setup = (options: {
       ended: 0,
       endedBeforeResult: [] as Array<boolean>,
     };
-    const reply = fakeTools(containers);
+    const images = new Map(Object.entries(options.images ?? {}));
+    const reply = fakeTools(containers, images);
     const SettingsLayer = Layer.succeed(
       AgentSettings,
       AgentSettings.of({
@@ -176,6 +201,7 @@ const setup = (options: {
         workDirectory,
         buildLimits: { cpus: 1, memory: "2g" },
         caddyAdminSocket: join(workDirectory, "caddy.sock"),
+        rollbackImages: 2,
       }),
     );
     const CommandsLayer = Layer.succeed(
@@ -267,6 +293,7 @@ const setup = (options: {
       results,
       workDirectory,
       containers,
+      images,
       caddy,
       readLive,
       log,
@@ -387,6 +414,7 @@ describe("handleNextJob", () => {
           "ps --all",
           "run --detach",
           "inspect --format",
+          "image ls",
         ]);
 
         const run = calls.find((call) => call.args[0] === "run");
@@ -779,6 +807,178 @@ describe("handleNextJob", () => {
           reason:
             "The agent rejected the job: The branch is not a valid git branch name",
         });
+      }).pipe(Effect.scoped),
+  );
+});
+
+const rollback = {
+  type: "rollback",
+  id: "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  deploymentId: "22222222-3333-4444-8555-666666666666",
+  site: { id: job.site.id, slug: job.site.slug },
+} as const;
+
+const imageOf = (deploymentId: string) =>
+  `dp-site-garden-journal:${deploymentId}`;
+
+describe("rollback", () => {
+  it.effect(
+    "starts the earlier image and moves traffic to it without a build",
+    () =>
+      Effect.gen(function* () {
+        const { layer, calls, steps, results, caddy, containers, readLive } =
+          yield* setup({
+            claimed: rollback,
+            live: { "garden-journal": previousSite },
+            images: {
+              [imageOf(previousSite.deploymentId)]:
+                "2026-12-22 12:00:00 +0000 UTC",
+              [imageOf(rollback.deploymentId)]: "2026-12-21 12:00:00 +0000 UTC",
+            },
+          });
+        yield* handleNextJob.pipe(Effect.provide(layer));
+
+        assert.deepStrictEqual(results, [
+          { jobId: rollback.id, result: { status: "succeeded" } },
+        ]);
+        assert.lengthOf(steps, 0);
+        assert.isFalse(calls.some((call) => call.command === "git"));
+        assert.isFalse(calls.some((call) => call.args[0] === "buildx"));
+        const run = calls.find((call) => call.args[0] === "run");
+        assert.strictEqual(run?.args.at(-1), imageOf(rollback.deploymentId));
+        assert.deepStrictEqual(upstreams(caddy.config), {
+          "garden-journal.example.com": "127.0.0.1:20001",
+        });
+        assert.deepStrictEqual(yield* readLive, {
+          "garden-journal": {
+            container: containerName(rollback),
+            deploymentId: rollback.deploymentId,
+            port: 20001,
+          },
+        });
+        assert.deepStrictEqual(
+          [...containers.keys()],
+          [containerName(rollback)],
+        );
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("fails without starting anything when the image is gone", () =>
+    Effect.gen(function* () {
+      const { layer, calls, results, readLive } = yield* setup({
+        claimed: rollback,
+        live: { "garden-journal": previousSite },
+      });
+      yield* handleNextJob.pipe(Effect.provide(layer));
+
+      assert.deepStrictEqual(results[0]?.result, {
+        status: "failed",
+        step: "start",
+        reason:
+          "The image of this deployment was removed, so it cannot go live again. Deploy the site instead.",
+        removedImages: [rollback.deploymentId],
+      });
+      assert.isFalse(calls.some((call) => call.args[0] === "run"));
+      assert.deepStrictEqual(yield* readLive, {
+        "garden-journal": previousSite,
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "keeps the current version and the earlier image when the health check fails",
+    () =>
+      Effect.gen(function* () {
+        const { layer, results, caddy, containers, images, readLive } =
+          yield* setup({
+            claimed: rollback,
+            live: { "garden-journal": previousSite },
+            images: {
+              [imageOf(rollback.deploymentId)]: "2026-12-21 12:00:00 +0000 UTC",
+            },
+            healthy: false,
+          });
+        const fiber = yield* handleNextJob.pipe(
+          Effect.provide(layer),
+          Effect.forkChild,
+        );
+        yield* Effect.promise(
+          () => new Promise((resolve) => setTimeout(resolve, 50)),
+        );
+        yield* TestClock.adjust("60 seconds");
+        yield* Fiber.join(fiber);
+
+        assert.deepStrictEqual(results[0]?.result, {
+          status: "failed",
+          step: "healthCheck",
+          reason: "The site did not answer on port 3000 within 60 seconds",
+        });
+        assert.deepStrictEqual(upstreams(caddy.config), {
+          "garden-journal.example.com": "127.0.0.1:20000",
+        });
+        assert.deepStrictEqual(yield* readLive, {
+          "garden-journal": previousSite,
+        });
+        assert.deepStrictEqual(
+          [...containers.keys()],
+          [previousSite.container],
+        );
+        assert.isTrue(images.has(imageOf(rollback.deploymentId)));
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("does nothing when the deployment is already live", () =>
+    Effect.gen(function* () {
+      const { layer, calls, results } = yield* setup({
+        claimed: rollback,
+        live: {
+          "garden-journal": {
+            container: containerName(rollback),
+            deploymentId: rollback.deploymentId,
+            port: 20000,
+          },
+        },
+      });
+      yield* handleNextJob.pipe(Effect.provide(layer));
+
+      assert.deepStrictEqual(results[0]?.result, { status: "succeeded" });
+      assert.deepStrictEqual(dockerCalls(calls), []);
+    }).pipe(Effect.scoped),
+  );
+});
+
+describe("old images", () => {
+  it.effect(
+    "keeps the live image and the newest earlier ones, and reports the rest",
+    () =>
+      Effect.gen(function* () {
+        const oldest = "33333333-4444-4555-8666-777777777777";
+        const { layer, results, images } = yield* setup({
+          claimed: job,
+          live: { "garden-journal": previousSite },
+          images: {
+            [imageOf(previousSite.deploymentId)]:
+              "2026-12-22 12:00:00 +0000 UTC",
+            [imageOf(rollback.deploymentId)]: "2026-12-21 12:00:00 +0000 UTC",
+            [imageOf(oldest)]: "2026-12-20 12:00:00 +0000 UTC",
+            "dp-site-garden-journal:<none>": "2026-12-19 12:00:00 +0000 UTC",
+          },
+        });
+        yield* handleNextJob.pipe(Effect.provide(layer));
+
+        assert.deepStrictEqual(results[0]?.result, {
+          status: "succeeded",
+          removedImages: [oldest],
+        });
+        assert.sameMembers(
+          [...images.keys()],
+          [
+            imageName(job),
+            imageOf(previousSite.deploymentId),
+            imageOf(rollback.deploymentId),
+            "dp-site-garden-journal:<none>",
+          ],
+        );
       }).pipe(Effect.scoped),
   );
 });

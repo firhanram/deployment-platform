@@ -9,7 +9,7 @@ import {
   local,
   localOwnerEmail,
 } from "./access.ts";
-import { AppLayer } from "./app.ts";
+import { AppLayer, failStalledJobs } from "./app.ts";
 import { Database } from "./database/database.ts";
 
 // HttpPlatform.layer needs a FileSystem, which Workers do not have.
@@ -52,6 +52,13 @@ export default Cloudflare.Worker(
   Effect.gen(function* () {
     const database = yield* Cloudflare.D1.QueryDatabase(Database);
 
+    yield* Cloudflare.Workers.cron("* * * * *", () =>
+      failStalledJobs.pipe(
+        Effect.provide(SQL.D1Layer(database)),
+        Effect.tapCause(Effect.logError),
+      ),
+    );
+
     return {
       fetch: yield* HttpRouter.toHttpEffect(
         AppLayer.pipe(
@@ -60,5 +67,10 @@ export default Cloudflare.Worker(
         ),
       ),
     };
-  }).pipe(Effect.provide(Cloudflare.D1.QueryDatabaseBinding)),
+  }).pipe(
+    Effect.provide([
+      Cloudflare.D1.QueryDatabaseBinding,
+      Cloudflare.Workers.CronEventSourceLive,
+    ]),
+  ),
 );

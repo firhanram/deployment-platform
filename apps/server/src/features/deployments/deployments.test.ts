@@ -56,6 +56,7 @@ layer(TestLayer, { buildPerTest: true })("deployments", (it) => {
       assert.strictEqual(deployment.branch, "release/v1");
       assert.strictEqual(deployment.commit, "");
       assert.strictEqual(deployment.commitMessage, "");
+      assert.deepStrictEqual(deployment.steps, []);
       assert.deepStrictEqual(yield* client.deployments.latest(), [deployment]);
     }),
   );
@@ -123,6 +124,18 @@ layer(TestLayer, { buildPerTest: true })("deployments", (it) => {
 
       const latest = yield* client.deployments.latest();
       assert.sameDeepMembers([...latest], [a, b]);
+    }),
+  );
+
+  it.effect("refuses to list the deployments of a missing site", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+
+      const error = yield* client.deployments
+        .list({ query: { siteId: "missing" } })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "SiteNotFound");
     }),
   );
 });

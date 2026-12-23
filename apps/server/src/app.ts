@@ -1,4 +1,4 @@
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "./api.ts";
 import { AuthLayer } from "./auth/auth.middleware.ts";
@@ -6,6 +6,7 @@ import { RequireAgent, RequireOwner } from "./auth/require-caller.ts";
 import { AgentHandlers } from "./features/agent/agent.handlers.ts";
 import { AgentRepository } from "./features/agent/agent.repository.ts";
 import { AgentService } from "./features/agent/agent.service.ts";
+import { AgentStatusHandlers } from "./features/agent-status/agent-status.handlers.ts";
 import { DeploymentsHandlers } from "./features/deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "./features/deployments/deployments.repository.ts";
 import { DeploymentsService } from "./features/deployments/deployments.service.ts";
@@ -32,6 +33,14 @@ export const FeaturesLayer = Layer.mergeAll(
   SitesLayer,
   DeploymentsLayer,
   AgentLayer,
+  AgentStatusHandlers,
+);
+
+export const failStalledJobs = AgentService.use(
+  (agent) => agent.failStalledJobs,
+).pipe(
+  Effect.provide(AgentService.layer),
+  Effect.provide(AgentRepository.layer),
 );
 
 export const ApiLayer = HttpApiBuilder.layer(Api).pipe(

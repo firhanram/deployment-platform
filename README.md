@@ -1,11 +1,11 @@
 # Deployment Platform
 
-Turborepo monorepo. Requires Node.js 22.19+ and pnpm.
+Turborepo monorepo. Requires Node.js 24.11.1+ and pnpm.
 
 | App           | Stack                                                              |
 | ------------- | ------------------------------------------------------------------ |
 | `apps/web`    | React, Vite, TanStack Router/Query/Form/Store, Tailwind, shadcn/ui |
-| `apps/server` | Effect, SQLite (`node:sqlite`)                                     |
+| `apps/server` | Effect, Cloudflare Worker and D1, deployed with Alchemy            |
 | `apps/e2e`    | Playwright                                                         |
 
 See the [architecture](docs/architecture.md), [dashboard design](DESIGN.md), [decision records](docs/adr) and [glossary](GLOSSARY.md) for the planned design.
@@ -16,33 +16,39 @@ See the [architecture](docs/architecture.md), [dashboard design](DESIGN.md), [de
 pnpm install
 pnpm dev        # web on :5173, API on :3000
 pnpm dev:web    # web only
-pnpm dev:server # API only
+pnpm dev:server # API only, a local Worker and D1 database
 pnpm build
-pnpm test       # Vitest
-pnpm e2e        # Playwright, against the built web app
+pnpm test       # Vitest unit tests, against in-memory SQLite
+pnpm test:stack # the whole Worker in workerd, against a local D1 database
+pnpm e2e        # Playwright, against the Worker serving the built web app
 pnpm typecheck
 pnpm lint
 pnpm format
+pnpm run deploy # build the web app and deploy the Worker to Cloudflare (`pnpm deploy` is a pnpm built-in)
 ```
 
 Before the first e2e run: `pnpm e2e:install`.
 
 The web dev server proxies `/api` to `API_URL` (default `http://localhost:3000`).
-The server reads `HOST` (default `127.0.0.1`), `PORT` (default `3000`) and `DATABASE_FILE` (default `data/app.db`,
-relative to `apps/server`).
+The local Worker listens on `PORT` (default `3000`).
 
-## Docker
+## Cloudflare
 
-Run from the repository root:
+`apps/server/alchemy.run.ts` declares the infrastructure: one Worker that serves the API under `/api` and the built
+web app as static assets, and its D1 database. Deploying applies new migrations from `apps/server/migrations`.
+
+Connect Alchemy to Cloudflare once, then deploy:
 
 ```bash
-docker build -f apps/server/Dockerfile -t deployment-platform-server .
-docker run --rm -p 127.0.0.1:3000:3000 -v deployment-platform-data:/data deployment-platform-server
+pnpm --filter @dp/server exec alchemy profile edit --add Cloudflare
+pnpm run deploy
 ```
 
-The API has no authentication yet, so keep the port bound to `127.0.0.1`.
+Deploys keep their state in Cloudflare. `pnpm dev`, `pnpm test:stack` and `pnpm e2e` run everything locally, with
+`ALCHEMY_STATE=local`, and need no Cloudflare account.
 
-The SQLite database is stored in the `deployment-platform-data` volume.
+The API has no authentication yet. Until [the caller is verified](https://github.com/firhanram/deployment-platform/issues/2),
+anyone with the Worker's address can use it.
 
 ## Structure
 
@@ -62,8 +68,9 @@ apps/server/src/features/<feature>/
   *.service.ts     business logic
   *.repository.ts  SQL
   *.model.ts       schemas and domain errors
-  *.migration.ts   tables
+
+apps/server/migrations/   numbered SQL files, applied to D1 on deploy and to SQLite in tests
 ```
 
-To add a server feature, register its API in `src/api.ts`, its layers in `src/app.ts`
-and its migration in `src/database/migrations.ts`.
+To add a server feature, register its API in `src/api.ts` and its layers in `src/app.ts`, and add its tables as a new
+file in `migrations`.

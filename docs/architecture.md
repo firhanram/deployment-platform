@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent endpoints for claiming and reporting on jobs exist, but there is no agent yet. Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -141,6 +141,7 @@ erDiagram
   deployments {
     text id PK
     text siteId FK
+    text branch
     text commit
     text commitMessage
     text status
@@ -188,7 +189,8 @@ erDiagram
 - `jobs` is separate from `deployments` because removing a site or setting a domain is work for the agent but not a deployment.
 - A job is claimed with one `UPDATE ... RETURNING` statement, so it cannot be handed out twice. D1 has no interactive transactions.
 - `deployment_steps` has one row for each step a deployment reaches: clone, build, start and health check.
-- `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch.
+- `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch. `branch` is copied from the site when the deployment is queued, so changing the production branch later does not change what an earlier deployment built.
+- The owner cannot queue a deployment while another one of the same site is queued or building. One `INSERT ... SELECT ... WHERE NOT EXISTS` statement checks and inserts.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains, each with its own DNS record.

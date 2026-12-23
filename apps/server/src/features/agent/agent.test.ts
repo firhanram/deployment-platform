@@ -624,6 +624,25 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
       return found;
     });
 
+  it.effect(
+    "marks a rollback failed when its agent stops sending heartbeats",
+    () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { first } = yield* deployTwice;
+        yield* client.deployments.rollBack({ params: { id: first.id } });
+        yield* claimJob;
+
+        yield* TestClock.adjust("4 minutes");
+        yield* failStalledJobs;
+
+        const failed = yield* statusOf(first.id);
+        assert.strictEqual(failed.status, "superseded");
+        assert.strictEqual(failed.rollbackStatus, "failed");
+        assert.strictEqual(failed.rollbackFailureReason, stalledReason);
+      }),
+  );
+
   it.effect("rolls back to a superseded deployment without a build", () =>
     Effect.gen(function* () {
       const client = yield* makeClient;
@@ -817,6 +836,25 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
   );
 
   describe("deleting a site", () => {
+    it.effect(
+      "marks a removal failed when its agent stops sending heartbeats",
+      () =>
+        Effect.gen(function* () {
+          const client = yield* makeClient;
+          const { site } = yield* queueDeployment();
+          yield* deployLive;
+          yield* client.sites.delete({ params: { id: site.id } });
+          yield* claimRemoveJob;
+
+          yield* TestClock.adjust("4 minutes");
+          yield* failStalledJobs;
+
+          const [listed] = yield* client.sites.list();
+          assert.strictEqual(listed?.deletion, "failed");
+          assert.strictEqual(listed?.deletionFailure, stalledReason);
+        }),
+    );
+
     it.effect("queues a remove job and deletes the site once it succeeds", () =>
       Effect.gen(function* () {
         const client = yield* makeClient;

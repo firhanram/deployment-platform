@@ -268,7 +268,9 @@ sudo -u dp-agent ls /etc/dp-agent/credentials
 
 ## 12. Update the agent from GitHub Actions
 
-The `Deploy` workflow updates the agent when a merge to `main` changes it. It joins your tailnet, then SSHes in as the admin user that owns the clone. The key it uses can only run [`update-agent.sh`](../deploy/vps/update-agent.sh), which fast-forwards the clone to the merged commit, rebuilds the agent and restarts it.
+The `Deploy` workflow updates the agent when a merge to `main` changes it. It joins your tailnet as `tag:ci`, then uses Tailscale SSH to log in as the admin user that owns the clone and run [`update-agent.sh`](../deploy/vps/update-agent.sh). The script fast-forwards the clone to the merged commit, rebuilds the agent and restarts it.
+
+Tailscale SSH gives the workflow a full shell as that user, so anyone holding the `TS_OAUTH_*` secrets has one too. The user's `sudo` still asks for a password for everything except restarting the agent.
 
 Let the admin user restart the agent without a password, and nothing else:
 
@@ -278,20 +280,25 @@ sudo chmod 0440 /etc/sudoers.d/dp-agent-restart
 sudo visudo -c
 ```
 
-Create a key for the workflow and limit it to the script:
+Turn on Tailscale SSH:
 
 ```bash
-ssh-keygen -t ed25519 -N '' -C github-actions -f ~/gha-deploy
-echo "restrict,command=\"/opt/deployment-platform/deploy/vps/update-agent.sh\" $(cat ~/gha-deploy.pub)" >> ~/.ssh/authorized_keys
-cat ~/gha-deploy
-ssh-keyscan -t ed25519 "$(tailscale ip -4)"
+sudo tailscale set --ssh
 ```
-
-Save the private key as the `VPS_SSH_KEY` secret and the `ssh-keyscan` line as `VPS_SSH_KNOWN_HOSTS`, then delete `~/gha-deploy` and `~/gha-deploy.pub`. The [README](../README.md#github-actions) lists the other secrets.
 
 In the Tailscale admin console:
 
-1. Under **Access controls**, add `tag:ci` to `tagOwners` and let it reach the VPS on port 22, for example `{"src": ["tag:ci"], "dst": ["<VPS Tailscale IP>"], "ip": ["tcp:22"]}`.
+1. Under **Access controls**, add `tag:ci` and `tag:vps` to `tagOwners`, let `tag:ci` reach the VPS on port 22, and let it log in as the admin user. The SSH rule's action must be `accept`: `check` asks for a login in a browser, which the workflow can't do.
+
+   ```json
+   "grants": [{ "src": ["tag:ci"], "dst": ["tag:vps"], "ip": ["tcp:22"] }],
+   "ssh": [{ "action": "accept", "src": ["tag:ci"], "dst": ["tag:vps"], "users": ["<admin user>"] }]
+   ```
+
+   Then tag the VPS, on the VPS: `sudo tailscale set --advertise-tags=tag:vps`. SSH rules name devices by tag or user, not by address.
+
 2. Under **Settings → Trust credentials**, create an OAuth client with the **Auth Keys** write scope and the `tag:ci` tag. Save its ID and secret as `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET`.
+
+The [README](../README.md#github-actions) lists the secrets to add.
 
 Changes to the other files in `deploy/vps`, such as the service or the Caddyfile, still need installing by hand.

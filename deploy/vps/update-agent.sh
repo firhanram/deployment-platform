@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# The forced command of GitHub Actions' SSH key: it can only move the clone
-# forward to a commit on main, rebuild the agent and restart it.
+# Run by GitHub Actions over Tailscale SSH with the merged commit's SHA.
 # The body is in a function so bash has read all of it before git rewrites this file.
 set -euo pipefail
 
 main() {
-  local sha="${SSH_ORIGINAL_COMMAND:-}"
+  local sha="${1:-}"
   if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
     echo "Expected a full commit SHA, got: $sha" >&2
     exit 2

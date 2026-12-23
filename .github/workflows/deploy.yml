@@ -66,12 +66,5 @@ jobs:
           tags: tag:ci
       - name: Update the agent on the VPS
         env:
-          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           TARGET: ${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}
-        run: |
-          install -m 0700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 0600 ~/.ssh/id_ed25519
-          ssh -o BatchMode=yes "$TARGET" "$GITHUB_SHA"
+        run: tailscale ssh "$TARGET" /opt/deployment-platform/deploy/vps/update-agent.sh "$GITHUB_SHA"

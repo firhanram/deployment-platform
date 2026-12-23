@@ -98,10 +98,8 @@ Add these repository secrets under **Settings → Secrets and variables → Acti
 | `DNS_ZONE`              | Optional, as in `apps/server/.env`                                                     |
 | `TS_OAUTH_CLIENT_ID`    | The Tailscale OAuth client's ID                                                        |
 | `TS_OAUTH_SECRET`       | The Tailscale OAuth client's secret                                                    |
-| `VPS_SSH_HOST`          | The VPS's Tailscale IP address                                                         |
+| `VPS_SSH_HOST`          | The VPS's Tailscale IP address or MagicDNS name                                        |
 | `VPS_SSH_USER`          | The admin user that owns `/opt/deployment-platform`                                    |
-| `VPS_SSH_KEY`           | The private key from step 12                                                           |
-| `VPS_SSH_KNOWN_HOSTS`   | The `ssh-keyscan` line from step 12                                                    |
 
 ## VPS
 

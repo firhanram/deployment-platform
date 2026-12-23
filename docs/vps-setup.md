@@ -146,10 +146,10 @@ sudo docker ps -a
 
 - `inactive` and no packages: Docker is not installed. Continue below.
 - `active`: a root daemon is running, and the steps below turn it off. `sudo docker ps -a` lists the containers that will stop. Move anything you need first, or use another VPS ([ADR 0005](./adr/0005-restrict-what-the-agent-can-do.md) asks for one that runs nothing else).
-- `docker.io` is installed: that's Debian's own package. It conflicts with Docker's `docker-ce`, so remove it first. Images and volumes in `/var/lib/docker` stay on disk, but the rootless daemon doesn't use them:
+- `docker.io` is installed: that's Debian's own package. It and Debian's `docker-cli`, `docker-buildx` and `docker-compose` install the same files as Docker's packages, so remove whichever are installed first. Images and volumes in `/var/lib/docker` stay on disk, but the rootless daemon doesn't use them:
 
   ```bash
-  sudo apt remove -y docker.io docker-doc docker-compose podman-docker containerd runc
+  sudo apt remove -y $(dpkg-query -W -f '${Package} ${Status}\n' docker.io docker-cli docker-buildx docker-compose docker-doc podman-docker containerd runc 2>/dev/null | awk '/ installed$/ {print $1}')
   ```
 
 Install Docker from Docker's repository, then turn off the root daemon:

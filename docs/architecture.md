@@ -274,9 +274,12 @@ flowchart LR
   Stream ==>|WebSocket| Browser
 ```
 
-- The agent groups output for about 100 ms, which looks instant and limits message and write usage.
-- Chunks are numbered. After a disconnect, the agent resends unconfirmed chunks and the browser asks for what it missed.
-- Secret values are masked before they leave the VPS. The browser shows logs as text, never as HTML.
+- The agent groups output for about 100 ms, which looks instant and limits message and write usage. Each line carries the time the agent read it.
+- Chunks are numbered from 1. The stream stores a chunk only if it is the next one, and answers with the last number it has, also when the agent connects. After a disconnect, the agent resends what was not confirmed, and the browser reconnects with `?after=<last number shown>`, so no line is lost or repeated.
+- The agent ends the log once the stream has every chunk, before it reports the result, so a page that sees the result already has the whole log.
+- Secret values are masked line by line before they leave the VPS: the Access client ID and secret, and the GitHub token, also in the encoded form git sends. Terminal colours and control characters are removed. The browser shows logs as text, never as HTML.
+- Lines are cut at 2,000 characters, chunks at 128 KB and a whole log at 2 MB, after which one line says the rest was not kept. The agent and the stream both apply these limits.
+- The browser opens `GET /api/deployments/:id/logs`. The Worker checks the owner, that the request's `Origin` is the dashboard's own, and that the deployment exists. The agent opens `GET /api/agent/deployments/:id/logs`, which is accepted only while the deployment is building. A newer agent connection replaces an older one.
 
 ## Site previews
 

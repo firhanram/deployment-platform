@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
 import { Api } from "../../api.ts";
+import { allowEveryCallerLayer } from "../../auth/test-callers.ts";
 import { testDatabaseLayer } from "../../database/test-database.ts";
 import type { CreateSiteInput } from "./site.model.ts";
 import { SitesHandlers } from "./sites.handlers.ts";
@@ -14,6 +15,7 @@ const TestLayer = SitesHandlers.pipe(
   Layer.provide(SitesRepository.layer),
   Layer.provide(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
+  Layer.provideMerge(allowEveryCallerLayer),
 );
 
 const makeClient = HttpApiTest.groups(Api, ["sites"]);

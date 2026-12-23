@@ -12,6 +12,7 @@ import {
 } from "./access-token.ts";
 import { type AuthConfig, loadAuthConfig } from "./auth.config.ts";
 import { type Caller, identifyCaller, isAllowed } from "./caller.ts";
+import { CurrentCaller } from "./require-caller.ts";
 
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -83,8 +84,10 @@ const forbidden = HttpServerResponse.jsonUnsafe(
   { status: 403 },
 );
 
-// Installed globally, so every route, including ones added later, is denied
-// unless the caller is allowed on that path.
+// Installed globally, so every route, including unknown ones, is denied to
+// unknown callers. The path check is a first filter only: the router accepts
+// spellings it does not recognise, so each API group checks the caller again
+// on the matched route (require-caller.ts).
 export const AuthMiddleware = HttpRouter.middleware(
   Effect.gen(function* () {
     const authenticator = yield* Authenticator;
@@ -96,7 +99,9 @@ export const AuthMiddleware = HttpRouter.middleware(
         if (Option.isNone(caller)) return forbidden;
         const path = new URL(request.url, "http://localhost").pathname;
         if (!isAllowed(caller.value, path)) return forbidden;
-        return yield* httpEffect;
+        return yield* httpEffect.pipe(
+          Effect.provideService(CurrentCaller, caller),
+        );
       });
   }),
   { global: true },

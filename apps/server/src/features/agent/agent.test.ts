@@ -5,6 +5,7 @@ import { HttpApiTest } from "effect/http-api";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { Api } from "../../api.ts";
+import { allowEveryCallerLayer } from "../../auth/test-callers.ts";
 import { testDatabaseLayer } from "../../database/test-database.ts";
 import { DeploymentsHandlers } from "../deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "../deployments/deployments.repository.ts";
@@ -32,6 +33,7 @@ const TestLayer = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
+  Layer.provideMerge(allowEveryCallerLayer),
 );
 
 const makeClient = HttpApiTest.groups(Api, ["sites", "deployments", "agent"]);

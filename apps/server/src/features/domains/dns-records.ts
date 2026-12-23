@@ -25,11 +25,17 @@ export interface AddressRecord {
   readonly domainId: string;
 }
 
+export interface SavedRecord {
+  readonly recordId: string;
+  readonly hostname: string;
+}
+
 export interface DnsRecordsClient {
   readonly domain: string;
   createAddressRecord(
     record: AddressRecord,
   ): Effect.Effect<string, DnsRecordFailed>;
+  deleteRecord(record: SavedRecord): Effect.Effect<void, DnsRecordFailed>;
 }
 
 const CloudflareRecord = Schema.Struct({
@@ -46,10 +52,16 @@ const CloudflareResponse = <A extends Schema.Top>(result: A) =>
 
 const ListResponse = CloudflareResponse(Schema.Array(CloudflareRecord));
 const CreateResponse = CloudflareResponse(CloudflareRecord);
+const DeleteResponse = CloudflareResponse(Schema.Struct({ id: Schema.String }));
 
 export const failed = (reason: string) =>
   new DnsRecordFailed({
     message: `The address could not be created: ${reason}.`,
+  });
+
+export const deleteFailed = (hostname: string) => (reason: string) =>
+  new DnsRecordFailed({
+    message: `The DNS record of ${hostname} could not be deleted: ${reason}.`,
   });
 
 // The comment marks records this Worker created, so a record whose ID was
@@ -75,18 +87,29 @@ export const makeCloudflareDnsRecords = (config: {
     const send = <A extends Schema.Top>(
       request: HttpClientRequest.HttpClientRequest,
       schema: A,
+      fail: (reason: string) => DnsRecordFailed = failed,
     ) =>
       client.execute(request).pipe(
-        Effect.flatMap((response) => response.json),
-        Effect.flatMap(Schema.decodeUnknownEffect(schema)),
+        Effect.flatMap((response) =>
+          Effect.map(response.json, (json) => ({
+            status: response.status,
+            json,
+          })),
+        ),
+        Effect.flatMap(({ status, json }) =>
+          Effect.map(Schema.decodeUnknownEffect(schema)(json), (body) => ({
+            status,
+            body,
+          })),
+        ),
         Effect.timeout(Duration.seconds(10)),
-        Effect.catch(() => Effect.fail(failed("Cloudflare did not answer"))),
+        Effect.catch(() => Effect.fail(fail("Cloudflare did not answer"))),
       );
 
     const createAddressRecord = Effect.fn("DnsRecords.createAddressRecord")(
       function* ({ hostname, domainId }: AddressRecord) {
         const comment = ownerComment(domainId);
-        const existing = yield* send(
+        const { body: existing } = yield* send(
           HttpClientRequest.get(recordsUrl, {
             urlParams: { name: hostname, per_page: "100" },
           }),
@@ -104,7 +127,7 @@ export const makeCloudflareDnsRecords = (config: {
           return yield* failed("a record with this name already exists");
         }
 
-        const created = yield* send(
+        const { body: created } = yield* send(
           HttpClientRequest.post(recordsUrl, {
             body: HttpBody.jsonUnsafe({
               type: "A",
@@ -126,15 +149,37 @@ export const makeCloudflareDnsRecords = (config: {
       },
     );
 
+    // A record that is already gone counts as deleted, so a deletion that
+    // stopped part way can be repeated.
+    const deleteRecord = Effect.fn("DnsRecords.deleteRecord")(function* ({
+      recordId,
+      hostname,
+    }: SavedRecord) {
+      const fail = deleteFailed(hostname);
+      const { status, body } = yield* send(
+        HttpClientRequest.delete(
+          `${recordsUrl}/${encodeURIComponent(recordId)}`,
+        ),
+        DeleteResponse,
+        fail,
+      );
+      if (status === 404 || body.success) return;
+      return yield* fail(
+        `Cloudflare refused to delete it (${body.errors[0]?.message ?? "no reason given"})`,
+      );
+    });
+
     return {
       domain: config.domain,
       createAddressRecord,
+      deleteRecord,
     } satisfies DnsRecordsClient;
   });
 
 export const localDnsRecords: DnsRecordsClient = {
   domain: "localhost",
   createAddressRecord: () => Effect.succeed(`local-${crypto.randomUUID()}`),
+  deleteRecord: () => Effect.void,
 };
 
 export class DnsRecords extends Context.Service<
@@ -144,6 +189,7 @@ export class DnsRecords extends Context.Service<
     createAddressRecord(
       record: AddressRecord,
     ): Effect.Effect<string, DnsRecordFailed>;
+    deleteRecord(record: SavedRecord): Effect.Effect<void, DnsRecordFailed>;
   }
 >()("domains/DnsRecords") {
   // Built on the first request, like the Authenticator: the Worker's setup
@@ -169,6 +215,8 @@ export class DnsRecords extends Context.Service<
         domain: Effect.map(load, (client) => client.domain),
         createAddressRecord: (record) =>
           Effect.flatMap(load, (client) => client.createAddressRecord(record)),
+        deleteRecord: (record) =>
+          Effect.flatMap(load, (client) => client.deleteRecord(record)),
       });
     }),
   );

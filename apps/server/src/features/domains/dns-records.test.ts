@@ -24,9 +24,10 @@ const cloudflare = (answers: ReadonlyArray<unknown>) => {
           url: `${request.url}?${UrlParams.toString(request.urlParams)}`,
           body,
         });
+        const answer = answers[sent.length - 1];
         return HttpClientResponse.fromWeb(
           request,
-          Response.json(answers[sent.length - 1]),
+          answer instanceof Response ? answer : Response.json(answer),
         );
       }),
     ),
@@ -35,6 +36,23 @@ const cloudflare = (answers: ReadonlyArray<unknown>) => {
 };
 
 const ok = (result: unknown) => ({ success: true, errors: [], result });
+
+const remove = (answers: ReadonlyArray<unknown>) => {
+  const fake = cloudflare(answers);
+  const run = Effect.gen(function* () {
+    const dns = yield* makeCloudflareDnsRecords({
+      apiToken: Redacted.make("token"),
+      zoneId: "zone",
+      ipv4: "192.0.2.10",
+      domain: "example.com",
+    });
+    return yield* dns.deleteRecord({
+      recordId: "record-1",
+      hostname: "notes.example.com",
+    });
+  }).pipe(Effect.provide(fake.layer));
+  return { sent: fake.sent, run };
+};
 
 const create = (answers: ReadonlyArray<unknown>) => {
   const fake = cloudflare(answers);
@@ -129,6 +147,70 @@ describe("Cloudflare DNS records", () => {
       assert.strictEqual(
         error.message,
         "The address could not be created: Cloudflare did not answer.",
+      );
+    }),
+  );
+
+  it.effect("deletes a record by its ID", () =>
+    Effect.gen(function* () {
+      const { sent, run } = remove([ok({ id: "record-1" })]);
+
+      yield* run;
+      assert.strictEqual(sent.length, 1);
+      assert.strictEqual(sent[0]?.method, "DELETE");
+      assert.include(
+        sent[0]?.url,
+        "https://api.cloudflare.com/client/v4/zones/zone/dns_records/record-1",
+      );
+    }),
+  );
+
+  it.effect("counts a record that is already gone as deleted", () =>
+    Effect.gen(function* () {
+      const { run } = remove([
+        Response.json(
+          {
+            success: false,
+            errors: [{ message: "Record does not exist." }],
+            result: null,
+          },
+          { status: 404 },
+        ),
+      ]);
+
+      yield* run;
+    }),
+  );
+
+  it.effect("reports a deletion Cloudflare refuses", () =>
+    Effect.gen(function* () {
+      const { run } = remove([
+        Response.json(
+          {
+            success: false,
+            errors: [{ message: "Authentication error" }],
+            result: null,
+          },
+          { status: 403 },
+        ),
+      ]);
+
+      const error = yield* Effect.flip(run);
+      assert.strictEqual(
+        error.message,
+        "The DNS record of notes.example.com could not be deleted: Cloudflare refused to delete it (Authentication error).",
+      );
+    }),
+  );
+
+  it.effect("reports a deletion Cloudflare does not answer", () =>
+    Effect.gen(function* () {
+      const { run } = remove(["<html>"]);
+
+      const error = yield* Effect.flip(run);
+      assert.strictEqual(
+        error.message,
+        "The DNS record of notes.example.com could not be deleted: Cloudflare did not answer.",
       );
     }),
   );

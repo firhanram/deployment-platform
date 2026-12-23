@@ -213,6 +213,11 @@ function CustomDomainRow({
           {retry.error && ` ${retry.error.message}`}
         </p>
       )}
+      {custom.status === "removing" && custom.failureReason && (
+        <p className="text-muted-foreground text-sm">
+          {custom.failureReason} Trying again.
+        </p>
+      )}
       {custom.status === "configuring" && (
         <DnsRecordNote
           custom={custom}

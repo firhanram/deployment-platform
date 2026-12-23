@@ -6,6 +6,7 @@ import {
   type StepReport,
 } from "@dp/agent-api";
 import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
+import { DomainsService } from "../domains/domains.service.ts";
 import { AgentRepository } from "./agent.repository.ts";
 
 const seenInterval = Duration.minutes(1);
@@ -40,6 +41,7 @@ export class AgentService extends Context.Service<
     AgentService,
     Effect.gen(function* () {
       const agent = yield* AgentRepository;
+      const domains = yield* DomainsService;
 
       const now = Effect.map(DateTime.now, DateTime.formatIso);
 
@@ -108,8 +110,18 @@ export class AgentService extends Context.Service<
         const at = yield* now;
 
         if (type === "remove") {
+          // The agent has taken the site offline, so its DNS records go next.
+          // The rows hold the record IDs, so they are deleted last.
           if (result.status === "succeeded") {
-            return yield* agent.deleteSite(siteId);
+            return yield* domains.deleteRecordsOfSite(siteId).pipe(
+              Effect.matchEffect({
+                onSuccess: () => agent.deleteSite(siteId),
+                onFailure: (error) =>
+                  agent
+                    .markDeletionFailed(siteId, error.message)
+                    .pipe(Effect.andThen(agent.finishJob(jobId, "failed", at))),
+              }),
+            );
           }
           yield* agent.markDeletionFailed(siteId, result.reason);
         } else if (deploymentId !== null) {

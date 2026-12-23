@@ -1,6 +1,7 @@
 import { AgentDomain, type DomainReport } from "@dp/agent-api";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import type { SavedRecord } from "./dns-records.ts";
 import { DomainRow } from "./domain.model.ts";
 
 export interface AddressClaim {
@@ -41,6 +42,8 @@ export class DomainsRepository extends Context.Service<
     markRemoving(id: string): Effect.Effect<Option.Option<DomainRow>>;
     retryCustom(id: string): Effect.Effect<Option.Option<DomainRow>>;
     applyReport(id: string, report: DomainReport): Effect.Effect<void>;
+    recordsOfSite(siteId: string): Effect.Effect<ReadonlyArray<SavedRecord>>;
+    markRemovalFailed(id: string, reason: string): Effect.Effect<void>;
   }
 >()("domains/DomainsRepository") {
   static readonly layer = Layer.effect(
@@ -227,6 +230,25 @@ export class DomainsRepository extends Context.Service<
         }
       };
 
+      const recordsOfSite = SqlSchema.findAll({
+        Request: Schema.String,
+        Result: Schema.Struct({
+          recordId: Schema.String,
+          hostname: Schema.String,
+        }),
+        execute: (siteId) => sql`
+          SELECT dnsRecordId AS recordId, hostname FROM domains
+          WHERE siteId = ${siteId} AND dnsRecordId IS NOT NULL
+          ORDER BY createdAt, rowid
+        `,
+      });
+
+      const markRemovalFailed = (id: string, reason: string) =>
+        sql`
+          UPDATE domains SET failureReason = ${reason}
+          WHERE id = ${id} AND kind = 'custom' AND status = 'removing'
+        `.pipe(Effect.asVoid, Effect.orDie);
+
       return DomainsRepository.of({
         list: list().pipe(Effect.orDie),
         siteSlug: (siteId) =>
@@ -260,6 +282,8 @@ export class DomainsRepository extends Context.Service<
         retryCustom: (id) => retryCustom(id).pipe(Effect.orDie),
         applyReport: (id, report) =>
           applyReport(id, report).pipe(Effect.asVoid, Effect.orDie),
+        recordsOfSite: (siteId) => recordsOfSite(siteId).pipe(Effect.orDie),
+        markRemovalFailed,
       });
     }),
   );

@@ -4,7 +4,7 @@ import {
   type DomainReport,
 } from "@dp/agent-api";
 import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
-import { DnsRecords } from "./dns-records.ts";
+import { type DnsRecordFailed, DnsRecords } from "./dns-records.ts";
 import {
   AddressInProgress,
   type CreateDomainInput,
@@ -49,6 +49,7 @@ export class DomainsService extends Context.Service<
       id: string,
       report: DomainReport,
     ): Effect.Effect<void, DomainNotFound>;
+    deleteRecordsOfSite(siteId: string): Effect.Effect<void, DnsRecordFailed>;
   }
 >()("domains/DomainsService") {
   static readonly layer = Layer.effect(
@@ -150,13 +151,44 @@ export class DomainsService extends Context.Service<
         id: string,
         domainReport: DomainReport,
       ) {
+        const existing = yield* domains.findCustom(id);
         // A removal reported again after a lost response finds no row, which
         // is the outcome the agent wants.
-        if (domainReport.status !== "removed") {
-          const existing = yield* domains.findCustom(id);
-          if (Option.isNone(existing)) return yield* domainNotFound(id);
+        if (domainReport.status !== "removed" && Option.isNone(existing)) {
+          return yield* domainNotFound(id);
+        }
+        if (
+          domainReport.status === "removed" &&
+          Option.isSome(existing) &&
+          existing.value.status === "removing" &&
+          existing.value.dnsRecordId !== null
+        ) {
+          const { id: domainId, hostname, dnsRecordId } = existing.value;
+          // The row stays until the record is gone, and the agent reports the
+          // removal again on its next pass, which retries the deletion.
+          const deleted = yield* dns
+            .deleteRecord({ recordId: dnsRecordId, hostname })
+            .pipe(
+              Effect.as(true),
+              Effect.catch((error) =>
+                domains
+                  .markRemovalFailed(domainId, error.message)
+                  .pipe(Effect.as(false)),
+              ),
+            );
+          if (!deleted) return;
         }
         yield* domains.applyReport(id, domainReport);
+      });
+
+      const deleteRecordsOfSite = Effect.fn(
+        "DomainsService.deleteRecordsOfSite",
+      )(function* (siteId: string) {
+        const records = yield* domains.recordsOfSite(siteId);
+        yield* Effect.forEach(records, dns.deleteRecord, {
+          concurrency: "unbounded",
+          discard: true,
+        });
       });
 
       return DomainsService.of({
@@ -170,6 +202,7 @@ export class DomainsService extends Context.Service<
           domains: list,
         })),
         report,
+        deleteRecordsOfSite,
       });
     }),
   );

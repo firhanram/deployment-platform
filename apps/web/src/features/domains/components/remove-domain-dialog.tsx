@@ -33,8 +33,8 @@ export function RemoveDomainDialog({
         <div className="space-y-3">
           <AlertDialogTitle>Remove {domain?.hostname}?</AlertDialogTitle>
           <AlertDialogDescription className="text-foreground">
-            Links to it will stop working. Afterwards you can delete its DNS
-            record. {siteName} stays online at {siteAddress}.
+            Links to it will stop working. {siteName} stays online at{" "}
+            {siteAddress}.
           </AlertDialogDescription>
           {remove.error && (
             <p role="alert" className="text-destructive text-sm">

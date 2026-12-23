@@ -95,6 +95,14 @@ git --version
 
 ## 6. Install Caddy
 
+Caddy needs ports 80 and 443 for the sites and their certificates. Check that nothing else, such as nginx or Apache, already listens on them:
+
+```bash
+sudo ss -tlnp '( sport = :80 or sport = :443 )'
+```
+
+If a process is listed, move anything it serves elsewhere, then stop and remove it, for example `sudo systemctl disable --now nginx && sudo apt remove -y nginx nginx-common`.
+
 ```bash
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list

@@ -31068,7 +31068,12 @@
               "variant": {
                 "page": "sites"
               },
-              "height": "fill_container"
+              "height": "fill_container",
+              "descendants": {
+                "kqkV9": {
+                  "enabled": false
+                }
+              }
             },
             {
               "type": "frame",
@@ -31194,13 +31199,19 @@
                   "width": "fill_container",
                   "layout": "vertical",
                   "gap": 24,
-                  "padding": 32,
+                  "padding": [
+                    64,
+                    32,
+                    32,
+                    32
+                  ],
+                  "alignItems": "center",
                   "children": [
                     {
                       "type": "frame",
                       "id": "s8tE1H",
                       "name": "Form Column",
-                      "width": 640,
+                      "width": 520,
                       "layout": "vertical",
                       "gap": 24,
                       "children": [
@@ -31235,7 +31246,7 @@
                               "width": "fill_container",
                               "layout": "vertical",
                               "gap": 20,
-                              "padding": 20,
+                              "padding": 24,
                               "children": [
                                 {
                                   "id": "GxRbw",
@@ -31246,6 +31257,10 @@
                                   "descendants": {
                                     "RuNcy": {
                                       "content": "Name"
+                                    },
+                                    "tp12T": {
+                                      "stroke": "$ring",
+                                      "strokeWidth": 2
                                     },
                                     "JrYYh": {
                                       "content": "Garden journal"
@@ -31269,7 +31284,8 @@
                                       "content": "github.com/example/garden-journal"
                                     },
                                     "CFXtg": {
-                                      "content": "The GitHub repository to deploy from."
+                                      "content": "The GitHub repository to deploy from.",
+                                      "enabled": false
                                     }
                                   }
                                 },
@@ -31290,67 +31306,54 @@
                                       "enabled": false
                                     }
                                   }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "l54Px",
-                              "name": "Card Footer",
-                              "width": "fill_container",
-                              "stroke": "$border",
-                              "strokeWidth": {
-                                "top": 1
-                              },
-                              "strokeAlignment": "inner",
-                              "fill": "$canvas",
-                              "gap": 8,
-                              "padding": [
-                                12,
-                                20
-                              ],
-                              "alignItems": "center",
-                              "children": [
+                                },
                                 {
-                                  "type": "text",
-                                  "id": "PT8ID",
-                                  "name": "Footer Note",
+                                  "type": "frame",
+                                  "id": "l54Px",
+                                  "name": "Form Actions",
                                   "width": "fill_container",
-                                  "fill": "$muted-foreground",
-                                  "fontFamily": "$font-sans",
-                                  "fontSize": 14,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.43,
-                                  "content": "You can deploy as soon as the site is added.",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "id": "Rmb6V",
-                                  "type": "ref",
-                                  "ref": "Rmtc3",
-                                  "name": "Cancel Button",
-                                  "variant": {
-                                    "variant": "outline"
-                                  },
-                                  "descendants": {
-                                    "spJrY": {
-                                      "content": "Cancel"
+                                  "stroke": "$border",
+                                  "strokeAlignment": "inner",
+                                  "fill": "#00000000",
+                                  "gap": 8,
+                                  "padding": [
+                                    4,
+                                    0,
+                                    0,
+                                    0
+                                  ],
+                                  "justifyContent": "end",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "id": "Rmb6V",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Cancel Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Cancel"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "URome",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Add site Button",
+                                      "variant": {
+                                        "variant": "primary"
+                                      },
+                                      "descendants": {
+                                        "XCI4I": {
+                                          "content": "Add site"
+                                        }
+                                      }
                                     }
-                                  }
-                                },
-                                {
-                                  "id": "URome",
-                                  "type": "ref",
-                                  "ref": "Rmtc3",
-                                  "name": "Add site Button",
-                                  "variant": {
-                                    "variant": "primary"
-                                  },
-                                  "descendants": {
-                                    "XCI4I": {
-                                      "content": "Add site"
-                                    }
-                                  }
+                                  ]
                                 }
                               ]
                             }
@@ -39989,6 +39992,11 @@
               "height": "fill_container",
               "variant": {
                 "page": "sites"
+              },
+              "descendants": {
+                "kqkV9": {
+                  "enabled": false
+                }
               }
             },
             {
@@ -40115,13 +40123,19 @@
                   "width": "fill_container",
                   "layout": "vertical",
                   "gap": 24,
-                  "padding": 32,
+                  "padding": [
+                    64,
+                    32,
+                    32,
+                    32
+                  ],
+                  "alignItems": "center",
                   "children": [
                     {
                       "type": "frame",
                       "id": "QkWYY",
                       "name": "Form Column",
-                      "width": 640,
+                      "width": 520,
                       "layout": "vertical",
                       "gap": 24,
                       "children": [
@@ -40156,7 +40170,7 @@
                               "width": "fill_container",
                               "layout": "vertical",
                               "gap": 20,
-                              "padding": 20,
+                              "padding": 24,
                               "children": [
                                 {
                                   "id": "C0RRUj",
@@ -40167,6 +40181,10 @@
                                   "descendants": {
                                     "RuNcy": {
                                       "content": "Name"
+                                    },
+                                    "tp12T": {
+                                      "stroke": "$ring",
+                                      "strokeWidth": 2
                                     },
                                     "JrYYh": {
                                       "content": "Garden journal"
@@ -40190,7 +40208,8 @@
                                       "content": "github.com/example/garden-journal"
                                     },
                                     "CFXtg": {
-                                      "content": "The GitHub repository to deploy from."
+                                      "content": "The GitHub repository to deploy from.",
+                                      "enabled": false
                                     }
                                   }
                                 },
@@ -40211,67 +40230,54 @@
                                       "enabled": false
                                     }
                                   }
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "qTFqR",
-                              "name": "Card Footer",
-                              "width": "fill_container",
-                              "stroke": "$border",
-                              "strokeWidth": {
-                                "top": 1
-                              },
-                              "strokeAlignment": "inner",
-                              "fill": "$canvas",
-                              "gap": 8,
-                              "padding": [
-                                12,
-                                20
-                              ],
-                              "alignItems": "center",
-                              "children": [
+                                },
                                 {
-                                  "type": "text",
-                                  "id": "Aggt4",
-                                  "name": "Footer Note",
+                                  "type": "frame",
+                                  "id": "qTFqR",
+                                  "name": "Form Actions",
                                   "width": "fill_container",
-                                  "fill": "$muted-foreground",
-                                  "fontFamily": "$font-sans",
-                                  "fontSize": 14,
-                                  "fontWeight": "normal",
-                                  "lineHeight": 1.43,
-                                  "content": "You can deploy as soon as the site is added.",
-                                  "textGrowth": "fixed-width"
-                                },
-                                {
-                                  "id": "YPsAB",
-                                  "type": "ref",
-                                  "ref": "Rmtc3",
-                                  "name": "Cancel Button",
-                                  "variant": {
-                                    "variant": "outline"
-                                  },
-                                  "descendants": {
-                                    "spJrY": {
-                                      "content": "Cancel"
+                                  "stroke": "$border",
+                                  "strokeAlignment": "inner",
+                                  "fill": "#00000000",
+                                  "gap": 8,
+                                  "padding": [
+                                    4,
+                                    0,
+                                    0,
+                                    0
+                                  ],
+                                  "justifyContent": "end",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "id": "YPsAB",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Cancel Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Cancel"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "cONv4",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Add site Button",
+                                      "variant": {
+                                        "variant": "primary"
+                                      },
+                                      "descendants": {
+                                        "XCI4I": {
+                                          "content": "Add site"
+                                        }
+                                      }
                                     }
-                                  }
-                                },
-                                {
-                                  "id": "cONv4",
-                                  "type": "ref",
-                                  "ref": "Rmtc3",
-                                  "name": "Add site Button",
-                                  "variant": {
-                                    "variant": "primary"
-                                  },
-                                  "descendants": {
-                                    "XCI4I": {
-                                      "content": "Add site"
-                                    }
-                                  }
+                                  ]
                                 }
                               ]
                             }

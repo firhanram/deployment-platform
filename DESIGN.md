@@ -153,7 +153,7 @@ Seen 20 seconds ago │ └─────────────────�
 
 ### Add a site
 
-One form in a card: name, repository, production branch (`main` by default). The address appears under the name as it is typed. **Add site** creates the site and opens its page, ready for the first deployment.
+One form in a card, 520 px wide and centred in the content area: name, repository, production branch (`main` by default). The name has focus when the page opens. The address appears under the name as it is typed. **Add site** creates the site and opens its page, ready for the first deployment.
 
 ### Site
 

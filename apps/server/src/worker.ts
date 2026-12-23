@@ -1,7 +1,13 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as SQL from "@alchemy.run/cloudflare/D1/SQL";
 import { Effect, Layer, Path } from "effect";
-import { Etag, HttpPlatform, HttpRouter } from "effect/http";
+import {
+  Etag,
+  HttpPlatform,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
 import {
   AgentToken,
   DashboardAccess,
@@ -11,6 +17,8 @@ import {
 } from "./access.ts";
 import { AppLayer, failStalledJobs } from "./app.ts";
 import { Database } from "./database/database.ts";
+import { LogStream } from "./features/logs/log-stream.object.ts";
+import { LogStreams, logStreamPath } from "./features/logs/logs.routes.ts";
 
 // HttpPlatform.layer needs a FileSystem, which Workers do not have.
 const HttpPlatformStub = Layer.succeed(HttpPlatform.HttpPlatform, {
@@ -51,6 +59,33 @@ export default Cloudflare.Worker(
   },
   Effect.gen(function* () {
     const database = yield* Cloudflare.D1.QueryDatabase(Database);
+    const logStreams = yield* LogStream;
+    const LogStreamsLayer = Layer.succeed(
+      LogStreams,
+      LogStreams.of({
+        connect: (deploymentId, side) =>
+          logStreams
+            .getByName(deploymentId)
+            .fetch(
+              HttpServerRequest.fromWeb(
+                new Request(`https://log-stream${logStreamPath(side)}`, {
+                  headers: { upgrade: "websocket" },
+                }),
+              ),
+            )
+            .pipe(
+              Effect.catch((error) =>
+                Effect.as(
+                  Effect.logError("Could not open a log stream", error),
+                  HttpServerResponse.jsonUnsafe(
+                    { message: "The log is not available right now" },
+                    { status: 502 },
+                  ),
+                ),
+              ),
+            ),
+      }),
+    );
 
     yield* Cloudflare.Workers.cron("* * * * *", () =>
       failStalledJobs.pipe(
@@ -63,6 +98,7 @@ export default Cloudflare.Worker(
       fetch: yield* HttpRouter.toHttpEffect(
         AppLayer.pipe(
           Layer.provide(SQL.D1Layer(database)),
+          Layer.provide(LogStreamsLayer),
           Layer.provide([Etag.layer, HttpPlatformStub, Path.layer]),
         ),
       ),

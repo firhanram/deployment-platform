@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 test("creates a site and shows it in the list", async ({ page }) => {
+  const id = Date.now();
   await page.goto("/");
-  await page.getByLabel("Site name").fill("My Portfolio");
+  await page.getByLabel("Site name").fill(`My Portfolio ${id}`);
   await page.getByRole("button", { name: "Create site" }).click();
 
   await expect(
-    page.getByRole("listitem").filter({ hasText: "my-portfolio" }),
+    page.getByRole("listitem").filter({ hasText: `my-portfolio-${id}` }),
   ).toBeVisible();
 });
 

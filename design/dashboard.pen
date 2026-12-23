@@ -27371,7 +27371,7 @@
             "mode": "light"
           },
           "width": 1440,
-          "height": 1144,
+          "height": 1228,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -27949,9 +27949,9 @@
                               "ref": "CoLhS",
                               "name": "Deployment Track",
                               "width": "fill_container",
-                              "height": 60,
+                              "height": 144,
                               "inputs": {
-                                "size": "full",
+                                "size": "waterfall",
                                 "status": "live",
                                 "current": 4,
                                 "progress": 1,
@@ -28679,7 +28679,7 @@
             "mode": "light"
           },
           "width": 1440,
-          "height": 1105,
+          "height": 1189,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -29299,9 +29299,9 @@
                               "ref": "CoLhS",
                               "name": "Deployment Track",
                               "width": "fill_container",
-                              "height": 60,
+                              "height": 144,
                               "inputs": {
-                                "size": "full",
+                                "size": "waterfall",
                                 "status": "failed",
                                 "current": 2,
                                 "progress": 0.6,
@@ -29955,7 +29955,7 @@
             "mode": "light"
           },
           "width": 1440,
-          "height": 1057,
+          "height": 1141,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -30575,9 +30575,9 @@
                               "ref": "CoLhS",
                               "name": "Deployment Track",
                               "width": "fill_container",
-                              "height": 60,
+                              "height": 144,
                               "inputs": {
-                                "size": "full",
+                                "size": "waterfall",
                                 "status": "building",
                                 "current": 2,
                                 "progress": 0.62,
@@ -36900,7 +36900,7 @@
             "mode": "dark"
           },
           "width": 1440,
-          "height": 1144,
+          "height": 1228,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -37478,9 +37478,9 @@
                               "ref": "CoLhS",
                               "name": "Deployment Track",
                               "width": "fill_container",
-                              "height": 60,
+                              "height": 144,
                               "inputs": {
-                                "size": "full",
+                                "size": "waterfall",
                                 "status": "live",
                                 "current": 4,
                                 "progress": 1,
@@ -38208,7 +38208,7 @@
             "mode": "dark"
           },
           "width": 1440,
-          "height": 1105,
+          "height": 1189,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -38828,9 +38828,9 @@
                               "ref": "CoLhS",
                               "name": "Deployment Track",
                               "width": "fill_container",
-                              "height": 60,
+                              "height": 144,
                               "inputs": {
-                                "size": "full",
+                                "size": "waterfall",
                                 "status": "failed",
                                 "current": 2,
                                 "progress": 0.6,
@@ -39484,7 +39484,7 @@
             "mode": "dark"
           },
           "width": 1440,
-          "height": 1057,
+          "height": 1141,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -40104,9 +40104,9 @@
                               "ref": "CoLhS",
                               "name": "Deployment Track",
                               "width": "fill_container",
-                              "height": 60,
+                              "height": 144,
                               "inputs": {
-                                "size": "full",
+                                "size": "waterfall",
                                 "status": "building",
                                 "current": 2,
                                 "progress": 0.62,
@@ -47740,9 +47740,9 @@
                           "ref": "CoLhS",
                           "name": "Deployment Track",
                           "width": "fill_container",
-                          "height": 220,
+                          "height": 144,
                           "inputs": {
-                            "size": "vertical",
+                            "size": "waterfall",
                             "status": "live",
                             "current": 4,
                             "progress": 1,
@@ -48727,9 +48727,9 @@
                           "ref": "CoLhS",
                           "name": "Deployment Track",
                           "width": "fill_container",
-                          "height": 220,
+                          "height": 144,
                           "inputs": {
-                            "size": "vertical",
+                            "size": "waterfall",
                             "status": "failed",
                             "current": 2,
                             "progress": 0.6,
@@ -52352,6 +52352,1445 @@
                             "QOGzl": {
                               "content": "Remove"
                             }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "ke2sf",
+          "x": -1360,
+          "y": 6377,
+          "name": "Explore / Steps",
+          "width": 2240,
+          "fill": "$canvas",
+          "layout": "vertical",
+          "gap": 40,
+          "padding": 64,
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "dZc0x",
+              "name": "Board Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "zjiT9",
+                  "name": "Board Title",
+                  "fill": "$foreground",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 24,
+                  "fontWeight": "600",
+                  "lineHeight": 1.43,
+                  "content": "Steps card, four directions"
+                },
+                {
+                  "type": "text",
+                  "id": "VHB1z",
+                  "name": "Board Note",
+                  "width": 900,
+                  "fill": "$muted-foreground",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 14,
+                  "fontWeight": "normal",
+                  "lineHeight": 1.43,
+                  "content": "Same data in every row. Live: Clone 1.2s, Build 31.4s, Start 0.3s, Health check 0.4s. Failed in Build after 22s. Building 31s into a usual 57s.",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "xOzNq",
+              "name": "Column Labels",
+              "width": "fill_container",
+              "gap": 24,
+              "padding": [
+                0,
+                0,
+                0,
+                344
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "D1k5f",
+                  "name": "Live Label",
+                  "width": "fill_container",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 14,
+                  "fontWeight": "500",
+                  "lineHeight": 1.43,
+                  "content": "Live",
+                  "textGrowth": "fixed-width"
+                },
+                {
+                  "type": "text",
+                  "id": "Y3bsK2",
+                  "name": "Failed Label",
+                  "width": "fill_container",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 14,
+                  "fontWeight": "500",
+                  "lineHeight": 1.43,
+                  "content": "Failed",
+                  "textGrowth": "fixed-width"
+                },
+                {
+                  "type": "text",
+                  "id": "c30ZH",
+                  "name": "Building Label",
+                  "width": "fill_container",
+                  "fill": "$muted-foreground",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 14,
+                  "fontWeight": "500",
+                  "lineHeight": 1.43,
+                  "content": "Building",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "aMdT3",
+              "name": "A. Current track, fitted",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Ddi4V",
+                  "name": "Direction Info",
+                  "width": 320,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "M5Sa3",
+                      "name": "Direction Title",
+                      "fill": "$foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 16,
+                      "fontWeight": "500",
+                      "lineHeight": 1.43,
+                      "content": "A. Current track, fitted"
+                    },
+                    {
+                      "type": "text",
+                      "id": "y3FDW",
+                      "name": "Direction Note",
+                      "width": "fill_container",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.43,
+                      "content": "Keeps the signature track. Each step's minimum width fits its name, so \"Health check\" never truncates. Times under 1 second read \"<1s\", not \"0s\".",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BhxJx",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lDWl7",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "SEzq8",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "xj9f0",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "FVpkW",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "34s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "H8Bod",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "C8pxg",
+                          "name": "Steps fitted",
+                          "width": "fill_container",
+                          "height": 60,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "fitted",
+                            "estimate": 57,
+                            "status": "live",
+                            "current": 4,
+                            "progress": 1,
+                            "clone": 1.2,
+                            "build": 31.4,
+                            "start": 0.3,
+                            "health": 0.4
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "jZ2Um",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "O2J4HZ",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "b8rOS",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "pNlBr",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "zgscm",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "24s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Sou0f",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "x2pEB7",
+                          "name": "Steps fitted",
+                          "width": "fill_container",
+                          "height": 60,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "fitted",
+                            "estimate": 57,
+                            "status": "failed",
+                            "current": 2,
+                            "progress": 1,
+                            "clone": 2,
+                            "build": 22,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "QvHqy",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "mpA85",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "ifYsI",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "fLq7n",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "kvqpz",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "33s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "m5JtDr",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "sZq5Q",
+                          "name": "Steps fitted",
+                          "width": "fill_container",
+                          "height": 60,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "fitted",
+                            "estimate": 57,
+                            "status": "building",
+                            "current": 2,
+                            "progress": 0.6,
+                            "clone": 2,
+                            "build": 31,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Uykeu",
+              "name": "B. One bar and a key",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "vM3W3",
+                  "name": "Direction Info",
+                  "width": 320,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "GW8yI",
+                      "name": "Direction Title",
+                      "fill": "$foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 16,
+                      "fontWeight": "500",
+                      "lineHeight": 1.43,
+                      "content": "B. One bar and a key"
+                    },
+                    {
+                      "type": "text",
+                      "id": "oWQi0",
+                      "name": "Direction Note",
+                      "width": "fill_container",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.43,
+                      "content": "A single stacked bar shows proportion. Names and times sit in four equal columns below, so they never fight for space. While building, the empty track is the usual duration.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ZjHXu",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "QummD",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "nmTnt",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "FzmOH",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "qTt23",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "34s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "uP1GY",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "Coaaa",
+                          "name": "Steps segmented",
+                          "width": "fill_container",
+                          "height": 60,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "segmented",
+                            "estimate": 57,
+                            "status": "live",
+                            "current": 4,
+                            "progress": 1,
+                            "clone": 1.2,
+                            "build": 31.4,
+                            "start": 0.3,
+                            "health": 0.4
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "M6pMZ",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "XXUXF",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "p87V0I",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "vhWbC",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "sUVU9",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "24s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "k4oUd",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "I9Rbg",
+                          "name": "Steps segmented",
+                          "width": "fill_container",
+                          "height": 60,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "segmented",
+                            "estimate": 57,
+                            "status": "failed",
+                            "current": 2,
+                            "progress": 1,
+                            "clone": 2,
+                            "build": 22,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "YRXe7",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "G4hAYC",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "gjrr5",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "uNpS0",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "XcY9K",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "33s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "mmpa1",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "d5Yxs",
+                          "name": "Steps segmented",
+                          "width": "fill_container",
+                          "height": 60,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "segmented",
+                            "estimate": 57,
+                            "status": "building",
+                            "current": 2,
+                            "progress": 0.6,
+                            "clone": 2,
+                            "build": 31,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "wGNdA",
+              "name": "C. Waterfall",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "dvsuB",
+                  "name": "Direction Info",
+                  "width": 320,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "XvUxh",
+                      "name": "Direction Title",
+                      "fill": "$foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 16,
+                      "fontWeight": "500",
+                      "lineHeight": 1.43,
+                      "content": "C. Waterfall"
+                    },
+                    {
+                      "type": "text",
+                      "id": "O4k1iv",
+                      "name": "Direction Note",
+                      "width": "fill_container",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.43,
+                      "content": "One row per step, each bar starting where the last ended. Reads like a build timeline and is already the vertical list used below 640 px. Taller.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "UrQId",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "beXUE",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "t6kwc",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "gNqha",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZucIj",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "34s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "G641Vw",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "XTT0l",
+                          "name": "Steps waterfall",
+                          "width": "fill_container",
+                          "height": 144,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "waterfall",
+                            "estimate": 57,
+                            "status": "live",
+                            "current": 4,
+                            "progress": 1,
+                            "clone": 1.2,
+                            "build": 31.4,
+                            "start": 0.3,
+                            "health": 0.4
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "NXT3j",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "vmVAA",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "PGVoh",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "W2y2yS",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "q1nSq",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "24s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "BZKQq",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "HN5Jm",
+                          "name": "Steps waterfall",
+                          "width": "fill_container",
+                          "height": 144,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "waterfall",
+                            "estimate": 57,
+                            "status": "failed",
+                            "current": 2,
+                            "progress": 1,
+                            "clone": 2,
+                            "build": 22,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "eEPZP",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "cMIg0",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "QiomO",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "j0pqkB",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "MMePm",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "33s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Rfnd2",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "fXkp6",
+                          "name": "Steps waterfall",
+                          "width": "fill_container",
+                          "height": 144,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "waterfall",
+                            "estimate": 57,
+                            "status": "building",
+                            "current": 2,
+                            "progress": 0.6,
+                            "clone": 2,
+                            "build": 31,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "VAHel",
+              "name": "D. Steps, then proportion",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "M4dGjZ",
+                  "name": "Direction Info",
+                  "width": 320,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ytoOs",
+                      "name": "Direction Title",
+                      "fill": "$foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 16,
+                      "fontWeight": "500",
+                      "lineHeight": 1.43,
+                      "content": "D. Steps, then proportion"
+                    },
+                    {
+                      "type": "text",
+                      "id": "sSaQv",
+                      "name": "Direction Note",
+                      "width": "fill_container",
+                      "fill": "$muted-foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.43,
+                      "content": "Steps as a sequence with status icons and times. A thin bar underneath keeps the proportion. Most compact; the bar is secondary.",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Xn5kS",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "eJt6q",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "e80Vxi",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "VQfJH",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "p0Jdn",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "34s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vGEjV",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "v2cdhl",
+                          "name": "Steps breadcrumb",
+                          "width": "fill_container",
+                          "height": 48,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "breadcrumb",
+                            "estimate": 57,
+                            "status": "live",
+                            "current": 4,
+                            "progress": 1,
+                            "clone": 1.2,
+                            "build": 31.4,
+                            "start": 0.3,
+                            "health": 0.4
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Xjxqn",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Y0zeF",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "e6Xwtj",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "uT1PD",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "I4n12a",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "24s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b8OWhz",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "w9RAEb",
+                          "name": "Steps breadcrumb",
+                          "width": "fill_container",
+                          "height": 48,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "breadcrumb",
+                            "estimate": 57,
+                            "status": "failed",
+                            "current": 2,
+                            "progress": 1,
+                            "clone": 2,
+                            "build": 22,
+                            "start": 0,
+                            "health": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lQmzj",
+                  "name": "Steps",
+                  "width": "fill_container",
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$card",
+                  "cornerRadius": 8,
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "r433BR",
+                      "name": "Steps Header",
+                      "width": "fill_container",
+                      "height": 56,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "m9vG7",
+                          "name": "chevron-down icon",
+                          "width": 16,
+                          "height": 16,
+                          "library": "lucide",
+                          "icon": "chevron-down",
+                          "fill": "$foreground"
+                        },
+                        {
+                          "type": "text",
+                          "id": "L6FDkN",
+                          "name": "Steps Title",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Steps",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "k0ca1S",
+                          "name": "Steps Duration",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "33s"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "wS0rA",
+                      "name": "Steps Body",
+                      "width": "fill_container",
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "T6bR83",
+                          "name": "Steps breadcrumb",
+                          "width": "fill_container",
+                          "height": 48,
+                          "scriptUri": "scripts/steps-explore.js",
+                          "inputs": {
+                            "variant": "breadcrumb",
+                            "estimate": 57,
+                            "status": "building",
+                            "current": 2,
+                            "progress": 0.6,
+                            "clone": 2,
+                            "build": 31,
+                            "start": 0,
+                            "health": 0
                           }
                         }
                       ]

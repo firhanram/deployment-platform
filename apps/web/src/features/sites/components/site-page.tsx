@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/layout/top-bar";
 import { Button } from "@/components/ui/button";
 import { AgentOfflineNotice } from "@/features/agent/components/agent-status";
@@ -54,6 +55,22 @@ function SiteContent({ site }: { site: Site }) {
       />
       <main id="content" className="flex flex-col gap-6 p-4 sm:p-8">
         <h1 className="sr-only">{site.name}</h1>
+        <nav aria-label={site.name} className="flex gap-5 text-sm">
+          <Link
+            to="/sites/$slug/deployments"
+            params={{ slug: site.slug }}
+            className="text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Deployments
+          </Link>
+          <Link
+            to="/sites/$slug/settings"
+            params={{ slug: site.slug }}
+            className="text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Settings
+          </Link>
+        </nav>
         <AgentOfflineNotice />
         {deploy.error && (
           <p role="alert" className="text-destructive text-sm">

@@ -296,13 +296,13 @@ erDiagram
 
 Agent endpoints:
 
-| Endpoint                              | Purpose                                                               |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| `POST /api/agent/jobs/claim`          | Take the next job, if any                                             |
-| `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on                            |
-| `POST /api/agent/jobs/:id/steps`      | Report that a deployment step started or finished, with the commit    |
-| `POST /api/agent/jobs/:id/result`     | Report success, or the reason, the failed step and removed images     |
-| `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                    |
+| Endpoint                              | Purpose                                                            |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `POST /api/agent/jobs/claim`          | Take the next job, if any                                          |
+| `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on                         |
+| `POST /api/agent/jobs/:id/steps`      | Report that a deployment step started or finished, with the commit |
+| `POST /api/agent/jobs/:id/result`     | Report success, or the reason, the failed step and removed images  |
+| `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                 |
 
 ## Repositories
 

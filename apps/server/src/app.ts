@@ -10,14 +10,24 @@ import { AgentStatusHandlers } from "./features/agent-status/agent-status.handle
 import { DeploymentsHandlers } from "./features/deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "./features/deployments/deployments.repository.ts";
 import { DeploymentsService } from "./features/deployments/deployments.service.ts";
+import { DnsRecords } from "./features/domains/dns-records.ts";
+import { DomainsHandlers } from "./features/domains/domains.handlers.ts";
+import { DomainsRepository } from "./features/domains/domains.repository.ts";
+import { DomainsService } from "./features/domains/domains.service.ts";
 import { LogRoutes } from "./features/logs/logs.routes.ts";
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
 import { SitesRepository } from "./features/sites/sites.repository.ts";
 import { SitesService } from "./features/sites/sites.service.ts";
 
+const DomainsServiceLayer = DomainsService.layer.pipe(
+  Layer.provide([DomainsRepository.layer, DnsRecords.layer]),
+);
+
+const DomainsLayer = DomainsHandlers.pipe(Layer.provide(DomainsServiceLayer));
+
 const SitesLayer = SitesHandlers.pipe(
   Layer.provide(SitesService.layer),
-  Layer.provide(SitesRepository.layer),
+  Layer.provide([SitesRepository.layer, DomainsServiceLayer]),
 );
 
 const DeploymentsLayer = DeploymentsHandlers.pipe(
@@ -32,6 +42,7 @@ const AgentLayer = AgentHandlers.pipe(
 
 export const FeaturesLayer = Layer.mergeAll(
   SitesLayer,
+  DomainsLayer,
   DeploymentsLayer,
   AgentLayer,
   AgentStatusHandlers,

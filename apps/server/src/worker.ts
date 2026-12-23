@@ -17,6 +17,7 @@ import {
 } from "./access.ts";
 import { AppLayer, failStalledJobs } from "./app.ts";
 import { Database } from "./database/database.ts";
+import { addressDomain, DnsToken, DnsZone, vpsIpv4 } from "./dns.ts";
 import { LogStream } from "./features/logs/log-stream.object.ts";
 import { LogStreams, logStreamPath } from "./features/logs/logs.routes.ts";
 
@@ -54,6 +55,10 @@ export default Cloudflare.Worker(
             AGENT_CLIENT_ID: AgentToken.pipe(
               Effect.map((token) => token.clientId),
             ),
+            ADDRESS_DOMAIN: addressDomain,
+            VPS_IPV4: vpsIpv4,
+            DNS_ZONE_ID: DnsZone.pipe(Effect.map((zone) => zone.zoneId)),
+            DNS_API_TOKEN: DnsToken.pipe(Effect.map((token) => token.value)),
           },
         }),
   },

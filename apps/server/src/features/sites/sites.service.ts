@@ -1,4 +1,5 @@
 import { Context, DateTime, Effect, Layer } from "effect";
+import { DomainsService } from "../domains/domains.service.ts";
 import {
   type CreateSiteInput,
   InvalidBranch,
@@ -29,6 +30,7 @@ export class SitesService extends Context.Service<
     SitesService,
     Effect.gen(function* () {
       const sites = yield* SitesRepository;
+      const domains = yield* DomainsService;
 
       const create = Effect.fn("SitesService.create")(function* (
         input: CreateSiteInput,
@@ -60,6 +62,9 @@ export class SitesService extends Context.Service<
           createdAt: DateTime.formatIso(yield* DateTime.now),
         };
         yield* sites.insert(site);
+        // A failed DNS record is saved on the address and retried from there,
+        // so it does not undo the site.
+        yield* domains.createAddress(site.id).pipe(Effect.ignore);
         return site;
       });
 

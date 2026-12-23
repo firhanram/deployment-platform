@@ -11,6 +11,7 @@ import { AgentStatusHandlers } from "../agent-status/agent-status.handlers.ts";
 import { DeploymentsHandlers } from "../deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "../deployments/deployments.repository.ts";
 import { DeploymentsService } from "../deployments/deployments.service.ts";
+import { testDomainsLayer } from "../domains/test-dns-records.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -21,7 +22,7 @@ import { AgentService, stalledReason } from "./agent.service.ts";
 const TestLayer = Layer.mergeAll(
   SitesHandlers.pipe(
     Layer.provide(SitesService.layer),
-    Layer.provide(SitesRepository.layer),
+    Layer.provide([SitesRepository.layer, testDomainsLayer()]),
   ),
   DeploymentsHandlers.pipe(
     Layer.provide(DeploymentsService.layer),

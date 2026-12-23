@@ -1,0 +1,106 @@
+import {
+  type ClaimResult,
+  JobNotFound,
+  type JobResult,
+  StepNotStarted,
+  type StepReport,
+} from "@dp/agent-api";
+import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
+import { AgentRepository } from "./agent.repository.ts";
+
+const seenInterval = Duration.minutes(1);
+
+const jobNotFound = (jobId: string) =>
+  new JobNotFound({ message: `No claimed job has the id "${jobId}"` });
+
+export class AgentService extends Context.Service<
+  AgentService,
+  {
+    readonly claim: Effect.Effect<ClaimResult>;
+    heartbeat(jobId: string): Effect.Effect<void, JobNotFound>;
+    reportStep(
+      jobId: string,
+      report: StepReport,
+    ): Effect.Effect<void, JobNotFound | StepNotStarted>;
+    reportResult(
+      jobId: string,
+      result: JobResult,
+    ): Effect.Effect<void, JobNotFound>;
+  }
+>()("agent/AgentService") {
+  static readonly layer = Layer.effect(
+    AgentService,
+    Effect.gen(function* () {
+      const agent = yield* AgentRepository;
+
+      const now = Effect.map(DateTime.now, DateTime.formatIso);
+
+      const markSeen = Effect.gen(function* () {
+        const current = yield* DateTime.now;
+        yield* agent.markSeen(
+          DateTime.formatIso(current),
+          DateTime.formatIso(DateTime.subtractDuration(current, seenInterval)),
+        );
+      });
+
+      const claim = Effect.gen(function* () {
+        yield* markSeen;
+        const job = yield* agent.claimNext(yield* now);
+        return { job: Option.getOrNull(job) };
+      }).pipe(Effect.withSpan("AgentService.claim"));
+
+      const heartbeat = Effect.fn("AgentService.heartbeat")(function* (
+        jobId: string,
+      ) {
+        yield* markSeen;
+        if (!(yield* agent.heartbeat(jobId, yield* now))) {
+          return yield* jobNotFound(jobId);
+        }
+      });
+
+      const reportStep = Effect.fn("AgentService.reportStep")(function* (
+        jobId: string,
+        report: StepReport,
+      ) {
+        const job = yield* agent.findClaimed(jobId);
+        if (Option.isNone(job)) return yield* jobNotFound(jobId);
+        const { deploymentId } = job.value;
+        const at = yield* now;
+
+        if (report.status === "started") {
+          yield* agent.startStep(deploymentId, report.step, at);
+        } else {
+          if (!(yield* agent.finishStep(deploymentId, report.step, at))) {
+            return yield* new StepNotStarted({
+              message: `The ${report.step} step was never reported as started`,
+            });
+          }
+          if ("commit" in report) {
+            yield* agent.saveCommit(deploymentId, report.commit);
+          }
+        }
+        yield* agent.heartbeat(jobId, at);
+      });
+
+      // The job is finished last, so a report that is interrupted part way
+      // can be sent again.
+      const reportResult = Effect.fn("AgentService.reportResult")(function* (
+        jobId: string,
+        result: JobResult,
+      ) {
+        const job = yield* agent.findClaimed(jobId);
+        if (Option.isNone(job)) return yield* jobNotFound(jobId);
+        const at = yield* now;
+
+        if (result.status === "succeeded") {
+          yield* agent.markLive(job.value, at);
+        } else {
+          yield* agent.markFailed(job.value.deploymentId, result, at);
+        }
+        yield* agent.finishJob(jobId, result.status, at);
+      });
+
+      return AgentService.of({ claim, heartbeat, reportStep, reportResult });
+    }),
+  );
+}

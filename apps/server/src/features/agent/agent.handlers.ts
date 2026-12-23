@@ -1,0 +1,20 @@
+import { Effect } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+import { Api } from "../../api.ts";
+import { AgentService } from "./agent.service.ts";
+
+export const AgentHandlers = HttpApiBuilder.group(
+  Api,
+  "agent",
+  Effect.fn(function* (handlers) {
+    const agent = yield* AgentService;
+
+    return handlers.handleAll({
+      claim: () => agent.claim,
+      heartbeat: ({ params }) => agent.heartbeat(params.id),
+      reportStep: ({ params, payload }) => agent.reportStep(params.id, payload),
+      reportResult: ({ params, payload }) =>
+        agent.reportResult(params.id, payload),
+    });
+  }),
+);

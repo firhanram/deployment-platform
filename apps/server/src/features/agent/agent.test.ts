@@ -1,0 +1,386 @@
+import { assert, layer } from "@effect/vitest";
+import { Effect, Layer } from "effect";
+import { HttpServer } from "effect/http";
+import { HttpApiTest } from "effect/http-api";
+import { SqlClient } from "effect/sql";
+import { TestClock } from "effect/testing";
+import { Api } from "../../api.ts";
+import { testDatabaseLayer } from "../../database/test-database.ts";
+import { DeploymentsHandlers } from "../deployments/deployments.handlers.ts";
+import { DeploymentsRepository } from "../deployments/deployments.repository.ts";
+import { DeploymentsService } from "../deployments/deployments.service.ts";
+import { SitesHandlers } from "../sites/sites.handlers.ts";
+import { SitesRepository } from "../sites/sites.repository.ts";
+import { SitesService } from "../sites/sites.service.ts";
+import { AgentHandlers } from "./agent.handlers.ts";
+import { AgentRepository } from "./agent.repository.ts";
+import { AgentService } from "./agent.service.ts";
+
+const TestLayer = Layer.mergeAll(
+  SitesHandlers.pipe(
+    Layer.provide(SitesService.layer),
+    Layer.provide(SitesRepository.layer),
+  ),
+  DeploymentsHandlers.pipe(
+    Layer.provide(DeploymentsService.layer),
+    Layer.provide(DeploymentsRepository.layer),
+  ),
+  AgentHandlers.pipe(
+    Layer.provide(AgentService.layer),
+    Layer.provide(AgentRepository.layer),
+  ),
+).pipe(
+  Layer.provideMerge(testDatabaseLayer),
+  Layer.merge(HttpServer.layerServices),
+);
+
+const makeClient = HttpApiTest.groups(Api, ["sites", "deployments", "agent"]);
+
+const sha = "9edba12c0ffee0ddba11ad5eed5ca1ab1e5e7a0b";
+
+const queueDeployment = (name = "Garden Journal") =>
+  Effect.gen(function* () {
+    const client = yield* makeClient;
+    const site = yield* client.sites.create({
+      payload: {
+        name,
+        repository: "example/garden-journal",
+        productionBranch: "main",
+      },
+    });
+    const deployment = yield* client.deployments.create({
+      payload: { siteId: site.id },
+    });
+    return { site, deployment };
+  });
+
+const claimJob = Effect.gen(function* () {
+  const client = yield* makeClient;
+  const { job } = yield* client.agent.claim();
+  if (job === null) return assert.fail("Expected a job to claim");
+  return job;
+});
+
+const latestDeployment = Effect.gen(function* () {
+  const client = yield* makeClient;
+  const [deployment] = yield* client.deployments.latest();
+  if (deployment === undefined) return assert.fail("Expected a deployment");
+  return deployment;
+});
+
+const steps = (deploymentId: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    return yield* sql<{
+      name: string;
+      startedAt: string;
+      finishedAt: string | null;
+    }>`
+      SELECT name, startedAt, finishedAt FROM deployment_steps
+      WHERE deploymentId = ${deploymentId} ORDER BY startedAt, name
+    `;
+  });
+
+const lastSeenAt = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{
+    lastSeenAt: string;
+  }>`SELECT lastSeenAt FROM agent_status`;
+  return rows[0]?.lastSeenAt;
+});
+
+layer(TestLayer, { buildPerTest: true })("agent", (it) => {
+  it.effect("gets nothing when no job is queued", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      assert.deepStrictEqual(yield* client.agent.claim(), { job: null });
+    }),
+  );
+
+  it.effect("claims a deploy job and marks its deployment building", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site, deployment } = yield* queueDeployment();
+
+      const job = yield* claimJob;
+
+      assert.deepStrictEqual(job, {
+        type: "deploy",
+        id: job.id,
+        deploymentId: deployment.id,
+        site: {
+          id: site.id,
+          slug: "garden-journal",
+          repository: "example/garden-journal",
+        },
+        branch: "main",
+      });
+      assert.strictEqual((yield* latestDeployment).status, "building");
+      assert.deepStrictEqual(yield* client.agent.claim(), { job: null });
+    }),
+  );
+
+  it.effect("hands out jobs oldest first", () =>
+    Effect.gen(function* () {
+      const first = yield* queueDeployment("First");
+      yield* TestClock.adjust("1 second");
+      const second = yield* queueDeployment("Second");
+
+      assert.strictEqual((yield* claimJob).deploymentId, first.deployment.id);
+      assert.strictEqual((yield* claimJob).deploymentId, second.deployment.id);
+    }),
+  );
+
+  it.effect("never gives two simultaneous claims the same job", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      yield* queueDeployment("First");
+      yield* queueDeployment("Second");
+
+      const claims = yield* Effect.all(
+        [1, 2, 3, 4].map(() => client.agent.claim()),
+        { concurrency: "unbounded" },
+      );
+
+      const ids = claims.flatMap(({ job }) => (job ? [job.id] : []));
+      assert.lengthOf(ids, 2);
+      assert.strictEqual(new Set(ids).size, 2);
+    }),
+  );
+
+  it.effect("accepts heartbeats only for claimed jobs", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      yield* queueDeployment();
+      const job = yield* claimJob;
+
+      yield* client.agent.heartbeat({ params: { id: job.id } });
+      const error = yield* client.agent
+        .heartbeat({ params: { id: "unknown" } })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "JobNotFound");
+    }),
+  );
+
+  it.effect("records when each step starts and finishes", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { deployment } = yield* queueDeployment();
+      const job = yield* claimJob;
+      const params = { id: job.id };
+
+      yield* client.agent.reportStep({
+        params,
+        payload: { step: "clone", status: "started" },
+      });
+      yield* TestClock.adjust("2 seconds");
+      yield* client.agent.reportStep({
+        params,
+        payload: {
+          step: "clone",
+          status: "finished",
+          commit: { sha, message: "Listen on localhost by default" },
+        },
+      });
+      yield* client.agent.reportStep({
+        params,
+        payload: { step: "build", status: "started" },
+      });
+
+      assert.deepStrictEqual(
+        [...(yield* steps(deployment.id))],
+        [
+          {
+            name: "clone",
+            startedAt: "1970-01-01T00:00:00.000Z",
+            finishedAt: "1970-01-01T00:00:02.000Z",
+          },
+          {
+            name: "build",
+            startedAt: "1970-01-01T00:00:02.000Z",
+            finishedAt: null,
+          },
+        ],
+      );
+      const saved = yield* latestDeployment;
+      assert.strictEqual(saved.commit, sha);
+      assert.strictEqual(saved.commitMessage, "Listen on localhost by default");
+    }),
+  );
+
+  it.effect("keeps the first times when a report is sent twice", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { deployment } = yield* queueDeployment();
+      const job = yield* claimJob;
+      const report = (status: "started" | "finished") =>
+        client.agent.reportStep({
+          params: { id: job.id },
+          payload: { step: "build", status },
+        });
+
+      yield* report("started");
+      yield* TestClock.adjust("1 second");
+      yield* report("started");
+      yield* report("finished");
+      yield* TestClock.adjust("1 second");
+      yield* report("finished");
+
+      const [build] = yield* steps(deployment.id);
+      assert.strictEqual(build?.startedAt, "1970-01-01T00:00:00.000Z");
+      assert.strictEqual(build?.finishedAt, "1970-01-01T00:00:01.000Z");
+    }),
+  );
+
+  it.effect("refuses a finished step that never started", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      yield* queueDeployment();
+      const job = yield* claimJob;
+
+      const error = yield* client.agent
+        .reportStep({
+          params: { id: job.id },
+          payload: { step: "build", status: "finished" },
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "StepNotStarted");
+    }),
+  );
+
+  it.effect("requires the commit when cloning finishes", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      yield* queueDeployment();
+      const job = yield* claimJob;
+
+      const error = yield* client.agent
+        .reportStep({
+          params: { id: job.id },
+          // biome-ignore lint/suspicious/noExplicitAny: sends what an outdated agent might
+          payload: { step: "clone", status: "finished" } as any,
+        })
+        .pipe(Effect.flip);
+
+      assert.notStrictEqual(error._tag, "JobNotFound");
+    }),
+  );
+
+  it.effect("marks a deployment live and supersedes the previous one", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site } = yield* queueDeployment();
+      const first = yield* claimJob;
+      yield* client.agent.reportResult({
+        params: { id: first.id },
+        payload: { status: "succeeded" },
+      });
+      assert.strictEqual((yield* latestDeployment).status, "live");
+
+      yield* TestClock.adjust("1 minute");
+      yield* client.deployments.create({ payload: { siteId: site.id } });
+      const second = yield* claimJob;
+      yield* client.agent.reportResult({
+        params: { id: second.id },
+        payload: { status: "succeeded" },
+      });
+
+      const sql = yield* SqlClient.SqlClient;
+      const rows = yield* sql<{ id: string; status: string }>`
+        SELECT id, status FROM deployments ORDER BY createdAt
+      `;
+      assert.deepStrictEqual(
+        rows.map((row) => row.status),
+        ["superseded", "live"],
+      );
+      const live = yield* latestDeployment;
+      assert.strictEqual(live.finishedAt, "1970-01-01T00:01:00.000Z");
+    }),
+  );
+
+  it.effect("saves the failed step and reason", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      yield* queueDeployment();
+      const job = yield* claimJob;
+
+      yield* client.agent.reportResult({
+        params: { id: job.id },
+        payload: {
+          status: "failed",
+          step: "build",
+          reason: "npm run build exited with code 1.",
+        },
+      });
+
+      const failed = yield* latestDeployment;
+      assert.strictEqual(failed.status, "failed");
+      assert.strictEqual(failed.failedStep, "build");
+      assert.strictEqual(
+        failed.failureReason,
+        "npm run build exited with code 1.",
+      );
+      assert.isNotNull(failed.finishedAt);
+
+      const error = yield* client.agent
+        .heartbeat({ params: { id: job.id } })
+        .pipe(Effect.flip);
+      assert.strictEqual(error._tag, "JobNotFound");
+    }),
+  );
+
+  it.effect("lets the owner deploy again once a deployment finishes", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site } = yield* queueDeployment();
+      const job = yield* claimJob;
+      yield* client.agent.reportResult({
+        params: { id: job.id },
+        payload: {
+          status: "failed",
+          step: "clone",
+          reason: "Git exited with code 128.",
+        },
+      });
+
+      const again = yield* client.deployments.create({
+        payload: { siteId: site.id },
+      });
+
+      assert.strictEqual(again.status, "queued");
+    }),
+  );
+
+  it.effect("saves when the agent was last seen, at most once a minute", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      assert.isUndefined(yield* lastSeenAt);
+
+      yield* client.agent.claim();
+      assert.strictEqual(yield* lastSeenAt, "1970-01-01T00:00:00.000Z");
+
+      yield* TestClock.adjust("30 seconds");
+      yield* client.agent.claim();
+      assert.strictEqual(yield* lastSeenAt, "1970-01-01T00:00:00.000Z");
+
+      yield* TestClock.adjust("30 seconds");
+      yield* client.agent.claim();
+      assert.strictEqual(yield* lastSeenAt, "1970-01-01T00:01:00.000Z");
+    }),
+  );
+
+  it.effect("counts a heartbeat as the agent being seen", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      yield* queueDeployment();
+      const job = yield* claimJob;
+
+      yield* TestClock.adjust("2 minutes");
+      yield* client.agent.heartbeat({ params: { id: job.id } });
+
+      assert.strictEqual(yield* lastSeenAt, "1970-01-01T00:02:00.000Z");
+    }),
+  );
+});

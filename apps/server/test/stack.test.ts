@@ -63,6 +63,31 @@ test(
 );
 
 test(
+  "queues a deployment in D1 and refuses a second one",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    const site = (yield* (yield* createSite(url, "Deploy me")).json) as {
+      id: string;
+    };
+    const deploy = () =>
+      HttpClient.post(`${url}/api/deployments`, {
+        body: HttpBody.jsonUnsafe({ siteId: site.id }),
+      });
+
+    const queued = yield* deploy();
+    expect(queued.status).toBe(201);
+    const deployment = yield* queued.json;
+    expect(deployment).toMatchObject({ status: "queued", branch: "main" });
+
+    expect((yield* deploy()).status).toBe(409);
+
+    const latest = yield* HttpClient.get(`${url}/api/deployments/latest`);
+    expect(yield* latest.json).toContainEqual(deployment);
+  }),
+);
+
+test(
   "serves the web app from the same origin",
   Effect.gen(function* () {
     const { url } = yield* stack;

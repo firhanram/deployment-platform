@@ -37,9 +37,21 @@ export type LiveSite = typeof LiveSite.Type;
 // The container serving each site, by slug.
 export type LiveState = Readonly<Record<string, LiveSite>>;
 
+// Custom domains that the agent routes, by hostname, with the slug of the
+// site each one belongs to.
+export type RoutedDomains = Readonly<Record<string, string>>;
+
 const LiveSitesFile = Schema.Struct({
   sites: Schema.Record(Schema.String, LiveSite),
+  domains: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 });
+
+interface Routing {
+  readonly sites: LiveState;
+  readonly domains: RoutedDomains;
+}
+
+const noRouting: Routing = { sites: {}, domains: {} };
 
 export const liveSitesFile = "live-sites.json";
 
@@ -56,6 +68,10 @@ export class LiveSites extends Context.Service<
     ): Effect.Effect<Option.Option<LiveSite>, RoutingFailed>;
     // Stops routing the site, if it is routed.
     remove(slug: string): Effect.Effect<void, RoutingFailed>;
+    readonly domains: Effect.Effect<RoutedDomains, RoutingFailed>;
+    // Replaces the routed custom domains. A domain is served only while its
+    // site is live.
+    setDomains(domains: RoutedDomains): Effect.Effect<void, RoutingFailed>;
     // Sets Caddy's routes again if they no longer match the file.
     readonly sync: Effect.Effect<void, RoutingFailed>;
     // Run when the agent starts: removes containers left by deployments that
@@ -92,14 +108,16 @@ export class LiveSites extends Context.Service<
         ),
         Effect.flatMap(
           Option.match({
-            onNone: () => Effect.succeed(Option.none<LiveState>()),
+            onNone: () => Effect.succeed(Option.none<Routing>()),
             onSome: (text) =>
               Effect.try({
                 try: () => JSON.parse(text) as unknown,
                 catch: () => undefined,
               }).pipe(
                 Effect.flatMap(Schema.decodeUnknownEffect(LiveSitesFile)),
-                Effect.map(({ sites }) => Option.some<LiveState>(sites)),
+                Effect.map(({ sites, domains }) =>
+                  Option.some<Routing>({ sites, domains: domains ?? {} }),
+                ),
                 Effect.mapError(
                   () =>
                     new RoutingFailed({
@@ -111,12 +129,12 @@ export class LiveSites extends Context.Service<
         ),
       );
 
-      const write = (state: LiveState) =>
+      const write = (routing: Routing) =>
         Effect.tryPromise({
           try: async () => {
             await writeFile(
               `${path}.tmp`,
-              `${JSON.stringify({ sites: state }, null, 2)}\n`,
+              `${JSON.stringify(routing, null, 2)}\n`,
             );
             await rename(`${path}.tmp`, path);
           },
@@ -126,26 +144,32 @@ export class LiveSites extends Context.Service<
             }),
         });
 
-      const current = read.pipe(
-        Effect.map(Option.getOrElse((): LiveState => ({}))),
-      );
+      const routing = read.pipe(Effect.map(Option.getOrElse(() => noRouting)));
 
-      const routesFor = (state: LiveState): ReadonlyArray<SiteRoute> =>
-        Object.keys(state)
+      const routesFor = ({
+        sites,
+        domains,
+      }: Routing): ReadonlyArray<SiteRoute> =>
+        Object.keys(sites)
           .sort()
           .flatMap((slug) => {
-            const site = state[slug];
+            const site = sites[slug];
             return site
               ? [
                   {
-                    hostnames: [`${slug}.${settings.siteDomain}`],
+                    hostnames: [
+                      `${slug}.${settings.siteDomain}`,
+                      ...Object.keys(domains)
+                        .filter((hostname) => domains[hostname] === slug)
+                        .sort(),
+                    ],
                     port: site.port,
                   },
                 ]
               : [];
           });
 
-      const syncWith = (state: LiveState) =>
+      const syncWith = (state: Routing) =>
         Effect.gen(function* () {
           const routes = routesFor(state);
           const config = yield* caddy.config;
@@ -160,7 +184,7 @@ export class LiveSites extends Context.Service<
           ),
         );
 
-      const replace = (previous: LiveState, next: LiveState) =>
+      const replace = (next: Routing, previous: Routing) =>
         Effect.gen(function* () {
           yield* write(next);
           yield* syncWith(next).pipe(
@@ -180,23 +204,38 @@ export class LiveSites extends Context.Service<
 
       const switchTo = (slug: string, site: LiveSite) =>
         Effect.gen(function* () {
-          const previous = yield* current;
-          yield* replace(previous, { ...previous, [slug]: site });
-          return Option.fromNullishOr(previous[slug]);
+          const previous = yield* routing;
+          yield* replace(
+            { ...previous, sites: { ...previous.sites, [slug]: site } },
+            previous,
+          );
+          return Option.fromNullishOr(previous.sites[slug]);
+        }).pipe(lock.withPermits(1));
+
+      const setDomains = (domains: RoutedDomains) =>
+        Effect.gen(function* () {
+          const previous = yield* routing;
+          yield* replace({ ...previous, domains }, previous);
         }).pipe(lock.withPermits(1));
 
       // Caddy is synced even when the file no longer lists the site, so a
       // retry after a refused config still takes the route out.
       const remove = (slug: string) =>
         Effect.gen(function* () {
-          const previous = yield* current;
-          const { [slug]: _, ...next } = previous;
-          yield* replace(previous, next);
+          const previous = yield* routing;
+          const { [slug]: _, ...sites } = previous.sites;
+          const domains = Object.fromEntries(
+            Object.entries(previous.domains).filter(
+              ([, domainSlug]) => domainSlug !== slug,
+            ),
+          );
+          yield* replace({ sites, domains }, previous);
         }).pipe(lock.withPermits(1));
 
       const restore = Effect.gen(function* () {
         const saved = yield* read;
-        let state = Option.getOrElse(saved, (): LiveState => ({}));
+        const savedRouting = Option.getOrElse(saved, () => noRouting);
+        let state = savedRouting.sites;
         const listed = yield* listSiteContainers.pipe(
           Effect.map(Option.some),
           Effect.catch((error) =>
@@ -236,7 +275,7 @@ export class LiveSites extends Context.Service<
           }
           if (Object.keys(kept).length !== Object.keys(state).length) {
             state = kept;
-            yield* write(state);
+            yield* write({ ...savedRouting, sites: state });
           }
           // Without the file nothing says which containers were live, so
           // none are removed.
@@ -253,14 +292,16 @@ export class LiveSites extends Context.Service<
             );
           }
         }
-        yield* syncWith(state);
+        yield* syncWith({ ...savedRouting, sites: state });
       }).pipe(lock.withPermits(1), Effect.provideContext(services));
 
       return LiveSites.of({
-        current,
+        current: Effect.map(routing, ({ sites }) => sites),
         switchTo,
         remove,
-        sync: current.pipe(Effect.flatMap(syncWith), lock.withPermits(1)),
+        domains: Effect.map(routing, ({ domains }) => domains),
+        setDomains,
+        sync: routing.pipe(Effect.flatMap(syncWith), lock.withPermits(1)),
         restore,
       });
     }),

@@ -248,6 +248,8 @@ const setup = (options: {
               log.endedBeforeResult.push(log.ended > 0);
               results.push({ jobId, result });
             }),
+          domains: Effect.succeed({ domains: [] }),
+          reportDomain: () => Effect.void,
         }),
       ),
       Layer.succeed(

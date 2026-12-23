@@ -11,7 +11,10 @@ import { AgentStatusHandlers } from "../agent-status/agent-status.handlers.ts";
 import { DeploymentsHandlers } from "../deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "../deployments/deployments.repository.ts";
 import { DeploymentsService } from "../deployments/deployments.service.ts";
-import { testDomainsLayer } from "../domains/test-dns-records.ts";
+import {
+  FakeDnsRecords,
+  testDomainsLayer,
+} from "../domains/test-dns-records.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -19,10 +22,12 @@ import { AgentHandlers } from "./agent.handlers.ts";
 import { AgentRepository } from "./agent.repository.ts";
 import { AgentService, stalledReason } from "./agent.service.ts";
 
+const dns = new FakeDnsRecords();
+
 const TestLayer = Layer.mergeAll(
   SitesHandlers.pipe(
     Layer.provide(SitesService.layer),
-    Layer.provide([SitesRepository.layer, testDomainsLayer()]),
+    Layer.provide([SitesRepository.layer, testDomainsLayer(dns)]),
   ),
   DeploymentsHandlers.pipe(
     Layer.provide(DeploymentsService.layer),
@@ -34,7 +39,7 @@ const TestLayer = Layer.mergeAll(
   ),
   AgentStatusHandlers,
 ).pipe(
-  Layer.provide(testDomainsLayer()),
+  Layer.provide(testDomainsLayer(dns)),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),
@@ -890,6 +895,68 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
           domains: 0,
         });
       }),
+    );
+
+    it.effect("deletes the site's DNS records before its rows", () =>
+      Effect.gen(function* () {
+        dns.records.clear();
+        dns.failures = 0;
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+        yield* deployLive;
+        assert.deepStrictEqual(
+          [...dns.records.keys()],
+          ["garden-journal.example.com"],
+        );
+
+        yield* client.sites.delete({ params: { id: site.id } });
+        const job = yield* claimRemoveJob;
+        yield* client.agent.reportResult({
+          params: { id: job.id },
+          payload: { status: "succeeded" },
+        });
+
+        assert.strictEqual(dns.records.size, 0);
+        assert.deepStrictEqual(yield* client.sites.list(), []);
+      }),
+    );
+
+    it.effect(
+      "keeps the site when a DNS record cannot be deleted, until deleted again",
+      () =>
+        Effect.gen(function* () {
+          dns.records.clear();
+          dns.failures = 0;
+          const client = yield* makeClient;
+          const { site } = yield* queueDeployment();
+          yield* deployLive;
+          yield* client.sites.delete({ params: { id: site.id } });
+          const first = yield* claimRemoveJob;
+
+          dns.failures = 1;
+          yield* client.agent.reportResult({
+            params: { id: first.id },
+            payload: { status: "succeeded" },
+          });
+
+          const [failed] = yield* client.sites.list();
+          assert.strictEqual(failed?.deletion, "failed");
+          assert.strictEqual(
+            failed?.deletionFailure,
+            "The DNS record of garden-journal.example.com could not be deleted: Cloudflare did not answer.",
+          );
+          assert.deepStrictEqual(yield* client.agent.claim(), { job: null });
+
+          yield* client.sites.delete({ params: { id: site.id } });
+          const second = yield* claimRemoveJob;
+          yield* client.agent.reportResult({
+            params: { id: second.id },
+            payload: { status: "succeeded" },
+          });
+
+          assert.strictEqual(dns.records.size, 0);
+          assert.deepStrictEqual(yield* client.sites.list(), []);
+        }),
     );
 
     it.effect("keeps the site and the reason when removal fails", () =>

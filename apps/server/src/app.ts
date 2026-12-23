@@ -53,7 +53,7 @@ export const failStalledJobs = AgentService.use(
   (agent) => agent.failStalledJobs,
 ).pipe(
   Effect.provide(AgentService.layer),
-  Effect.provide(AgentRepository.layer),
+  Effect.provide([AgentRepository.layer, DomainsServiceLayer]),
 );
 
 export const ApiLayer = HttpApiBuilder.layer(Api).pipe(

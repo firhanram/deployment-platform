@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
+import { SqlClient } from "effect/sql";
 import { Api } from "../../api.ts";
 import { allowEveryCallerLayer } from "../../auth/test-callers.ts";
 import { testDatabaseLayer } from "../../database/test-database.ts";
@@ -12,7 +13,9 @@ import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
 import { DomainsHandlers } from "./domains.handlers.ts";
-import { testDomainsLayer } from "./test-dns-records.ts";
+import { FakeDnsRecords, testDomainsLayer } from "./test-dns-records.ts";
+
+const dns = new FakeDnsRecords();
 
 const TestLayer = Layer.mergeAll(
   SitesHandlers.pipe(
@@ -25,8 +28,8 @@ const TestLayer = Layer.mergeAll(
     Layer.provide(AgentRepository.layer),
   ),
 ).pipe(
-  Layer.provide(testDomainsLayer()),
-  Layer.provide(testDatabaseLayer),
+  Layer.provide(testDomainsLayer(dns)),
+  Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),
 );
@@ -269,6 +272,41 @@ layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
       assert.strictEqual(stillRemoving[0]?.status, "removing");
       assert.deepStrictEqual(yield* customDomains, []);
       yield* addDomain(site.id, "portfolio");
+    }),
+  );
+
+  it.effect("deletes a removed domain's DNS record before its row", () =>
+    Effect.gen(function* () {
+      dns.failures = 0;
+      const client = yield* makeClient;
+      const sql = yield* SqlClient.SqlClient;
+      const site = yield* createSite("My Portfolio");
+      const domain = yield* addDomain(site.id, "portfolio");
+      dns.records.set("portfolio.example.com", "record-portfolio");
+      yield* sql`
+        UPDATE domains SET dnsRecordId = 'record-portfolio'
+        WHERE id = ${domain.id}
+      `;
+      yield* client.domains.remove({ params: { id: domain.id } });
+
+      dns.failures = 1;
+      yield* client.agent.reportDomain({
+        params: { id: domain.id },
+        payload: { status: "removed" },
+      });
+      const [kept] = yield* customDomains;
+      yield* client.agent.reportDomain({
+        params: { id: domain.id },
+        payload: { status: "removed" },
+      });
+
+      assert.strictEqual(kept?.status, "removing");
+      assert.strictEqual(
+        kept?.failureReason,
+        "The DNS record of portfolio.example.com could not be deleted: Cloudflare did not answer.",
+      );
+      assert.isFalse(dns.records.has("portfolio.example.com"));
+      assert.deepStrictEqual(yield* customDomains, []);
     }),
   );
 

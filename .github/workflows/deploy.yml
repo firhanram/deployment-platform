@@ -43,8 +43,11 @@ jobs:
         # An empty DNS_ZONE would override the default zone, so unset it when the secret is missing.
         run: |
           [ -n "$DNS_ZONE" ] || unset DNS_ZONE
-          pnpm run deploy
+          pnpm turbo run build --filter=@dp/web
+          pnpm --filter @dp/server exec alchemy deploy --yes
         env:
+          # Alchemy names the stage live_$USER by default, and the dashboard was first deployed from this Mac user.
+          ALCHEMY_STAGE: live_firhanramadhan
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DASHBOARD_HOSTNAME: ${{ secrets.DASHBOARD_HOSTNAME }}

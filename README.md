@@ -80,7 +80,8 @@ owner. A deploy refuses to run with `ALCHEMY_STATE=local`.
 
 ## GitHub Actions
 
-`.github/workflows/deploy.yml` runs on every push to `main`. It deploys the Worker with `pnpm run deploy`, then, if the
+`.github/workflows/deploy.yml` runs on every push to `main`. It deploys the Worker to the Alchemy stage
+`live_firhanramadhan`, the one `pnpm run deploy` uses from the owner's Mac, then, if the
 push changed the agent (`apps/agent`, `packages/agent-api` or the workspace's dependencies), updates the agent on the
 VPS ([set up the VPS, step 12](docs/vps-setup.md#12-update-the-agent-from-github-actions)).
 

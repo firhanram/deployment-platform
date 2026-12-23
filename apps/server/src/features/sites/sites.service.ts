@@ -1,4 +1,8 @@
-import { Context, DateTime, Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer, Option } from "effect";
+import {
+  DeploymentInProgress,
+  SiteNotFound,
+} from "../deployments/deployment.model.ts";
 import { DomainsService } from "../domains/domains.service.ts";
 import {
   type CreateSiteInput,
@@ -24,6 +28,9 @@ export class SitesService extends Context.Service<
       Site,
       InvalidSiteName | InvalidRepository | InvalidBranch | SiteAlreadyExists
     >;
+    requestDeletion(
+      siteId: string,
+    ): Effect.Effect<Site, SiteNotFound | DeploymentInProgress>;
   }
 >()("sites/SitesService") {
   static readonly layer = Layer.effect(
@@ -60,6 +67,8 @@ export class SitesService extends Context.Service<
           repository,
           productionBranch,
           createdAt: DateTime.formatIso(yield* DateTime.now),
+          deletion: null,
+          deletionFailure: null,
         };
         yield* sites.insert(site);
         // A failed DNS record is saved on the address and retried from there,
@@ -68,7 +77,30 @@ export class SitesService extends Context.Service<
         return site;
       });
 
-      return SitesService.of({ list: sites.list, create });
+      const requestDeletion = Effect.fn("SitesService.requestDeletion")(
+        function* (siteId: string) {
+          const requested = yield* sites.requestDeletion({
+            siteId,
+            jobId: crypto.randomUUID(),
+            createdAt: DateTime.formatIso(yield* DateTime.now),
+          });
+          if (Option.isSome(requested)) return requested.value;
+
+          const site = yield* sites.find(siteId);
+          if (Option.isNone(site)) {
+            return yield* new SiteNotFound({
+              message: "The site does not exist",
+            });
+          }
+          if (site.value.deletion === "removing") return site.value;
+          return yield* new DeploymentInProgress({
+            message:
+              "A deployment of this site is queued or building. Delete the site once it finishes.",
+          });
+        },
+      );
+
+      return SitesService.of({ list: sites.list, create, requestDeletion });
     }),
   );
 }

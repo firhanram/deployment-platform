@@ -43,6 +43,7 @@ export class DeploymentsRepository extends Context.Service<
       readonly deliveryId: string;
       readonly createdAt: string;
     }): Effect.Effect<Option.Option<Deployment>>;
+    isBeingDeleted(siteId: string): Effect.Effect<Option.Option<boolean>>;
   }
 >()("deployments/DeploymentsRepository") {
   static readonly layer = Layer.effect(
@@ -130,6 +131,7 @@ export class DeploymentsRepository extends Context.Service<
           SELECT ${id}, id, productionBranch, 'queued', ${createdAt}
           FROM sites
           WHERE id = ${siteId}
+            AND deletion IS NULL
             AND NOT EXISTS (
               SELECT 1 FROM deployments
               WHERE siteId = ${siteId}
@@ -172,6 +174,7 @@ export class DeploymentsRepository extends Context.Service<
           SELECT ${id}, id, productionBranch, 'queued', ${createdAt}, ${deliveryId}
           FROM sites
           WHERE id = ${siteId}
+            AND deletion IS NULL
             AND NOT EXISTS (
               SELECT 1 FROM deployments
               WHERE siteId = ${siteId} AND status = 'queued'
@@ -236,6 +239,19 @@ export class DeploymentsRepository extends Context.Service<
           Effect.orDie,
         );
 
+      const findDeletion = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: Schema.Struct({ deletion: Schema.NullOr(Schema.String) }),
+        execute: (siteId) =>
+          sql`SELECT deletion FROM sites WHERE id = ${siteId}`,
+      });
+
+      const isBeingDeleted = (siteId: string) =>
+        findDeletion(siteId).pipe(
+          Effect.map(Option.map(({ deletion }) => deletion !== null)),
+          Effect.orDie,
+        );
+
       const find = SqlSchema.findOneOption({
         Request: Schema.String,
         Result: DeploymentRow,
@@ -253,6 +269,10 @@ export class DeploymentsRepository extends Context.Service<
           WHERE id = ${id}
             AND status = 'superseded'
             AND imageRemovedAt IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM sites
+              WHERE id = deployments.siteId AND deletion IS NOT NULL
+            )
             AND NOT EXISTS (
               SELECT 1 FROM deployments AS other
               WHERE other.siteId = deployments.siteId
@@ -300,6 +320,7 @@ export class DeploymentsRepository extends Context.Service<
         queueRollback,
         sitesDeployedFrom,
         queuePush,
+        isBeingDeleted,
       });
     }),
   );

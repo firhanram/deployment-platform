@@ -40,19 +40,23 @@ export const parseJob = (input: unknown): ParsedJob => {
         ? input.type
         : undefined;
     return reject(
-      typeof type === "string" && type !== "deploy" && type !== "rollback"
+      typeof type === "string" &&
+        type !== "deploy" &&
+        type !== "rollback" &&
+        type !== "remove"
         ? `The agent does not know the job type "${type.slice(0, 50)}"`
         : "The job is missing fields or has fields of the wrong type",
     );
   }
   const job = decoded.value;
   if (Option.isNone(jobId)) return reject("The job ID is not a UUID");
-  if (!uuid.test(job.deploymentId)) {
-    return reject("The deployment ID is not a UUID");
-  }
   if (!uuid.test(job.site.id)) return reject("The site ID is not a UUID");
   if (!slug.test(job.site.slug)) {
     return reject("The site's address is not a valid DNS label");
+  }
+  if (job.type === "remove") return { _tag: "Accepted", job };
+  if (!uuid.test(job.deploymentId)) {
+    return reject("The deployment ID is not a UUID");
   }
   if (job.type === "rollback") return { _tag: "Accepted", job };
   if (!isRepository(job.site.repository)) {

@@ -1,5 +1,10 @@
 import { Schema } from "effect";
 
+// "removing" while the agent takes the site offline, "failed" if it could
+// not. A failed deletion can be requested again.
+export const SiteDeletion = Schema.Literals(["removing", "failed"]);
+export type SiteDeletion = typeof SiteDeletion.Type;
+
 export const Site = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -7,6 +12,8 @@ export const Site = Schema.Struct({
   repository: Schema.String,
   productionBranch: Schema.String,
   createdAt: Schema.String,
+  deletion: Schema.NullOr(SiteDeletion),
+  deletionFailure: Schema.NullOr(Schema.String),
 });
 export type Site = typeof Site.Type;
 

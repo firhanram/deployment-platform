@@ -54,6 +54,8 @@ export class LiveSites extends Context.Service<
       slug: string,
       site: LiveSite,
     ): Effect.Effect<Option.Option<LiveSite>, RoutingFailed>;
+    // Stops routing the site, if it is routed.
+    remove(slug: string): Effect.Effect<void, RoutingFailed>;
     // Sets Caddy's routes again if they no longer match the file.
     readonly sync: Effect.Effect<void, RoutingFailed>;
     // Run when the agent starts: removes containers left by deployments that
@@ -158,10 +160,8 @@ export class LiveSites extends Context.Service<
           ),
         );
 
-      const switchTo = (slug: string, site: LiveSite) =>
+      const replace = (previous: LiveState, next: LiveState) =>
         Effect.gen(function* () {
-          const previous = yield* current;
-          const next = { ...previous, [slug]: site };
           yield* write(next);
           yield* syncWith(next).pipe(
             Effect.tapError(() =>
@@ -176,7 +176,22 @@ export class LiveSites extends Context.Service<
               ),
             ),
           );
+        });
+
+      const switchTo = (slug: string, site: LiveSite) =>
+        Effect.gen(function* () {
+          const previous = yield* current;
+          yield* replace(previous, { ...previous, [slug]: site });
           return Option.fromNullishOr(previous[slug]);
+        }).pipe(lock.withPermits(1));
+
+      // Caddy is synced even when the file no longer lists the site, so a
+      // retry after a refused config still takes the route out.
+      const remove = (slug: string) =>
+        Effect.gen(function* () {
+          const previous = yield* current;
+          const { [slug]: _, ...next } = previous;
+          yield* replace(previous, next);
         }).pipe(lock.withPermits(1));
 
       const restore = Effect.gen(function* () {
@@ -244,6 +259,7 @@ export class LiveSites extends Context.Service<
       return LiveSites.of({
         current,
         switchTo,
+        remove,
         sync: current.pipe(Effect.flatMap(syncWith), lock.withPermits(1)),
         restore,
       });

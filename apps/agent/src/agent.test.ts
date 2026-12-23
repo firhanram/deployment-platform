@@ -150,7 +150,7 @@ const setup = (options: {
   readonly githubToken?: string;
   readonly live?: LiveState;
   readonly healthy?: boolean;
-  readonly caddyRefuses?: boolean;
+  readonly caddyRefuses?: boolean | (() => boolean);
   readonly images?: Record<string, string>;
 }) =>
   Effect.gen(function* () {
@@ -224,7 +224,11 @@ const setup = (options: {
       Caddy.of({
         config: Effect.sync(() => caddy.config),
         load: (config) =>
-          options.caddyRefuses
+          (
+            typeof options.caddyRefuses === "function"
+              ? options.caddyRefuses()
+              : options.caddyRefuses
+          )
             ? Effect.fail(new CaddyError({ message: "status 400: bad config" }))
             : Effect.sync(() => {
                 caddy.config = config;
@@ -767,6 +771,114 @@ describe("handleNextJob", () => {
       assert.deepStrictEqual(dockerCalls(calls).at(-1), "buildx rm");
     }).pipe(Effect.scoped),
   );
+
+  describe("remove jobs", () => {
+    const removeJob = {
+      type: "remove",
+      id: "3c2b1a09-8f7e-4d6c-9b5a-493827161504",
+      site: { id: job.site.id, slug: job.site.slug },
+    } as const;
+    const otherSite = {
+      container: "dp-site-recipes-22222222-3333-4444-8555-666666666666",
+      deploymentId: "22222222-3333-4444-8555-666666666666",
+      port: 20001,
+    };
+    const images = [
+      `dp-site-garden-journal:${previousSite.deploymentId}`,
+      `dp-site-garden-journal:${job.deploymentId}`,
+      "dp-site-garden-journal:<none>",
+    ];
+    const withImages =
+      (failRemoval: () => boolean) => (call: Call, fallback: Reply) => {
+        if (call.args[0] === "image" && call.args[1] === "ls") {
+          return Effect.succeed(`${images.join("\n")}\n`);
+        }
+        if (call.args[0] === "rm" && failRemoval()) {
+          return fail("docker rm exited with code 1");
+        }
+        return fallback(call);
+      };
+
+    it.effect(
+      "takes the site out of Caddy and removes its containers and images",
+      () =>
+        Effect.gen(function* () {
+          const { layer, calls, results, containers, caddy, readLive } =
+            yield* setup({
+              claimed: removeJob,
+              live: { "garden-journal": previousSite, recipes: otherSite },
+              reply: withImages(() => false),
+            });
+          containers.set(containerName(job), {
+            site: "garden-journal",
+            port: "20002",
+            running: false,
+          });
+
+          yield* handleNextJob.pipe(Effect.provide(layer));
+
+          assert.deepStrictEqual(yield* readLive, { recipes: otherSite });
+          assert.deepStrictEqual(upstreams(caddy.config), {
+            "recipes.example.com": "127.0.0.1:20001",
+          });
+          assert.deepStrictEqual([...containers.keys()], [otherSite.container]);
+          assert.deepStrictEqual(
+            calls
+              .filter(
+                (call) => call.args[0] === "image" && call.args[1] === "rm",
+              )
+              .map((call) => call.args[2]),
+            images.slice(0, 2),
+          );
+          assert.deepStrictEqual(results, [
+            { jobId: removeJob.id, result: { status: "succeeded" } },
+          ]);
+        }).pipe(Effect.scoped),
+    );
+
+    it.effect("reports a failed removal and finishes it when run again", () =>
+      Effect.gen(function* () {
+        let failRemoval = true;
+        const { layer, results, containers, readLive } = yield* setup({
+          claimed: removeJob,
+          live: { "garden-journal": previousSite },
+          reply: withImages(() => failRemoval),
+        });
+
+        yield* handleNextJob.pipe(Effect.provide(layer));
+        assert.deepStrictEqual(results[0]?.result, {
+          status: "failed",
+          reason: "docker rm exited with code 1",
+        });
+        assert.deepStrictEqual(yield* readLive, {});
+
+        failRemoval = false;
+        yield* handleNextJob.pipe(Effect.provide(layer));
+        assert.deepStrictEqual(results[1]?.result, { status: "succeeded" });
+        assert.strictEqual(containers.size, 0);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("keeps the site routed when Caddy refuses the new routes", () =>
+      Effect.gen(function* () {
+        let caddyRefuses = false;
+        const { layer, calls, results, readLive } = yield* setup({
+          claimed: removeJob,
+          live: { "garden-journal": previousSite },
+          caddyRefuses: () => caddyRefuses,
+        });
+        caddyRefuses = true;
+
+        yield* handleNextJob.pipe(Effect.provide(layer));
+
+        assert.deepStrictEqual(yield* readLive, {
+          "garden-journal": previousSite,
+        });
+        assert.notInclude(dockerCalls(calls), `rm --force`);
+        assert.strictEqual(results[0]?.result.status, "failed");
+      }).pipe(Effect.scoped),
+    );
+  });
 
   it.effect("rejects a job of an unknown type without running anything", () =>
     Effect.gen(function* () {

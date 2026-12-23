@@ -1,4 +1,4 @@
-import { assert, layer } from "@effect/vitest";
+import { assert, describe, layer } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
@@ -69,8 +69,48 @@ const queueDeployment = (name = "Garden Journal") =>
 const claimJob = Effect.gen(function* () {
   const client = yield* makeClient;
   const { job } = yield* client.agent.claim();
-  if (job === null) return assert.fail("Expected a job to claim");
+  if (job === null || job.type === "remove") {
+    return assert.fail("Expected a deploy or rollback job");
+  }
   return job;
+});
+
+const claimRemoveJob = Effect.gen(function* () {
+  const client = yield* makeClient;
+  const { job } = yield* client.agent.claim();
+  if (job?.type !== "remove") return assert.fail("Expected a remove job");
+  return job;
+});
+
+const rowCounts = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const [counts] = yield* sql<{
+    sites: number;
+    deployments: number;
+    steps: number;
+    jobs: number;
+  }>`
+    SELECT
+      (SELECT COUNT(*) FROM sites) AS sites,
+      (SELECT COUNT(*) FROM deployments) AS deployments,
+      (SELECT COUNT(*) FROM deployment_steps) AS steps,
+      (SELECT COUNT(*) FROM jobs) AS jobs
+  `;
+  return counts;
+});
+
+// Claims the queued deployment and reports it live, with one step recorded.
+const deployLive = Effect.gen(function* () {
+  const client = yield* makeClient;
+  const job = yield* claimJob;
+  yield* client.agent.reportStep({
+    params: { id: job.id },
+    payload: { step: "build", status: "started" },
+  });
+  yield* client.agent.reportResult({
+    params: { id: job.id },
+    payload: { status: "succeeded" },
+  });
 });
 
 const latestDeployment = Effect.gen(function* () {
@@ -775,4 +815,155 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
       assert.strictEqual(error._tag, "JobNotFound");
     }),
   );
+
+  describe("deleting a site", () => {
+    it.effect("queues a remove job and deletes the site once it succeeds", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+        yield* deployLive;
+
+        const deleting = yield* client.sites.delete({
+          params: { id: site.id },
+        });
+        assert.strictEqual(deleting.deletion, "removing");
+
+        const job = yield* claimRemoveJob;
+        assert.deepStrictEqual(job, {
+          type: "remove",
+          id: job.id,
+          site: { id: site.id, slug: "garden-journal" },
+        });
+
+        yield* client.agent.reportResult({
+          params: { id: job.id },
+          payload: { status: "succeeded" },
+        });
+
+        assert.deepStrictEqual(yield* client.sites.list(), []);
+        assert.deepStrictEqual(yield* rowCounts, {
+          sites: 0,
+          deployments: 0,
+          steps: 0,
+          jobs: 0,
+        });
+      }),
+    );
+
+    it.effect("keeps the site and the reason when removal fails", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+        yield* deployLive;
+        yield* client.sites.delete({ params: { id: site.id } });
+        const job = yield* claimRemoveJob;
+
+        yield* client.agent.reportResult({
+          params: { id: job.id },
+          payload: { status: "failed", reason: "docker rm exited with code 1" },
+        });
+
+        const [failed] = yield* client.sites.list();
+        assert.strictEqual(failed?.deletion, "failed");
+        assert.strictEqual(
+          failed?.deletionFailure,
+          "docker rm exited with code 1",
+        );
+      }),
+    );
+
+    it.effect(
+      "queues the removal again when a failed deletion is retried",
+      () =>
+        Effect.gen(function* () {
+          const client = yield* makeClient;
+          const { site } = yield* queueDeployment();
+          yield* deployLive;
+          yield* client.sites.delete({ params: { id: site.id } });
+          const first = yield* claimRemoveJob;
+          yield* client.agent.reportResult({
+            params: { id: first.id },
+            payload: { status: "failed", reason: "Caddy refused the routes" },
+          });
+
+          const retried = yield* client.sites.delete({
+            params: { id: site.id },
+          });
+          assert.strictEqual(retried.deletion, "removing");
+          assert.isNull(retried.deletionFailure);
+
+          const second = yield* claimRemoveJob;
+          assert.notStrictEqual(second.id, first.id);
+          yield* client.agent.reportResult({
+            params: { id: second.id },
+            payload: { status: "succeeded" },
+          });
+          assert.deepStrictEqual(yield* client.sites.list(), []);
+        }),
+    );
+
+    it.effect("queues one removal when the owner deletes twice", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+        yield* deployLive;
+
+        yield* client.sites.delete({ params: { id: site.id } });
+        const again = yield* client.sites.delete({ params: { id: site.id } });
+
+        assert.strictEqual(again.deletion, "removing");
+        yield* claimRemoveJob;
+        assert.deepStrictEqual(yield* client.agent.claim(), { job: null });
+      }),
+    );
+
+    it.effect("refuses while a deployment is queued", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+
+        const error = yield* client.sites
+          .delete({ params: { id: site.id } })
+          .pipe(Effect.flip);
+
+        assert.strictEqual(error._tag, "DeploymentInProgress");
+        const [unchanged] = yield* client.sites.list();
+        assert.isNull(unchanged?.deletion);
+      }),
+    );
+
+    it.effect("refuses to deploy a site that is being deleted", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+        yield* deployLive;
+        yield* client.sites.delete({ params: { id: site.id } });
+
+        const error = yield* client.deployments
+          .create({ payload: { siteId: site.id } })
+          .pipe(Effect.flip);
+
+        assert.strictEqual(error._tag, "SiteBeingDeleted");
+      }),
+    );
+
+    it.effect("accepts no step reports for a remove job", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient;
+        const { site } = yield* queueDeployment();
+        yield* deployLive;
+        yield* client.sites.delete({ params: { id: site.id } });
+        const job = yield* claimRemoveJob;
+
+        const error = yield* client.agent
+          .reportStep({
+            params: { id: job.id },
+            payload: { step: "clone", status: "started" },
+          })
+          .pipe(Effect.flip);
+
+        assert.strictEqual(error._tag, "JobNotFound");
+      }),
+    );
+  });
 });

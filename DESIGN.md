@@ -25,24 +25,43 @@ There is one user, so there are no accounts, teams, avatars, onboarding or marke
 
 ## Signature element: the deployment track
 
-One horizontal track shows the four steps of a deployment. It appears wherever a deployment does, and it is the only expressive element in the interface.
+One track shows the four steps of a deployment. It appears wherever a deployment does, and it is the only expressive element in the interface. It comes in three sizes.
+
+**Waterfall**, in the Steps card on the deployment page. One row per step: status icon, name, a bar on a shared time axis, and the time. Each bar starts where the previous step ended.
 
 ```text
-Finished     Clone ━━ Build ━━━━━━━━━━━━━━━━ Start ━━━ Health check ━━
-             2s       48s                    3s        4s
+Finished     ✓ Clone         ━                                     2s
+             ✓ Build          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━        48s
+             ✓ Start                                       ━━      3s
+             ✓ Health check                                  ━━    4s
 
-In progress  Clone ━━ Build ━━━━━━━━╌╌╌╌╌╌╌╌ Start ┄┄┄ Health check ┄┄
-             2s       31s
+In progress  ✓ Clone         ━                                     2s
+             ◌ Build          ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱                    31s
+             ┄ Start                                          Waiting
+             ┄ Health check                                   Waiting
 
-Failed       Clone ━━ Build ━━━━━━━✕         Start ┄┄┄ Health check ┄┄
-             2s       22s
+Failed       ✓ Clone         ━━━                                   2s
+             ✕ Build            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━✕  22s
+             ┄ Start                                          Skipped
+             ┄ Health check                                   Skipped
 ```
 
-- Finished steps take width in proportion to their time, with a minimum width so that short steps stay readable. A slow build is visible at a glance.
+**Full**, on the site page: one horizontal track with names and times.
+
+```text
+Clone ━━ Build ━━━━━━━━━━━━━━━━ Start ━━━ Health check ━━
+2s       48s                    3s        4s
+```
+
+**Compact**, bars only, on site cards and deployment rows.
+
+- The waterfall's axis is the whole deployment. While building, it is the elapsed time plus the expected rest, so the bars leave room for what is still to come. Bars are at least 3 px wide, and faint lines mark each quarter of the axis.
+- The waterfall's status icons are `CircleCheck`, `LoaderCircle`, `CircleX` and `CircleDashed`. The name of the current step takes the status colour. Steps not reached read "Waiting" while building and "Skipped" after a failure.
+- In the full and compact sizes, finished steps take width in proportion to their time, with a minimum width so that each name fits on one line. A slow build is visible at a glance.
+- Times under one second read "<1s".
 - The current step fills with a slow moving stripe. This is the only looping animation.
 - A failed step ends in a cross. Later steps stay empty.
-- **Full** size, with names and times, is for the site and deployment pages. **Compact** size, bars only, is for site cards and deployment rows.
-- Below 640 px the full track becomes a vertical list of steps.
+- The waterfall keeps its layout below 640 px, with a narrower name column. The full track becomes the waterfall there too.
 - Screen readers get an ordered list, such as "Build, failed after 22 seconds". The current step has `aria-current="step"`.
 
 ## Visual style
@@ -213,7 +232,10 @@ Notes ⌄                   Deployments / 4be81c7
 └──────────────────────────────────────────────────────────────────────────┘
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ ⌄ Steps                                                             24s  │
-│ Clone ━━ Build ━━━━━━━━━━━━━✕              Start ┄┄┄ Health check ┄┄┄┄   │
+│ ✓ Clone          ━━                                                  2s  │
+│ ✕ Build            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━✕    22s  │
+│ ┄ Start                                                         Skipped  │
+│ ┄ Health check                                                  Skipped  │
 └──────────────────────────────────────────────────────────────────────────┘
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ ⌄ Log                                                             24s ✕  │
@@ -312,22 +334,22 @@ Environment variables are postponed. `design/dashboard.pen` still draws their se
 
 ## Components
 
-| Component            | Status          | Used for                          |
-| -------------------- | --------------- | --------------------------------- |
-| Button, Input, Label | Exists          | Forms and actions                 |
-| Card                 | Exists          | Sites, details, steps, log, forms |
-| Alert dialog         | Add from shadcn | Delete, remove, roll back         |
-| Dialog               | Add from shadcn | Custom domain, change repository  |
-| Skeleton, Tooltip    | Add from shadcn | Loading, exact times              |
-| `StatusLabel`        | Build           | Icon and label for a status       |
-| `DeploymentTrack`    | Build           | The track, full and compact       |
-| `LogViewer`          | Build, v2       | Live and stored logs              |
-| `AgentStatus`        | Build           | Sidebar state and offline message |
-| `AppSidebar`         | Build           | Navigation, on every page         |
-| `SiteSwitcher`       | Build           | Changing site from the top bar    |
-| `SiteCard`           | Build           | A site in the grid                |
-| `RepositoryPicker`   | Build           | Choosing a GitHub repository      |
-| `SitePreview`        | Build, later    | Picture of the live site          |
+| Component            | Status          | Used for                            |
+| -------------------- | --------------- | ----------------------------------- |
+| Button, Input, Label | Exists          | Forms and actions                   |
+| Card                 | Exists          | Sites, details, steps, log, forms   |
+| Alert dialog         | Add from shadcn | Delete, remove, roll back           |
+| Dialog               | Add from shadcn | Custom domain, change repository    |
+| Skeleton, Tooltip    | Add from shadcn | Loading, exact times                |
+| `StatusLabel`        | Build           | Icon and label for a status         |
+| `DeploymentTrack`    | Build           | The track: waterfall, full, compact |
+| `LogViewer`          | Build, v2       | Live and stored logs                |
+| `AgentStatus`        | Build           | Sidebar state and offline message   |
+| `AppSidebar`         | Build           | Navigation, on every page           |
+| `SiteSwitcher`       | Build           | Changing site from the top bar      |
+| `SiteCard`           | Build           | A site in the grid                  |
+| `RepositoryPicker`   | Build           | Choosing a GitHub repository        |
+| `SitePreview`        | Build, later    | Picture of the live site            |
 
 ## Accessibility
 

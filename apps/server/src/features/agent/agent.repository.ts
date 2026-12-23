@@ -356,6 +356,7 @@ export class AgentRepository extends Context.Service<
           )
         `;
         yield* sql`DELETE FROM deployments WHERE siteId = ${siteId}`;
+        yield* sql`DELETE FROM domains WHERE siteId = ${siteId}`;
         yield* sql`DELETE FROM sites WHERE id = ${siteId}`;
         yield* sql`DELETE FROM jobs WHERE siteId = ${siteId}`;
       }, Effect.orDie);

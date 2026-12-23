@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images. Its DNS record is not removed yet. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains, which the agent routes once their DNS record points to the VPS. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images. Its DNS record is not removed from Cloudflare yet. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains, which the agent routes once their DNS record points to the VPS. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -189,11 +189,11 @@ sequenceDiagram
   end
 ```
 
-- Deleting is refused while a deployment of the site is queued or building, and no deployment can be queued once deleting has started, so nothing can put the site back online.
+- Deleting is refused while a deployment of the site is queued or building or a rollback is queued or running, and neither can be queued once deleting has started, so nothing can put the site back online.
 - The agent takes the route out first, so visitors stop reaching the site even if removing a container or image then fails.
 - Each part is looked up again every time, and parts already gone are skipped. A failed deletion is retried by deleting again, which queues a new remove job.
 - Deleting again while the removal is queued or running does nothing.
-- The site's DNS record and custom domains are not deleted yet.
+- The site's address and custom domains are deleted with the site, and the agent stops routing them. Their DNS records are not removed from Cloudflare yet.
 
 ## Data model
 

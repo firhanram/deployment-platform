@@ -1,3 +1,4 @@
+import { AgentDomain, type DomainReport } from "@dp/agent-api";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DomainRow } from "./domain.model.ts";
@@ -27,6 +28,19 @@ export class DomainsRepository extends Context.Service<
       reason: string,
       now: string,
     ): Effect.Effect<DomainRow>;
+    readonly listForAgent: Effect.Effect<ReadonlyArray<AgentDomain>>;
+    findCustom(id: string): Effect.Effect<Option.Option<DomainRow>>;
+    insertCustom(domain: {
+      readonly id: string;
+      readonly siteId: string;
+      readonly name: string;
+      readonly hostname: string;
+      readonly now: string;
+    }): Effect.Effect<Option.Option<DomainRow>>;
+    siteExists(siteId: string): Effect.Effect<boolean>;
+    markRemoving(id: string): Effect.Effect<Option.Option<DomainRow>>;
+    retryCustom(id: string): Effect.Effect<Option.Option<DomainRow>>;
+    applyReport(id: string, report: DomainReport): Effect.Effect<void>;
   }
 >()("domains/DomainsRepository") {
   static readonly layer = Layer.effect(
@@ -37,7 +51,7 @@ export class DomainsRepository extends Context.Service<
       const list = SqlSchema.findAll({
         Request: Schema.Void,
         Result: DomainRow,
-        execute: () => sql`SELECT * FROM domains ORDER BY hostname`,
+        execute: () => sql`SELECT * FROM domains ORDER BY createdAt, rowid`,
       });
 
       const siteSlug = SqlSchema.findOneOption({
@@ -63,8 +77,8 @@ export class DomainsRepository extends Context.Service<
         }),
         Result: DomainRow,
         execute: ({ id, siteId, hostname, now }) => sql`
-          INSERT INTO domains (id, siteId, hostname, kind, status, updatedAt)
-          VALUES (${id}, ${siteId}, ${hostname}, 'address', 'configuring', ${now})
+          INSERT INTO domains (id, siteId, hostname, kind, status, createdAt, updatedAt)
+          VALUES (${id}, ${siteId}, ${hostname}, 'address', 'configuring', ${now}, ${now})
           ON CONFLICT DO NOTHING
           RETURNING *
         `,
@@ -122,6 +136,97 @@ export class DomainsRepository extends Context.Service<
         `,
       });
 
+      // Only custom domains: each site's address is routed with the site.
+      const listForAgent = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: AgentDomain,
+        execute: () => sql`
+          SELECT d.id, d.hostname, s.slug AS siteSlug, d.status
+          FROM domains AS d JOIN sites AS s ON s.id = d.siteId
+          WHERE d.kind = 'custom'
+          ORDER BY d.createdAt, d.rowid
+        `,
+      });
+
+      const findCustom = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: DomainRow,
+        execute: (id) => sql`
+          SELECT * FROM domains WHERE id = ${id} AND kind = 'custom'
+        `,
+      });
+
+      // One statement checks that the site exists, that no site uses the name
+      // as its address and, through the unique hostname, that no other domain
+      // has it, so two requests cannot give one name to two sites.
+      const insertCustom = SqlSchema.findOneOption({
+        Request: Schema.Struct({
+          id: Schema.String,
+          siteId: Schema.String,
+          name: Schema.String,
+          hostname: Schema.String,
+          now: Schema.String,
+        }),
+        Result: DomainRow,
+        execute: ({ id, siteId, name, hostname, now }) => sql`
+          INSERT INTO domains (id, siteId, hostname, kind, status, createdAt, updatedAt)
+          SELECT ${id}, id, ${hostname}, 'custom', 'configuring', ${now}, ${now}
+          FROM sites
+          WHERE id = ${siteId}
+            AND NOT EXISTS (SELECT 1 FROM sites WHERE slug = ${name})
+          ON CONFLICT (hostname) DO NOTHING
+          RETURNING *
+        `,
+      });
+
+      const siteExists = (siteId: string) =>
+        sql`SELECT 1 FROM sites WHERE id = ${siteId}`.pipe(
+          Effect.map((rows) => rows.length > 0),
+          Effect.orDie,
+        );
+
+      const markRemoving = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: DomainRow,
+        execute: (id) => sql`
+          UPDATE domains SET status = 'removing', failureReason = NULL
+          WHERE id = ${id} AND kind = 'custom'
+          RETURNING *
+        `,
+      });
+
+      const retryCustom = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: DomainRow,
+        execute: (id) => sql`
+          UPDATE domains SET status = 'configuring', failureReason = NULL
+          WHERE id = ${id} AND kind = 'custom' AND status = 'failed'
+          RETURNING *
+        `,
+      });
+
+      // A report only moves a domain on from the state the agent acted on, so
+      // a late report cannot undo a removal the owner asked for meanwhile.
+      const applyReport = (id: string, report: DomainReport) => {
+        switch (report.status) {
+          case "ready":
+            return sql`
+              UPDATE domains SET status = 'ready', failureReason = NULL
+              WHERE id = ${id} AND kind = 'custom' AND status = 'configuring'
+            `;
+          case "failed":
+            return sql`
+              UPDATE domains SET status = 'failed', failureReason = ${report.reason}
+              WHERE id = ${id} AND kind = 'custom' AND status = 'configuring'
+            `;
+          case "removed":
+            return sql`
+              DELETE FROM domains
+              WHERE id = ${id} AND kind = 'custom' AND status = 'removing'
+            `;
+        }
+      };
+
       return DomainsRepository.of({
         list: list().pipe(Effect.orDie),
         siteSlug: (siteId) =>
@@ -147,6 +252,14 @@ export class DomainsRepository extends Context.Service<
             failureReason: reason,
             now,
           }).pipe(Effect.orDie),
+        listForAgent: listForAgent().pipe(Effect.orDie),
+        findCustom: (id) => findCustom(id).pipe(Effect.orDie),
+        insertCustom: (domain) => insertCustom(domain).pipe(Effect.orDie),
+        siteExists,
+        markRemoving: (id) => markRemoving(id).pipe(Effect.orDie),
+        retryCustom: (id) => retryCustom(id).pipe(Effect.orDie),
+        applyReport: (id, report) =>
+          applyReport(id, report).pipe(Effect.asVoid, Effect.orDie),
       });
     }),
   );

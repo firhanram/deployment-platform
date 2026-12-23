@@ -34,6 +34,7 @@ const TestLayer = Layer.mergeAll(
   ),
   AgentStatusHandlers,
 ).pipe(
+  Layer.provide(testDomainsLayer()),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),

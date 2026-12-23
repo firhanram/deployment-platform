@@ -64,8 +64,9 @@ layer(TestLayer, { buildPerTest: true })("domains", (it) => {
         { dnsRecordId: "record-1" },
       ]);
       const [address] = yield* client.domains.list();
-      assert.deepStrictEqual(address && { ...address, id: "" }, {
+      assert.deepStrictEqual(address && { ...address, id: "", createdAt: "" }, {
         id: "",
+        createdAt: "",
         siteId: site.id,
         hostname: "garden-journal.example.com",
         kind: "address",

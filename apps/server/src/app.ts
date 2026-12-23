@@ -15,6 +15,8 @@ import { DomainsHandlers } from "./features/domains/domains.handlers.ts";
 import { DomainsRepository } from "./features/domains/domains.repository.ts";
 import { DomainsService } from "./features/domains/domains.service.ts";
 import { LogRoutes } from "./features/logs/logs.routes.ts";
+import { GithubRepositories } from "./features/repositories/github-repositories.ts";
+import { RepositoriesHandlers } from "./features/repositories/repositories.handlers.ts";
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
 import { SitesRepository } from "./features/sites/sites.repository.ts";
 import { SitesService } from "./features/sites/sites.service.ts";
@@ -47,6 +49,7 @@ export const FeaturesLayer = Layer.mergeAll(
   DeploymentsLayer,
   AgentLayer,
   AgentStatusHandlers,
+  RepositoriesHandlers.pipe(Layer.provide(GithubRepositories.layer)),
 );
 
 export const failStalledJobs = AgentService.use(

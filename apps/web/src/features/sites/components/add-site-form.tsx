@@ -1,8 +1,13 @@
 import { Link } from "@tanstack/react-router";
+import { FolderGit2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  PrivateLock,
+  RepositoryPicker,
+} from "@/features/repositories/components/repository-picker";
 import { cn } from "@/lib/utils";
 import { useAddSiteForm } from "../hooks/use-add-site-form";
 import { useAddressDomain } from "../hooks/use-address-domain";
@@ -10,47 +15,48 @@ import { siteAddress, toSlug } from "../model/site";
 
 export function AddSiteForm() {
   const domain = useAddressDomain();
-  const { form, changeRepository, changeName, submitError, isPending } =
-    useAddSiteForm(domain);
-  const repositoryInput = useRef<HTMLInputElement>(null);
+  const {
+    form,
+    repository,
+    chooseRepository,
+    changeRepository,
+    changeName,
+    changeBranch,
+    submitError,
+    isPending,
+  } = useAddSiteForm(domain);
 
-  useEffect(() => repositoryInput.current?.focus(), []);
+  if (!repository) return <RepositoryPicker onChoose={chooseRepository} />;
 
   return (
     <form
       noValidate
-      className="space-y-6 rounded-lg border bg-card p-6"
+      className="space-y-5 rounded-lg border bg-card p-6"
       onSubmit={(event) => {
         event.preventDefault();
         form.handleSubmit();
       }}
     >
-      <form.Field name="repository">
-        {(field) => (
-          <Field
-            id={field.name}
-            label="Repository"
-            hint="The GitHub repository to deploy from, written as owner/name."
-            error={field.state.meta.errors[0]}
+      <fieldset className="space-y-2">
+        <legend className="mb-2 font-medium text-sm">Repository</legend>
+        <div className="flex h-12 items-center gap-2 rounded-[10px] border pr-2 pl-3 text-sm">
+          <FolderGit2Icon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+          <span className="truncate font-medium">{repository.fullName}</span>
+          {repository.private && <PrivateLock />}
+          <Button
+            type="button"
+            variant="outline"
+            className="ml-auto"
+            aria-label={`Change repository ${repository.fullName}`}
+            onClick={changeRepository}
           >
-            {(describedBy) => (
-              <Input
-                ref={repositoryInput}
-                id={field.name}
-                value={field.state.value}
-                placeholder="owner/name"
-                autoComplete="off"
-                spellCheck={false}
-                onBlur={field.handleBlur}
-                onChange={(event) => changeRepository(event.target.value)}
-                aria-invalid={Boolean(field.state.meta.errors[0])}
-                aria-describedby={describedBy}
-                className="h-9"
-              />
-            )}
-          </Field>
-        )}
-      </form.Field>
+            Change
+          </Button>
+        </div>
+      </fieldset>
       <form.Field name="name">
         {(field) => {
           const slug = toSlug(field.state.value);
@@ -62,15 +68,13 @@ export function AddSiteForm() {
               error={field.state.meta.errors[0]}
             >
               {(describedBy) => (
-                <Input
+                <NameInput
                   id={field.name}
                   value={field.state.value}
-                  autoComplete="off"
                   onBlur={field.handleBlur}
-                  onChange={(event) => changeName(event.target.value)}
-                  aria-invalid={Boolean(field.state.meta.errors[0])}
-                  aria-describedby={describedBy}
-                  className="h-9"
+                  onChange={changeName}
+                  invalid={Boolean(field.state.meta.errors[0])}
+                  describedBy={describedBy}
                 />
               )}
             </Field>
@@ -91,7 +95,7 @@ export function AddSiteForm() {
                 autoComplete="off"
                 spellCheck={false}
                 onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
+                onChange={(event) => changeBranch(event.target.value)}
                 aria-invalid={Boolean(field.state.meta.errors[0])}
                 aria-describedby={describedBy}
                 className="h-9"
@@ -114,6 +118,40 @@ export function AddSiteForm() {
         </Button>
       </div>
     </form>
+  );
+}
+
+function NameInput({
+  id,
+  value,
+  onBlur,
+  onChange,
+  invalid,
+  describedBy,
+}: {
+  id: string;
+  value: string;
+  onBlur: () => void;
+  onChange: (value: string) => void;
+  invalid: boolean;
+  describedBy: string | undefined;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => input.current?.focus(), []);
+
+  return (
+    <Input
+      ref={input}
+      id={id}
+      value={value}
+      autoComplete="off"
+      onBlur={onBlur}
+      onChange={(event) => onChange(event.target.value)}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
+      className="h-9"
+    />
   );
 }
 

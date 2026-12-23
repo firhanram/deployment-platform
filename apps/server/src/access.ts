@@ -1,5 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { Config, Effect } from "effect";
+import { Config, Effect, Redacted } from "effect";
 import { githubWebhookPath } from "./features/webhooks/github-webhook-path.ts";
 
 export const local = process.env.ALCHEMY_STATE === "local";
@@ -10,6 +10,12 @@ export const deployment = {
   teamDomain: Config.String("ACCESS_TEAM_DOMAIN"),
   ownerEmail: Config.String("OWNER_EMAIL"),
   githubWebhookSecret: Config.Redacted("GITHUB_WEBHOOK_SECRET"),
+  // Optional, so the dashboard still deploys before the app is set up. The
+  // repository list then reports GitHub as unavailable.
+  githubAppId: Config.String("GITHUB_APP_ID").pipe(Config.withDefault("")),
+  githubAppPrivateKey: Config.Redacted("GITHUB_APP_PRIVATE_KEY").pipe(
+    Config.withDefault(Redacted.make("")),
+  ),
 };
 
 export const localOwnerEmail = "owner@localhost";

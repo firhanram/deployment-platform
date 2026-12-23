@@ -1,12 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 
-test("deletes a site after its name is typed", async ({ page }) => {
+// Through the API, so the site has no deployment that would hold up deleting.
+const addSite = async (
+  request: APIRequestContext,
+  name: string,
+  repository: string,
+) => {
+  const created = await request.post("/api/sites", {
+    data: { name, repository, productionBranch: "main" },
+  });
+  expect(created.status()).toBe(201);
+};
+
+test("deletes a site after its name is typed", async ({ page, request }) => {
   const name = `Notes ${Date.now()}`;
-  await page.goto("/sites/new");
-  await page.getByLabel("Repository").fill("example/notes");
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Add site" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await addSite(request, name, "example/notes");
+  await page.goto("/");
 
   await page
     .getByRole("navigation", { name: "Main" })
@@ -27,13 +36,10 @@ test("deletes a site after its name is typed", async ({ page }) => {
   ).toContainText("Deleting.");
 });
 
-test("cancelling keeps the site", async ({ page }) => {
+test("cancelling keeps the site", async ({ page, request }) => {
   const name = `Recipes ${Date.now()}`;
-  await page.goto("/sites/new");
-  await page.getByLabel("Repository").fill("example/recipes");
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Add site" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await addSite(request, name, "example/recipes");
+  await page.goto("/");
 
   await page
     .getByRole("navigation", { name: "Main" })

@@ -56,6 +56,8 @@ jobs:
           VPS_IPV4: ${{ secrets.VPS_IPV4 }}
           DNS_ZONE: ${{ secrets.DNS_ZONE }}
           GITHUB_WEBHOOK_SECRET: ${{ secrets.GH_WEBHOOK_SECRET }}
+          GITHUB_APP_ID: ${{ secrets.GH_APP_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
 
   agent:
     needs: [changes, dashboard]

@@ -3,8 +3,9 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { createDeployment } from "@/features/deployments/api/deployments.api";
 import { domainsQueryOptions } from "@/features/domains/api/domains.queries";
-import { isBeingDeleted, type Site } from "../model/site";
+import { type CreateSiteInput, isBeingDeleted, type Site } from "../model/site";
 import { createSite, deleteSite, fetchSites } from "./sites.api";
 
 export const sitesQueryOptions = queryOptions({
@@ -14,13 +15,22 @@ export const sitesQueryOptions = queryOptions({
   refetchInterval: (query) => (isBeingDeleted(query.state.data) ? 5000 : false),
 });
 
+// A new site deploys at once. If that cannot be queued, the site is still
+// added, and its page offers Deploy.
+const createAndDeploySite = async (input: CreateSiteInput) => {
+  const site = await createSite(input);
+  await createDeployment(site.id).catch(() => undefined);
+  return site;
+};
+
 export function useCreateSiteMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: createSite,
+    mutationFn: createAndDeploySite,
     onSuccess: () =>
       Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["deployments"] }),
         queryClient.invalidateQueries({ queryKey: sitesQueryOptions.queryKey }),
         queryClient.invalidateQueries({
           queryKey: domainsQueryOptions.queryKey,

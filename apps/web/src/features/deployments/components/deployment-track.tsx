@@ -239,7 +239,10 @@ function StepIcon({
       return (
         <LoaderCircleIcon
           aria-hidden
-          className={cn(className, "text-status-building")}
+          className={cn(
+            className,
+            "text-status-building motion-safe:animate-spin",
+          )}
         />
       );
     case "failed":

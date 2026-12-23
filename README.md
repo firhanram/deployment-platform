@@ -71,6 +71,11 @@ Pushes to a site's production branch deploy it. In the settings of the GitHub Ap
 - **Permissions:** Contents, read-only, which GitHub needs to send push events
 - **Events:** Push
 
+Adding a site lists the repositories the app is installed on. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY` in
+`apps/server/.env`, from the app's **General** settings. GitHub downloads the private key in PKCS#1 format, so convert it
+once with `openssl pkcs8 -topk8 -nocrypt -in downloaded.pem -out app-key.pem`. Without them, the dashboard says your
+repositories could not be loaded.
+
 GitHub's ping and the delivery log under **Advanced** show whether the Worker accepted a delivery and why it ignored
 one.
 
@@ -96,6 +101,8 @@ Add these repository secrets under **Settings → Secrets and variables → Acti
 | `OWNER_EMAIL`           | As in `apps/server/.env`                                                               |
 | `VPS_IPV4`              | As in `apps/server/.env`                                                               |
 | `GH_WEBHOOK_SECRET`     | `GITHUB_WEBHOOK_SECRET` from `apps/server/.env` (GitHub reserves the `GITHUB_` prefix) |
+| `GH_APP_ID`             | `GITHUB_APP_ID` from `apps/server/.env`                                                |
+| `GH_APP_PRIVATE_KEY`    | `GITHUB_APP_PRIVATE_KEY` from `apps/server/.env`                                       |
 | `DNS_ZONE`              | Optional, as in `apps/server/.env`                                                     |
 | `TS_OAUTH_CLIENT_ID`    | The Tailscale OAuth client's ID                                                        |
 | `TS_OAUTH_SECRET`       | The Tailscale OAuth client's secret                                                    |

@@ -131,6 +131,7 @@ describe("dockerfileFor", () => {
     );
     expect(dockerfile).toContain("RUN pnpm install --frozen-lockfile\n");
     expect(dockerfile).toContain("RUN pnpm run build\n");
+    expect(dockerfile).toContain("chmod -R a+rX /tmp/site");
     expect(dockerfile).toContain("COPY --from=build /tmp/site /srv\n");
   });
 

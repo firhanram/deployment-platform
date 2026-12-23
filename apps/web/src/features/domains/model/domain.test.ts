@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   addressesBySite,
   type Domain,
-  dnsRecordFor,
   domainsOfSite,
   isSettling,
   validateDomainName,
@@ -35,22 +34,6 @@ describe("validateDomainName", () => {
     expect(validateDomainName("dash", "example.com")).toBe(
       "dash.example.com is reserved. Choose another name.",
     );
-  });
-});
-
-describe("dnsRecordFor", () => {
-  it("points the name under the zone at the site's address", () => {
-    expect(
-      dnsRecordFor(
-        "portfolio.example.com",
-        "example.com",
-        "my-portfolio.example.com",
-      ),
-    ).toEqual({
-      type: "CNAME",
-      name: "portfolio",
-      target: "my-portfolio.example.com",
-    });
   });
 });
 

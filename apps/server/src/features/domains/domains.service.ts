@@ -11,6 +11,7 @@ import {
   type Domain,
   DomainAlreadyUsed,
   DomainCannotRetry,
+  type DomainRow,
   InvalidDomainName,
   SiteNotFound,
   toDomain,
@@ -88,7 +89,11 @@ export class DomainsService extends Context.Service<
 
           const row = claimed.value;
           const saved = yield* dns
-            .createAddressRecord({ hostname: row.hostname, domainId: row.id })
+            .createRecord({
+              hostname: row.hostname,
+              domainId: row.id,
+              kind: "address",
+            })
             .pipe(
               Effect.matchEffect({
                 onSuccess: (recordId) =>
@@ -102,6 +107,36 @@ export class DomainsService extends Context.Service<
               }),
             );
           return toDomain(saved);
+        },
+      );
+
+      // A failed record is saved on the domain, so it is shown with Try again
+      // instead of failing the request that added the domain.
+      const createCustomRecord = Effect.fn("DomainsService.createCustomRecord")(
+        function* (row: DomainRow) {
+          const { id, hostname } = row;
+          const recordId = yield* dns
+            .createRecord({ hostname, domainId: id, kind: "custom" })
+            .pipe(
+              Effect.map(Option.some),
+              Effect.catch((error) =>
+                domains
+                  .markRecordFailed(id, error.message)
+                  .pipe(Effect.as(Option.none<string>())),
+              ),
+            );
+          if (Option.isSome(recordId)) {
+            const saved = yield* domains.saveRecord(id, recordId.value);
+            // The agent removed the domain before the record was saved, so
+            // nothing else would ever delete it.
+            if (Option.isNone(saved)) {
+              yield* dns
+                .deleteRecord({ recordId: recordId.value, hostname })
+                .pipe(Effect.ignore);
+              return row;
+            }
+          }
+          return Option.getOrElse(yield* domains.findCustom(id), () => row);
         },
       );
 
@@ -122,7 +157,9 @@ export class DomainsService extends Context.Service<
           hostname,
           now: yield* now,
         });
-        if (Option.isSome(created)) return toDomain(created.value);
+        if (Option.isSome(created)) {
+          return toDomain(yield* createCustomRecord(created.value));
+        }
         if (!(yield* domains.siteExists(input.siteId))) {
           return yield* siteNotFound();
         }
@@ -139,7 +176,11 @@ export class DomainsService extends Context.Service<
 
       const retry = Effect.fn("DomainsService.retry")(function* (id: string) {
         const retried = yield* domains.retryCustom(id);
-        if (Option.isSome(retried)) return toDomain(retried.value);
+        if (Option.isSome(retried)) {
+          if (retried.value.dnsRecordId !== null)
+            return toDomain(retried.value);
+          return toDomain(yield* createCustomRecord(retried.value));
+        }
         const existing = yield* domains.findCustom(id);
         if (Option.isNone(existing)) return yield* domainNotFound(id);
         return yield* new DomainCannotRetry({

@@ -36,26 +36,6 @@ export function validateDomainName(
   return undefined;
 }
 
-export interface DnsRecord {
-  type: "CNAME";
-  name: string;
-  target: string;
-}
-
-// The owner points the domain at the site's address, which already reaches
-// the VPS, so the dashboard never needs the VPS's IP address.
-export const dnsRecordFor = (
-  hostname: string,
-  domain: string,
-  siteAddress: string,
-): DnsRecord => ({
-  type: "CNAME",
-  name: hostname.endsWith(`.${domain}`)
-    ? hostname.slice(0, -(domain.length + 1))
-    : hostname,
-  target: siteAddress,
-});
-
 export const domainsOfSite = (domains: Domain[], siteId: string) =>
   domains
     .filter((domain) => domain.kind === "custom" && domain.siteId === siteId)

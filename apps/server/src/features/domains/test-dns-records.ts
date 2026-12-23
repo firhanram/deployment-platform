@@ -1,9 +1,9 @@
 import { Effect, Layer } from "effect";
 import {
-  type AddressRecord,
+  createFailed,
   DnsRecords,
   deleteFailed,
-  failed,
+  type NewRecord,
   type SavedRecord,
 } from "./dns-records.ts";
 import { DomainsRepository } from "./domains.repository.ts";
@@ -17,17 +17,18 @@ export class FakeDnsRecords {
 
   readonly service = DnsRecords.of({
     domain: Effect.succeed("example.com"),
-    createAddressRecord: ({ hostname }: AddressRecord) =>
+    createRecord: (record: NewRecord) =>
       Effect.suspend(() => {
+        const failed = createFailed(record);
         if (this.failures > 0) {
           this.failures--;
           return Effect.fail(failed("Cloudflare did not answer"));
         }
-        if (this.records.has(hostname)) {
+        if (this.records.has(record.hostname)) {
           return Effect.fail(failed("a record with this name already exists"));
         }
         const id = `record-${++this.created}`;
-        this.records.set(hostname, id);
+        this.records.set(record.hostname, id);
         return Effect.succeed(id);
       }),
     deleteRecord: ({ recordId, hostname }: SavedRecord) =>
@@ -50,6 +51,11 @@ export const testDomainsLayer = (dns = new FakeDnsRecords()) =>
   DomainsService.layer.pipe(
     Layer.provide([
       DomainsRepository.layer,
-      Layer.succeed(DnsRecords, dns.service),
+      // Each test builds its layer, so each starts with an empty zone.
+      Layer.sync(DnsRecords, () => {
+        dns.records.clear();
+        dns.failures = 0;
+        return dns.service;
+      }),
     ]),
   );

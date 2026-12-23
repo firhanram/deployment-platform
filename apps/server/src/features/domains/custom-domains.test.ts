@@ -48,6 +48,15 @@ const createSite = (name: string) =>
     });
   });
 
+const savedRecordId = (id: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const [row] = yield* sql<{ dnsRecordId: string | null }>`
+      SELECT dnsRecordId FROM domains WHERE id = ${id}
+    `;
+    return row?.dnsRecordId ?? null;
+  });
+
 const customDomains = Effect.gen(function* () {
   const client = yield* makeClient;
   const all = yield* client.domains.list();
@@ -88,6 +97,62 @@ layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
       }),
     );
   }
+
+  it.effect("creates the domain's DNS record and saves its ID", () =>
+    Effect.gen(function* () {
+      const site = yield* createSite("My Portfolio");
+
+      const domain = yield* addDomain(site.id, "portfolio");
+
+      const recordId = dns.records.get("portfolio.example.com");
+      assert.isDefined(recordId);
+      assert.deepStrictEqual(yield* savedRecordId(domain.id), recordId);
+      assert.strictEqual(domain.status, "configuring");
+    }),
+  );
+
+  it.effect("keeps a domain whose record fails, and creates it on retry", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const site = yield* createSite("My Portfolio");
+
+      dns.failures = 1;
+      const failed = yield* addDomain(site.id, "portfolio");
+      const retried = yield* client.domains.retry({
+        params: { id: failed.id },
+      });
+
+      assert.strictEqual(failed.status, "failed");
+      assert.strictEqual(
+        failed.failureReason,
+        "The DNS record of portfolio.example.com could not be created: Cloudflare did not answer.",
+      );
+      assert.strictEqual(retried.status, "configuring");
+      assert.isNull(retried.failureReason);
+      assert.isTrue(dns.records.has("portfolio.example.com"));
+      assert.isNotNull(yield* savedRecordId(failed.id));
+    }),
+  );
+
+  it.effect("never overwrites a record that already exists", () =>
+    Effect.gen(function* () {
+      const site = yield* createSite("My Portfolio");
+      dns.records.set("portfolio.example.com", "someone-elses");
+
+      const domain = yield* addDomain(site.id, "portfolio");
+
+      assert.strictEqual(domain.status, "failed");
+      assert.strictEqual(
+        domain.failureReason,
+        "The DNS record of portfolio.example.com could not be created: a record with this name already exists.",
+      );
+      assert.strictEqual(
+        dns.records.get("portfolio.example.com"),
+        "someone-elses",
+      );
+      assert.isNull(yield* savedRecordId(domain.id));
+    }),
+  );
 
   it.effect("rejects a reserved name", () =>
     Effect.gen(function* () {
@@ -237,6 +302,7 @@ layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
 
       assert.strictEqual(failed?.status, "failed");
       assert.strictEqual(failed?.failureReason, "Caddy refused the route");
+      assert.strictEqual(dns.records.size, 2);
       assert.strictEqual(retried.status, "configuring");
       assert.isNull(retried.failureReason);
       assert.strictEqual(again._tag, "DomainCannotRetry");
@@ -277,16 +343,9 @@ layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
 
   it.effect("deletes a removed domain's DNS record before its row", () =>
     Effect.gen(function* () {
-      dns.failures = 0;
       const client = yield* makeClient;
-      const sql = yield* SqlClient.SqlClient;
       const site = yield* createSite("My Portfolio");
       const domain = yield* addDomain(site.id, "portfolio");
-      dns.records.set("portfolio.example.com", "record-portfolio");
-      yield* sql`
-        UPDATE domains SET dnsRecordId = 'record-portfolio'
-        WHERE id = ${domain.id}
-      `;
       yield* client.domains.remove({ params: { id: domain.id } });
 
       dns.failures = 1;

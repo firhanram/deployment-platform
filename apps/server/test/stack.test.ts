@@ -1,0 +1,61 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Test from "@alchemy.run/test/Vitest";
+import { expect } from "@effect/vitest";
+import * as Alchemy from "alchemy";
+import { Effect } from "effect";
+import { HttpBody, HttpClient } from "effect/http";
+import Stack from "../alchemy.run.ts";
+
+const { test, beforeAll, afterAll, deploy, destroy } = Test.make({
+  providers: Cloudflare.providers(),
+  state: Alchemy.localState(),
+  stage: "test",
+  dev: true,
+});
+
+const stack = beforeAll(deploy(Stack), { timeout: 300_000 });
+afterAll(destroy(Stack));
+
+const createSite = (url: string, name: string) =>
+  HttpClient.post(`${url}/api/sites`, {
+    body: HttpBody.jsonUnsafe({ name }),
+  });
+
+test(
+  "creates a site in D1 and lists it",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    const created = yield* createSite(url, "Garden Journal");
+    expect(created.status).toBe(201);
+    const site = yield* created.json;
+
+    const listed = yield* HttpClient.get(`${url}/api/sites`);
+    expect(yield* listed.json).toContainEqual(site);
+  }),
+);
+
+test(
+  "returns 409 for a duplicate slug",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    yield* createSite(url, "Recipes");
+    const duplicate = yield* createSite(url, "recipes!");
+
+    expect(duplicate.status).toBe(409);
+  }),
+);
+
+test(
+  "serves the web app from the same origin",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    for (const path of ["/", "/sites/new"]) {
+      const response = yield* HttpClient.get(`${url}${path}`);
+      expect(response.status).toBe(200);
+      expect(yield* response.text).toContain('<div id="root">');
+    }
+  }),
+);

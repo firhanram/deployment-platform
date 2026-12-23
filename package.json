@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=24.11.1"
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -12,10 +12,12 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:stack": "turbo run test:stack",
     "e2e": "turbo run e2e",
     "e2e:install": "pnpm --filter @dp/e2e exec playwright install chromium",
     "lint": "biome check .",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "deploy": "turbo run build --filter=@dp/web && pnpm --filter @dp/server run deploy"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

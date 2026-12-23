@@ -77,6 +77,8 @@ sudo ufw status verbose
 
 `443/udp` is for HTTP/3. If your provider has its own firewall, allow the same ports there too.
 
+If ufw was already set up, `sudo ufw status numbered` may list older rules, such as `22/tcp` or `OpenSSH` from anywhere. Delete each one with `sudo ufw delete <number>`, so SSH is reachable only on `tailscale0`.
+
 Rootless Docker does not change the firewall rules, unlike root Docker. Sites still publish their ports on `127.0.0.1` only, and Caddy forwards to them.
 
 ## 5. Install Node.js

@@ -222,7 +222,7 @@ The owner chooses a site's repository from a list instead of typing its URL. The
 - `GET /api/repositories` asks GitHub for the repositories the app is installed on, reading every page of results and sorting them by last push. It returns each one's full name, default branch, whether it is private and when it was last pushed to. Nothing is stored in D1.
 - The Worker signs a short-lived request with the app's private key and exchanges it for an installation token, limited to reading metadata. Neither is ever sent to the browser.
 - `sites.repository` holds the full name, such as `example/garden-journal`. When a site is created or its source changes, the Worker checks that the app can access that repository.
-- Appearing in the list does not let the agent deploy a repository. The agent still checks its own list on the VPS, so a new repository must be allowed there too.
+- The agent deploys the repository a job names, without a list of its own on the VPS. The reasons are in [ADR 0010](./adr/0010-deploy-any-repository-the-dashboard-sends.md).
 
 ## Live logs
 
@@ -295,7 +295,7 @@ The owner can give a site more names under the platform's own domain, such as `p
 
 **Dashboard.** Cloudflare Access covers the whole hostname. The Worker also verifies the `Cf-Access-Jwt-Assertion` token on every API request except the webhook: signature, issuer, audience and expiry, then who the caller is. Unknown callers get 403. The `workers.dev` and preview URLs are disabled.
 
-**Agent.** It has no open ports and accepts only known job types that contain data, never commands. It keeps its own list of allowed repositories, so a compromised dashboard cannot widen it. It runs as an unprivileged user with rootless Docker and `systemd` restrictions.
+**Agent.** It has no open ports and accepts only known job types that contain data, never commands. It deploys any repository the dashboard sends, so Cloudflare Access is what keeps others from choosing one. It runs as an unprivileged user with rootless Docker and `systemd` restrictions.
 
 **Builds.** Each build runs in a temporary container with CPU, memory and time limits. Builds never receive the Docker socket or the agent's credentials.
 

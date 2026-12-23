@@ -198,7 +198,6 @@ sudoedit /etc/dp-agent/agent.env
 In `agent.env`, set:
 
 - `DASHBOARD_URL`: the dashboard's address, `https://` and the `DASHBOARD_HOSTNAME` you deployed with.
-- `ALLOWED_REPOSITORIES`: the only repositories the agent will deploy, by full name. A repository added in the dashboard is not deployed until it is listed here too.
 - `DOCKER_HOST`: replace `1001` with the UID from step 7.
 
 The agent signs in to the dashboard with the Access service token `AgentToken`, which `pnpm run deploy` creates. Cloudflare shows a token's secret only when it is created or rotated, and the deploy does not print it. In Cloudflare Zero Trust, open **Access → Service credentials → Service Tokens**, select `AgentToken`, rotate its secret and copy the client ID and the new secret.
@@ -213,7 +212,7 @@ unset v
 sudo ls -l /etc/dp-agent/credentials
 ```
 
-The GitHub token is only for cloning private repositories. Use a fine-grained token with read-only **Contents** access to just the allowed repositories.
+The GitHub token is only for cloning private repositories. Use a fine-grained token with read-only **Contents** access to just the repositories you deploy. The agent deploys whatever repository the dashboard sends ([ADR 0010](./adr/0010-deploy-any-repository-the-dashboard-sends.md)), so this token limits which private ones it can clone.
 
 The files are readable only by root. When the agent starts, `systemd` copies them into a private directory that only the agent's service can read, and the agent reads them from `$CREDENTIALS_DIRECTORY`. They are never in its environment, so the builds it starts do not inherit them.
 

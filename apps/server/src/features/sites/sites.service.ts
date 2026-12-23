@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { Context, DateTime, Effect, Layer } from "effect";
 import {
   type CreateSiteInput,
@@ -34,7 +33,7 @@ export class SitesService extends Context.Service<
         }
 
         const site: Site = {
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           name: input.name.trim(),
           slug,
           createdAt: DateTime.formatIso(yield* DateTime.now),

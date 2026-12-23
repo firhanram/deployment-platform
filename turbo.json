@@ -4,10 +4,14 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": {},
     "test": {},
+    "test:stack": {
+      "dependsOn": ["@dp/web#build"],
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["HOST", "PORT", "DATABASE_FILE", "API_URL"]
+      "passThroughEnv": ["PORT", "API_URL", "ALCHEMY_STATE"]
     },
     "e2e": {
       "dependsOn": ["@dp/web#build"],

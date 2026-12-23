@@ -20,20 +20,21 @@ export class SitesRepository extends Context.Service<
         execute: () => sql`SELECT * FROM sites ORDER BY createdAt DESC`,
       });
 
+      // D1 reports every failure as an unknown error, so a conflict is detected
+      // from the missing returned row instead of from the error.
       const insert = Effect.fn("SitesRepository.insert")(function* (
         site: Site,
       ) {
-        yield* sql`INSERT INTO sites ${sql.insert(site)}`.pipe(
-          Effect.catchTag("SqlError", (error) =>
-            error.reason._tag === "UniqueViolation"
-              ? Effect.fail(
-                  new SiteAlreadyExists({
-                    message: `A site with the slug "${site.slug}" already exists`,
-                  }),
-                )
-              : Effect.die(error),
-          ),
-        );
+        const inserted = yield* sql`
+          INSERT INTO sites ${sql.insert(site)}
+          ON CONFLICT (slug) DO NOTHING
+          RETURNING id
+        `.pipe(Effect.orDie);
+        if (inserted.length === 0) {
+          return yield* new SiteAlreadyExists({
+            message: `A site with the slug "${site.slug}" already exists`,
+          });
+        }
       });
 
       return SitesRepository.of({ list: findAll().pipe(Effect.orDie), insert });

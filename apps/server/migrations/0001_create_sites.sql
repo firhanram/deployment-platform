@@ -1,0 +1,6 @@
+CREATE TABLE sites (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  createdAt TEXT NOT NULL
+);

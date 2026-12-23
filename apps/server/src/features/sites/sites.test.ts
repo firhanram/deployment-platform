@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
 import { Api } from "../../api.ts";
-import { databaseLayer } from "../../database/database.ts";
+import { testDatabaseLayer } from "../../database/test-database.ts";
 import { SitesHandlers } from "./sites.handlers.ts";
 import { SitesRepository } from "./sites.repository.ts";
 import { SitesService } from "./sites.service.ts";
@@ -11,7 +11,7 @@ import { SitesService } from "./sites.service.ts";
 const TestLayer = SitesHandlers.pipe(
   Layer.provide(SitesService.layer),
   Layer.provide(SitesRepository.layer),
-  Layer.provide(databaseLayer(":memory:")),
+  Layer.provide(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
 );
 

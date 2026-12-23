@@ -3,17 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/main.ts",
-    "start": "node src/main.ts",
+    "dev": "ALCHEMY_STATE=local alchemy dev",
+    "deploy": "alchemy deploy",
+    "destroy": "alchemy destroy",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run --exclude test/**",
+    "test:stack": "vitest run test/"
   },
   "dependencies": {
-    "@effect/platform-node": "^4.2.1",
-    "@effect/sql-sqlite-node": "^4.2.1",
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "alchemy": "2.0.0-beta.88",
     "effect": "^4.2.1"
   },
   "devDependencies": {
+    "@alchemy.run/test": "2.0.0-beta.88",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@effect/sql-sqlite-node": "^4.2.1",
     "@effect/vitest": "^4.2.1",
     "@types/node": "24",
     "typescript": "^7.1.2",

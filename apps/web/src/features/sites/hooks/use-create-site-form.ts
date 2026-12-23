@@ -1,20 +1,37 @@
 import { useForm } from "@tanstack/react-form";
 import { useCreateSiteMutation } from "../api/sites.queries";
-import { validateSiteName } from "../model/site";
+import {
+  validateBranch,
+  validateRepository,
+  validateSiteName,
+} from "../model/site";
+
+const defaultValues = { name: "", repository: "", productionBranch: "main" };
 
 export function useCreateSiteForm() {
   const { mutate, error } = useCreateSiteMutation();
 
   const form = useForm({
-    defaultValues: { name: "" },
+    defaultValues,
     validators: {
       onSubmit: ({ value }) => {
-        const name = validateSiteName(value.name);
-        return name ? { fields: { name } } : undefined;
+        const fields = {
+          name: validateSiteName(value.name),
+          repository: validateRepository(value.repository),
+          productionBranch: validateBranch(value.productionBranch),
+        };
+        return Object.values(fields).some(Boolean) ? { fields } : undefined;
       },
     },
     onSubmit: ({ value, formApi }) =>
-      mutate(value, { onSuccess: () => formApi.reset() }),
+      mutate(
+        {
+          name: value.name.trim(),
+          repository: value.repository.trim(),
+          productionBranch: value.productionBranch.trim(),
+        },
+        { onSuccess: () => formApi.reset() },
+      ),
   });
 
   return { form, submitError: error };

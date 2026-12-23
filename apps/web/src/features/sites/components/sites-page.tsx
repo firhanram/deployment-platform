@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { TopBar } from "@/components/layout/top-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AgentOfflineNotice } from "@/features/agent/components/agent-status";
 import { useAddressDomain } from "../hooks/use-address-domain";
 import { useSiteList } from "../hooks/use-site-list";
 import { AddSiteLink } from "./add-site-link";
@@ -20,6 +21,7 @@ export function SitesPage() {
       />
       <main id="content" className="flex flex-col gap-6 p-4 sm:p-8">
         <h1 className="sr-only">Sites</h1>
+        <AgentOfflineNotice />
         {(list.showSearch || list.total > 0) && (
           <div className="flex items-center gap-3">
             {list.showSearch && (

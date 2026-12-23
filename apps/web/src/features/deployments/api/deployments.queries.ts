@@ -3,14 +3,35 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type Deployment, latestBySite } from "../model/deployment";
-import { createDeployment, fetchLatestDeployments } from "./deployments.api";
+import {
+  type Deployment,
+  isInProgress,
+  latestBySite,
+} from "../model/deployment";
+import {
+  createDeployment,
+  fetchLatestDeployments,
+  fetchSiteDeployments,
+} from "./deployments.api";
+
+// Polled quickly only while something is moving, so a finished page costs
+// little but still notices deployments started elsewhere.
+const refreshInterval = (deployments: Deployment[] | undefined) =>
+  deployments?.some(isInProgress) ? 3_000 : 30_000;
 
 export const latestDeploymentsQueryOptions = queryOptions({
   queryKey: ["deployments", "latest"],
   queryFn: fetchLatestDeployments,
   select: latestBySite,
+  refetchInterval: (query) => refreshInterval(query.state.data),
 });
+
+export const siteDeploymentsQueryOptions = (siteId: string) =>
+  queryOptions({
+    queryKey: ["deployments", "site", siteId],
+    queryFn: () => fetchSiteDeployments(siteId),
+    refetchInterval: (query) => refreshInterval(query.state.data),
+  });
 
 export function useCreateDeploymentMutation() {
   const queryClient = useQueryClient();
@@ -18,17 +39,20 @@ export function useCreateDeploymentMutation() {
   return useMutation({
     mutationFn: createDeployment,
     // Shown at once, so the button cannot be pressed again before the refetch.
-    onSuccess: (deployment) =>
+    onSuccess: (deployment) => {
       queryClient.setQueryData<Deployment[]>(
         latestDeploymentsQueryOptions.queryKey,
         (latest = []) => [
           ...latest.filter((other) => other.siteId !== deployment.siteId),
           deployment,
         ],
-      ),
+      );
+      queryClient.setQueryData<Deployment[]>(
+        siteDeploymentsQueryOptions(deployment.siteId).queryKey,
+        (deployments = []) => [deployment, ...deployments],
+      );
+    },
     onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: latestDeploymentsQueryOptions.queryKey,
-      }),
+      queryClient.invalidateQueries({ queryKey: ["deployments"] }),
   });
 }

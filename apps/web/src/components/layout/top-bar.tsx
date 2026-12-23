@@ -7,6 +7,7 @@ import { useOpenMenu } from "./app-shell";
 export interface Crumb {
   label: string;
   to?: LinkProps["to"];
+  params?: LinkProps["params"];
 }
 
 export function TopBar({
@@ -44,6 +45,7 @@ export function TopBar({
                 {crumb.to ? (
                   <Link
                     to={crumb.to}
+                    params={crumb.params}
                     className="text-muted-foreground hover:text-foreground"
                   >
                     {crumb.label}

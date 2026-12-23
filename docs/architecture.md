@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today only creating and listing sites exists, on a Worker with D1. Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 

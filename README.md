@@ -35,20 +35,26 @@ The local Worker listens on `PORT` (default `3000`).
 ## Cloudflare
 
 `apps/server/alchemy.run.ts` declares the infrastructure: one Worker that serves the API under `/api` and the built
-web app as static assets, and its D1 database. Deploying applies new migrations from `apps/server/migrations`.
+web app as static assets, its D1 database, and the Cloudflare Access application and agent service token that protect
+it. Deploying applies new migrations from `apps/server/migrations`.
 
-Connect Alchemy to Cloudflare once, then deploy:
+Before the first deploy:
 
-```bash
-pnpm --filter @dp/server exec alchemy profile edit --add Cloudflare
-pnpm run deploy
-```
+1. Create a Zero Trust team in the Cloudflare dashboard and keep the One-time PIN login method enabled.
+2. Copy `apps/server/.env.example` to `apps/server/.env` and fill in the dashboard's hostname (in a zone on your
+   account), the team domain and your email. The file is git-ignored, so none of these are committed.
+3. Connect Alchemy to Cloudflare: `pnpm --filter @dp/server exec alchemy profile edit --add Cloudflare`. The profile
+   needs permission to edit Workers, D1, DNS and Access.
+
+Then run `pnpm run deploy`.
+
+The Worker is served only on its hostname: its `workers.dev` and preview URLs are turned off. Access lets only your
+email and the agent's service token through, and the Worker verifies the Access token again on every `/api` request.
+The owner can use everything except `/api/agent/*`, and the agent only `/api/agent/*`.
 
 Deploys keep their state in Cloudflare. `pnpm dev`, `pnpm test:stack` and `pnpm e2e` run everything locally, with
-`ALCHEMY_STATE=local`, and need no Cloudflare account.
-
-The API has no authentication yet. Until [the caller is verified](https://github.com/firhanram/deployment-platform/issues/2),
-anyone with the Worker's address can use it.
+`ALCHEMY_STATE=local`, and need no Cloudflare account. In that mode every request to `localhost` is signed in as the
+owner. A deploy refuses to run with `ALCHEMY_STATE=local`.
 
 ## Structure
 

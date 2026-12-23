@@ -131,6 +131,7 @@ The agent writes each site's Dockerfile from what its repository contains. The r
 
 - A `start` script that runs a development server, such as `react-scripts start` or `vite`, does not count.
 - The package manager follows the lockfile: `pnpm-lock.yaml`, `yarn.lock`, otherwise npm. Dependencies are installed from the lockfile when there is one.
+- pnpm and yarn come from corepack. A site's `packageManager` field in `package.json` picks the version. Without one, pnpm 10.34.10 or yarn 1.22.22 is used, never the newest release, so a commit builds the same way every time.
 - The build output is the first of `dist`, `build` and `out` that contains an `index.html`.
 - Node.js runs as the image's unprivileged `node` user, with `NODE_ENV=production`. Every container listens on port 3000, given as `PORT`.
 - The clone is shallow, has no `.git` folder in the image, and is deleted after the build. The image is tagged `dp-site-<slug>:<deployment ID>`.

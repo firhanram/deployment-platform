@@ -1,0 +1,232 @@
+# Set up the VPS
+
+How to prepare a fresh VPS to run the agent. The reasons for the restrictions are in [ADR 0005](./adr/0005-restrict-what-the-agent-can-do.md), and the [architecture](./architecture.md#security) lists what each part may reach.
+
+The commands are for **Ubuntu 24.04 LTS**, run by an admin user with `sudo`. Use a VPS that runs nothing else, because a compromised agent can affect everything it deploys.
+
+When you finish:
+
+- The agent runs as `dp-agent`, an unprivileged user, under a restricted `systemd` service.
+- Docker runs rootless, as `dp-agent`. There is no root Docker daemon.
+- Caddy serves the sites, and only the agent can change its routes.
+- Secrets live in `/etc/dp-agent/credentials`, outside the repository clone, and only the agent's service can read them.
+- Only ports 80 and 443 are public. SSH is reachable only through Tailscale.
+
+The files this guide installs are in [`deploy/vps`](../deploy/vps).
+
+## 1. Update the system
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y ca-certificates curl gnupg git ufw uidmap dbus-user-session systemd-container unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
+
+## 2. Clone the repository
+
+The clone belongs to the admin user. The agent can read it but not change it.
+
+```bash
+sudo mkdir /opt/deployment-platform
+sudo chown "$USER": /opt/deployment-platform
+git clone https://github.com/firhanram/deployment-platform.git /opt/deployment-platform
+```
+
+## 3. Reach SSH through Tailscale
+
+Do this before the firewall, or you can lock yourself out.
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+tailscale ip -4
+```
+
+From your own computer, on the same tailnet, open a **new** SSH session to the address `tailscale ip -4` printed. Keep the current session open until the new one works.
+
+## 4. Open only ports 80 and 443
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 443/udp
+sudo ufw allow in on tailscale0
+sudo ufw enable
+sudo ufw status verbose
+```
+
+`443/udp` is for HTTP/3. If your provider has its own firewall, allow the same ports there too.
+
+Rootless Docker does not change the firewall rules, unlike root Docker. Sites still publish their ports on `127.0.0.1` only, and Caddy forwards to them.
+
+## 5. Install Node.js
+
+The agent needs Node.js 24.11.1 or later. Git came with step 1.
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo corepack enable
+node --version
+git --version
+```
+
+## 6. Install Caddy
+
+```bash
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update
+sudo apt install -y caddy
+```
+
+Caddy's admin API listens on `localhost:2019` by default, where any local user could change the routes. The repository's Caddyfile moves it to a socket that only the `caddy` group can use:
+
+```bash
+sudo install -D -m 0644 /opt/deployment-platform/deploy/vps/caddy-admin-socket.conf /etc/systemd/system/caddy.service.d/admin-socket.conf
+sudo install -m 0644 /opt/deployment-platform/deploy/vps/Caddyfile /etc/caddy/Caddyfile
+sudo systemctl daemon-reload
+sudo systemctl restart caddy
+sudo ls -l /run/caddy/admin.sock
+```
+
+The socket should be `srw-rw----` and owned by `caddy caddy`.
+
+The agent adds sites through the socket, and they are not written to the Caddyfile. Do not run `systemctl reload caddy` once the agent has set routes, because it loads the Caddyfile and drops them.
+
+## 7. Create the agent's user
+
+```bash
+sudo useradd --create-home --shell /usr/sbin/nologin dp-agent
+sudo loginctl enable-linger dp-agent
+grep dp-agent /etc/subuid /etc/subgid
+id -u dp-agent
+```
+
+`useradd` gives the user its subordinate UID and GID ranges, which rootless Docker needs. Both files should list `dp-agent`. Lingering keeps the user's `systemd` instance, and so its Docker daemon, running without a login. Note the UID for step 9.
+
+## 8. Install rootless Docker
+
+Install Docker from Docker's repository, then turn off the root daemon:
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-ce-rootless-extras
+sudo systemctl disable --now docker.service docker.socket containerd.service
+sudo rm -f /var/run/docker.sock
+```
+
+Ubuntu 24.04 stops unprivileged programs from creating user namespaces unless AppArmor allows them. Allow RootlessKit:
+
+```bash
+sudo tee /etc/apparmor.d/usr.bin.rootlesskit > /dev/null <<'EOF'
+abi <abi/4.0>,
+include <tunables/global>
+
+/usr/bin/rootlesskit flags=(unconfined) {
+  userns,
+
+  include if exists <local/usr.bin.rootlesskit>
+}
+EOF
+sudo systemctl restart apparmor.service
+```
+
+By default a user's containers can be given memory limits but not CPU or disk limits. Builds need all three, so let user services control them:
+
+```bash
+sudo install -D -m 0644 /opt/deployment-platform/deploy/vps/delegate.conf /etc/systemd/system/user@.service.d/delegate.conf
+sudo systemctl daemon-reload
+```
+
+Then set up Docker as `dp-agent`. `machinectl` opens a full login session, which the setup tool needs:
+
+```bash
+sudo machinectl shell dp-agent@ /bin/bash
+dockerd-rootless-setuptool.sh install
+systemctl --user enable --now docker
+docker info --format '{{.SecurityOptions}}'
+cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers
+exit
+```
+
+`docker info` should list `rootless`, and the controllers should include `cpu`, `io`, `memory` and `pids`.
+
+## 9. Add the settings and secrets
+
+Settings and secrets live in `/etc/dp-agent`, outside the clone, so pulling or rebuilding never touches them, and the agent cannot change them.
+
+```bash
+sudo install -d -m 0750 -o root -g dp-agent /etc/dp-agent
+sudo install -d -m 0700 -o root -g root /etc/dp-agent/credentials
+sudo install -m 0640 -o root -g dp-agent /opt/deployment-platform/deploy/vps/agent.env.example /etc/dp-agent/agent.env
+sudoedit /etc/dp-agent/agent.env
+```
+
+In `agent.env`, set:
+
+- `DASHBOARD_URL`: the dashboard's address, `https://` and the `DASHBOARD_HOSTNAME` you deployed with.
+- `ALLOWED_REPOSITORIES`: the only repositories the agent will deploy, by full name. A repository added in the dashboard is not deployed until it is listed here too.
+- `DOCKER_HOST`: replace `1001` with the UID from step 7.
+
+The agent signs in to the dashboard with the Access service token `AgentToken`, which `pnpm run deploy` creates. Cloudflare shows a token's secret only when it is created or rotated, and the deploy does not print it. In Cloudflare Zero Trust, open **Access → Service credentials → Service Tokens**, select `AgentToken`, rotate its secret and copy the client ID and the new secret.
+
+Write each secret to its own file. `read -s` keeps them out of the shell history and off the screen:
+
+```bash
+read -rs -p 'Client ID: ' v && printf %s "$v" | sudo install -m 0600 /dev/stdin /etc/dp-agent/credentials/access-client-id; echo
+read -rs -p 'Client secret: ' v && printf %s "$v" | sudo install -m 0600 /dev/stdin /etc/dp-agent/credentials/access-client-secret; echo
+read -rs -p 'GitHub token (leave empty for public repositories only): ' v && printf %s "$v" | sudo install -m 0600 /dev/stdin /etc/dp-agent/credentials/github-token; echo
+unset v
+sudo ls -l /etc/dp-agent/credentials
+```
+
+The GitHub token is only for cloning private repositories. Use a fine-grained token with read-only **Contents** access to just the allowed repositories.
+
+The files are readable only by root. When the agent starts, `systemd` copies them into a private directory that only the agent's service can read, and the agent reads them from `$CREDENTIALS_DIRECTORY`. They are never in its environment, so the builds it starts do not inherit them.
+
+## 10. Install the service
+
+```bash
+sudo install -m 0644 /opt/deployment-platform/deploy/vps/dp-agent.service /etc/systemd/system/dp-agent.service
+sudo systemctl daemon-reload
+systemd-analyze security dp-agent.service
+```
+
+The service runs as `dp-agent` with no capabilities, a read-only file system except its own `/var/lib/dp-agent`, no access to devices or kernel settings, and a system call filter. `systemd-analyze security` scores it. The parts it still flags are needed: network access to reach the dashboard and GitHub, and writable executable memory for Node.js.
+
+The agent is not built yet. Once `apps/agent` exists, build and start it:
+
+```bash
+cd /opt/deployment-platform
+pnpm install --frozen-lockfile
+pnpm --filter @dp/agent build
+sudo systemctl enable --now dp-agent
+journalctl -u dp-agent -f
+```
+
+To update, pull, build again and run `sudo systemctl restart dp-agent`.
+
+## 11. Check the result
+
+From a computer that is **not** on your tailnet, scan the VPS's public address. Only 80 and 443 should be open:
+
+```bash
+nmap -Pn -p- <public address>
+```
+
+On the VPS:
+
+```bash
+sudo ss -tulpn
+systemctl status caddy
+sudo -u dp-agent ls /etc/dp-agent/credentials
+```
+
+`ss` may show `sshd` on all addresses, but the firewall blocks it outside Tailscale. The last command should fail with "Permission denied", because only the agent's service sees the secrets.

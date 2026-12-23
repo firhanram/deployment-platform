@@ -114,6 +114,14 @@ const install = (packageManager: PackageManager, hasLockfile: boolean) => {
 };
 
 const nodeImage = "node:24-alpine";
+
+// Without a `packageManager` field in package.json, corepack would fetch
+// whichever version is newest on the day, so the same commit could build
+// today and fail tomorrow. A site's own field still takes precedence.
+const defaultVersions = {
+  pnpm: "pnpm@10.34.10",
+  yarn: "yarn@1.22.22",
+} as const;
 const staticImage = "caddy:2-alpine";
 
 const serveStatic = (from: string) => [
@@ -129,6 +137,9 @@ const nodeSetup = (packageManager: PackageManager) => [
   "RUN install -d -o node -g node /app",
   "WORKDIR /app",
   "USER node",
+  ...(packageManager === "npm"
+    ? []
+    : [`RUN corepack install -g ${defaultVersions[packageManager]}`]),
   "COPY --chown=node:node . .",
 ];
 

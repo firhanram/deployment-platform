@@ -126,9 +126,22 @@ describe("dockerfileFor", () => {
       hasLockfile: true,
     });
     expect(dockerfile).toContain("RUN corepack enable\n");
+    expect(dockerfile).toContain(
+      "USER node\nRUN corepack install -g pnpm@10.34.10\n",
+    );
     expect(dockerfile).toContain("RUN pnpm install --frozen-lockfile\n");
     expect(dockerfile).toContain("RUN pnpm run build\n");
     expect(dockerfile).toContain("COPY --from=build /tmp/site /srv\n");
+  });
+
+  it("pins yarn classic for sites that do not name a version", () => {
+    const dockerfile = dockerfileFor({
+      _tag: "NodeServer",
+      packageManager: "yarn",
+      hasLockfile: true,
+      hasBuild: false,
+    });
+    expect(dockerfile).toContain("RUN corepack install -g yarn@1.22.22\n");
   });
 
   it("runs a server as the unprivileged node user", () => {

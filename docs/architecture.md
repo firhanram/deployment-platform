@@ -20,6 +20,7 @@ flowchart LR
     D1[(D1)]
     Logs["Log stream<br/>Durable Object"]
     DNS[Cloudflare DNS]
+    Browser[Browser Run]
   end
 
   subgraph VPS
@@ -34,6 +35,8 @@ flowchart LR
   Worker --> D1
   Worker --> Logs
   Worker -->|create or delete record| DNS
+  Worker -->|capture preview| Browser
+  Browser -->|HTTPS| Caddy
   Agent -->|claim jobs, report status, send logs| Access
   GitHub -->|signed push webhook| Worker
   Agent -->|clone| GitHub
@@ -46,15 +49,16 @@ flowchart LR
 
 The agent opens every connection between the two sides. Nothing connects to the agent.
 
-| Part                 | Responsibility                                           | Runs on              |
-| -------------------- | -------------------------------------------------------- | -------------------- |
-| `apps/web`           | Dashboard UI                                             | Worker static assets |
-| `apps/server`        | API, job queue, DNS records                              | Worker               |
-| `packages/agent-api` | API definition shared by server and agent                | Library              |
-| `apps/agent`         | Clones, builds, runs and routes sites                    | VPS, under `systemd` |
-| D1                   | Sites, deployments, jobs, domains, environment variables | Cloudflare           |
-| Durable Object       | Live and stored logs, one per deployment                 | Cloudflare           |
-| Caddy                | Hostname routing and HTTPS certificates                  | VPS                  |
+| Part                 | Responsibility                                                     | Runs on              |
+| -------------------- | ------------------------------------------------------------------ | -------------------- |
+| `apps/web`           | Dashboard UI                                                       | Worker static assets |
+| `apps/server`        | API, job queue, DNS records                                        | Worker               |
+| `packages/agent-api` | API definition shared by server and agent                          | Library              |
+| `apps/agent`         | Clones, builds, runs and routes sites                              | VPS, under `systemd` |
+| D1                   | Sites, deployments, jobs, domains, environment variables, previews | Cloudflare           |
+| Durable Object       | Live and stored logs, one per deployment                           | Cloudflare           |
+| Browser Run          | Takes pictures of live sites                                       | Cloudflare           |
+| Caddy                | Hostname routing and HTTPS certificates                            | VPS                  |
 
 ## Deploying a site
 
@@ -124,6 +128,7 @@ erDiagram
   sites ||--o{ jobs : has
   deployments |o--o{ jobs : "is carried out by"
   deployments ||--o{ deployment_steps : "goes through"
+  deployments ||--o| previews : "is pictured in"
 
   sites {
     text id PK
@@ -149,6 +154,13 @@ erDiagram
     text name PK
     text startedAt
     text finishedAt
+  }
+  previews {
+    text deploymentId PK, FK
+    text status
+    integer attempts
+    blob image
+    text capturedAt
   }
   agent_status {
     integer id PK
@@ -182,6 +194,7 @@ erDiagram
 - `deployment_steps` has one row for each step a deployment reaches: clone, build, start and health check.
 - `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
+- `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - Environment variables are encrypted with a key held as a Worker secret.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
 
@@ -216,6 +229,37 @@ flowchart LR
 - The agent groups output for about 100 ms, which looks instant and limits message and write usage.
 - Chunks are numbered. After a disconnect, the agent resends unconfirmed chunks and the browser asks for what it missed.
 - Secret values are masked before they leave the VPS. The browser shows logs as text, never as HTML.
+
+## Site previews
+
+The reasons are in [ADR 0007](./adr/0007-capture-site-previews-in-the-worker.md).
+
+```mermaid
+sequenceDiagram
+  participant Agent
+  participant Worker
+  participant D1
+  participant Browser as Browser Run
+  participant Site
+
+  Agent->>Worker: Report live
+  Worker->>D1: Mark live, add pending preview
+  Note over Worker: Cron Trigger, every minute
+  Worker->>D1: Take the oldest pending preview
+  Worker->>Browser: Capture the site's address
+  Browser->>Site: Load the home page
+  Browser-->>Worker: JPEG
+  Worker->>D1: Save image, mark ready
+```
+
+- The picture is a 1280 × 800 JPEG of the top of the home page, taken once the page has loaded. Taking longer than 30 seconds, or an image over 1 MB, counts as a failed attempt. The size limit keeps rows well within what D1 allows.
+- Each run claims one preview and counts the attempt before capturing, so overlapping runs do not take the same one. After three failed attempts the preview is `failed`. Reaching the browser limit does not count as an attempt.
+- The Worker checks that the deployment is still live before capturing and again before saving. If it is not, the row is deleted, because the address now shows another version.
+- A rollback reuses the picture the deployment already has. If it has none, a new pending row is added.
+- The Worker builds the URL only from the site's hostname in `domains`, never from a request, and sends no cookies or credentials.
+- Pictures are served from `GET /api/deployments/:id/preview`, behind the same Access login and owner check as the rest of the API, with a fixed `image/jpeg` type and `nosniff`.
+- `POST /api/deployments/:id/preview` sets a failed preview back to pending, for **Try again**. It is refused unless the deployment is live.
+- Deleting a deployment or its site deletes its pictures.
 
 ## Domains
 

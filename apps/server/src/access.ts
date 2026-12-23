@@ -1,14 +1,13 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { Effect } from "effect";
+import { Config, Effect } from "effect";
 
 export const local = process.env.ALCHEMY_STATE === "local";
 
-// Read in Node when the Stack is planned. alchemy.run.ts checks they are set
-// before deploying; inside the Worker they are empty and unused.
+// Alchemy reads these from apps/server/.env into Config, not process.env.
 export const deployment = {
-  hostname: process.env.DASHBOARD_HOSTNAME ?? "",
-  teamDomain: process.env.ACCESS_TEAM_DOMAIN ?? "",
-  ownerEmail: process.env.OWNER_EMAIL ?? "",
+  hostname: Config.String("DASHBOARD_HOSTNAME"),
+  teamDomain: Config.String("ACCESS_TEAM_DOMAIN"),
+  ownerEmail: Config.String("OWNER_EMAIL"),
 };
 
 export const localOwnerEmail = "owner@localhost";
@@ -21,14 +20,15 @@ export const DashboardAccess = Cloudflare.Access.Application(
   "DashboardAccess",
   Effect.gen(function* () {
     const agentToken = yield* AgentToken;
+    const ownerEmail = yield* deployment.ownerEmail;
     return {
       type: "self_hosted" as const,
-      domain: deployment.hostname,
+      domain: yield* deployment.hostname,
       sessionDuration: "24h",
       policies: [
         {
           decision: "allow" as const,
-          include: [{ email: deployment.ownerEmail }],
+          include: [{ email: ownerEmail }],
         },
         {
           decision: "non_identity" as const,
@@ -36,5 +36,5 @@ export const DashboardAccess = Cloudflare.Access.Application(
         },
       ],
     };
-  }),
+  }).pipe(Effect.orDie),
 );

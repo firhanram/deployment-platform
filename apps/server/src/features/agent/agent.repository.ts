@@ -1,4 +1,4 @@
-import type { Commit, DeployJob, StepName } from "@dp/agent-api";
+import type { Commit, Job, StepName } from "@dp/agent-api";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
@@ -6,6 +6,7 @@ const ClaimedJob = Schema.Struct({
   id: Schema.String,
   siteId: Schema.String,
   deploymentId: Schema.String,
+  type: Schema.Literals(["deploy", "rollback"]),
 });
 type ClaimedJob = typeof ClaimedJob.Type;
 
@@ -21,7 +22,7 @@ export class AgentRepository extends Context.Service<
   AgentRepository,
   {
     markSeen(now: string, unlessSeenAfter: string): Effect.Effect<void>;
-    claimNext(now: string): Effect.Effect<Option.Option<DeployJob>>;
+    claimNext(now: string): Effect.Effect<Option.Option<Job>>;
     findClaimed(jobId: string): Effect.Effect<Option.Option<ClaimedJob>>;
     heartbeat(jobId: string, now: string): Effect.Effect<boolean>;
     startStep(
@@ -36,6 +37,16 @@ export class AgentRepository extends Context.Service<
     ): Effect.Effect<boolean>;
     saveCommit(deploymentId: string, commit: Commit): Effect.Effect<void>;
     markLive(job: ClaimedJob, now: string): Effect.Effect<void>;
+    markRolledBack(job: ClaimedJob): Effect.Effect<void>;
+    markRollbackFailed(
+      deploymentId: string,
+      reason: string,
+    ): Effect.Effect<void>;
+    markImagesRemoved(
+      siteId: string,
+      deploymentIds: ReadonlyArray<string>,
+      now: string,
+    ): Effect.Effect<void>;
     markFailed(
       deploymentId: string,
       failure: { readonly step: StepName; readonly reason: string },
@@ -80,7 +91,7 @@ export class AgentRepository extends Context.Service<
             ORDER BY createdAt, rowid
             LIMIT 1
           ) AND status = 'queued'
-          RETURNING id, siteId, deploymentId
+          RETURNING id, siteId, deploymentId, type
         `,
       });
 
@@ -98,14 +109,27 @@ export class AgentRepository extends Context.Service<
         now: string,
       ) {
         const claimed = yield* claim(now);
-        if (Option.isNone(claimed)) return Option.none<DeployJob>();
+        if (Option.isNone(claimed)) return Option.none<Job>();
         const job = claimed.value;
+        if (job.type === "rollback") {
+          yield* sql`
+            UPDATE deployments SET rollbackStatus = 'running'
+            WHERE id = ${job.deploymentId} AND rollbackStatus = 'queued'
+          `;
+          const row = yield* findDeployJob(job.deploymentId);
+          return Option.some<Job>({
+            type: "rollback",
+            id: job.id,
+            deploymentId: row.deploymentId,
+            site: { id: row.siteId, slug: row.slug },
+          });
+        }
         yield* sql`
           UPDATE deployments SET status = 'building'
           WHERE id = ${job.deploymentId} AND status = 'queued'
         `;
         const row = yield* findDeployJob(job.deploymentId);
-        return Option.some<DeployJob>({
+        return Option.some<Job>({
           type: "deploy",
           id: job.id,
           deploymentId: row.deploymentId,
@@ -118,8 +142,9 @@ export class AgentRepository extends Context.Service<
         Request: Schema.String,
         Result: ClaimedJob,
         execute: (jobId) => sql`
-          SELECT id, siteId, deploymentId FROM jobs
-          WHERE id = ${jobId} AND status = 'claimed' AND type = 'deploy'
+          SELECT id, siteId, deploymentId, type FROM jobs
+          WHERE id = ${jobId} AND status = 'claimed'
+            AND type IN ('deploy', 'rollback')
         `,
       });
 
@@ -174,6 +199,42 @@ export class AgentRepository extends Context.Service<
           WHERE siteId = ${job.siteId} AND status = 'live' AND id != ${job.deploymentId}
         `;
       }, Effect.orDie);
+
+      // Like markLive, the deployment goes live before the current one is
+      // superseded.
+      const markRolledBack = Effect.fn("AgentRepository.markRolledBack")(
+        function* (job: ClaimedJob) {
+          yield* sql`
+            UPDATE deployments SET status = 'live', rollbackStatus = NULL
+            WHERE id = ${job.deploymentId} AND status = 'superseded'
+          `;
+          yield* sql`
+            UPDATE deployments SET status = 'superseded'
+            WHERE siteId = ${job.siteId} AND status = 'live' AND id != ${job.deploymentId}
+          `;
+        },
+        Effect.orDie,
+      );
+
+      const markRollbackFailed = (deploymentId: string, reason: string) =>
+        sql`
+          UPDATE deployments
+          SET rollbackStatus = 'failed', rollbackFailureReason = ${reason}
+          WHERE id = ${deploymentId} AND rollbackStatus IN ('queued', 'running')
+        `.pipe(Effect.asVoid, Effect.orDie);
+
+      const markImagesRemoved = (
+        siteId: string,
+        deploymentIds: ReadonlyArray<string>,
+        now: string,
+      ) =>
+        deploymentIds.length === 0
+          ? Effect.void
+          : sql`
+              UPDATE deployments
+              SET imageRemovedAt = COALESCE(imageRemovedAt, ${now})
+              WHERE siteId = ${siteId} AND ${sql.in("id", deploymentIds)}
+            `.pipe(Effect.asVoid, Effect.orDie);
 
       const markFailed = (
         deploymentId: string,
@@ -236,6 +297,9 @@ export class AgentRepository extends Context.Service<
         finishStep,
         saveCommit,
         markLive,
+        markRolledBack,
+        markRollbackFailed,
+        markImagesRemoved,
         markFailed,
         finishJob,
         failStalled,

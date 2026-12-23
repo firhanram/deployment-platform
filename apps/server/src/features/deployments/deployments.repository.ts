@@ -26,6 +26,12 @@ export class DeploymentsRepository extends Context.Service<
       readonly createdAt: string;
     }): Effect.Effect<Option.Option<Deployment>>;
     siteExists(siteId: string): Effect.Effect<boolean>;
+    find(id: string): Effect.Effect<Option.Option<Deployment>>;
+    queueRollback(rollback: {
+      readonly deploymentId: string;
+      readonly jobId: string;
+      readonly createdAt: string;
+    }): Effect.Effect<Option.Option<Deployment>>;
   }
 >()("deployments/DeploymentsRepository") {
   static readonly layer = Layer.effect(
@@ -65,6 +71,15 @@ export class DeploymentsRepository extends Context.Service<
         );
       });
 
+      const withStepsOne = (row: Option.Option<DeploymentRow>) =>
+        Option.match(row, {
+          onNone: () => Effect.succeed(Option.none<Deployment>()),
+          onSome: (found) =>
+            withSteps([found]).pipe(
+              Effect.map((rows) => Option.fromNullishOr(rows[0])),
+            ),
+        });
+
       const findLatestPerSite = SqlSchema.findAll({
         Request: Schema.Void,
         Result: DeploymentRow,
@@ -89,8 +104,9 @@ export class DeploymentsRepository extends Context.Service<
         `,
       });
 
-      // One statement both checks that nothing is queued or building for the
-      // site and inserts, so two clicks cannot queue two deployments.
+      // One statement both checks that nothing is queued, building or rolling
+      // back for the site and inserts, so two clicks cannot queue two
+      // deployments.
       const insertDeployment = SqlSchema.findOneOption({
         Request: Schema.Struct({
           id: Schema.String,
@@ -105,7 +121,9 @@ export class DeploymentsRepository extends Context.Service<
           WHERE id = ${siteId}
             AND NOT EXISTS (
               SELECT 1 FROM deployments
-              WHERE siteId = ${siteId} AND status IN ('queued', 'building')
+              WHERE siteId = ${siteId}
+                AND (status IN ('queued', 'building')
+                  OR rollbackStatus IN ('queued', 'running'))
             )
           RETURNING *
         `,
@@ -143,6 +161,57 @@ export class DeploymentsRepository extends Context.Service<
           Effect.orDie,
         );
 
+      const find = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: DeploymentRow,
+        execute: (id) => sql`SELECT * FROM deployments WHERE id = ${id}`,
+      });
+
+      // Like queueing a deployment, one statement checks that the site is idle
+      // and marks the rollback as queued.
+      const markRollbackQueued = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: DeploymentRow,
+        execute: (id) => sql`
+          UPDATE deployments
+          SET rollbackStatus = 'queued', rollbackFailureReason = NULL
+          WHERE id = ${id}
+            AND status = 'superseded'
+            AND imageRemovedAt IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM deployments AS other
+              WHERE other.siteId = deployments.siteId
+                AND (other.status IN ('queued', 'building')
+                  OR other.rollbackStatus IN ('queued', 'running'))
+            )
+          RETURNING *
+        `,
+      });
+
+      const queueRollback = Effect.fn("DeploymentsRepository.queueRollback")(
+        function* (input: {
+          readonly deploymentId: string;
+          readonly jobId: string;
+          readonly createdAt: string;
+        }) {
+          const deployment = yield* markRollbackQueued(input.deploymentId);
+          if (Option.isSome(deployment)) {
+            yield* sql`
+              INSERT INTO jobs ${sql.insert({
+                id: input.jobId,
+                siteId: deployment.value.siteId,
+                deploymentId: input.deploymentId,
+                type: "rollback",
+                status: "queued",
+                createdAt: input.createdAt,
+              })}
+            `;
+          }
+          return yield* withStepsOne(deployment);
+        },
+        Effect.orDie,
+      );
+
       return DeploymentsRepository.of({
         latestPerSite: findLatestPerSite().pipe(
           Effect.flatMap(withSteps),
@@ -152,6 +221,8 @@ export class DeploymentsRepository extends Context.Service<
           findForSite(siteId).pipe(Effect.flatMap(withSteps), Effect.orDie),
         queue,
         siteExists,
+        find: (id) => find(id).pipe(Effect.flatMap(withStepsOne), Effect.orDie),
+        queueRollback,
       });
     }),
   );

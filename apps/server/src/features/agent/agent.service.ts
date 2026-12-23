@@ -71,7 +71,9 @@ export class AgentService extends Context.Service<
         report: StepReport,
       ) {
         const job = yield* agent.findClaimed(jobId);
-        if (Option.isNone(job)) return yield* jobNotFound(jobId);
+        if (Option.isNone(job) || job.value.type !== "deploy") {
+          return yield* jobNotFound(jobId);
+        }
         const { deploymentId } = job.value;
         const at = yield* now;
 
@@ -100,7 +102,21 @@ export class AgentService extends Context.Service<
         if (Option.isNone(job)) return yield* jobNotFound(jobId);
         const at = yield* now;
 
-        if (result.status === "succeeded") {
+        yield* agent.markImagesRemoved(
+          job.value.siteId,
+          result.removedImages ?? [],
+          at,
+        );
+        if (job.value.type === "rollback") {
+          if (result.status === "succeeded") {
+            yield* agent.markRolledBack(job.value);
+          } else {
+            yield* agent.markRollbackFailed(
+              job.value.deploymentId,
+              result.reason,
+            );
+          }
+        } else if (result.status === "succeeded") {
           yield* agent.markLive(job.value, at);
         } else {
           yield* agent.markFailed(job.value.deploymentId, result, at);

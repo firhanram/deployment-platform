@@ -549,4 +549,229 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
       });
     }),
   );
+
+  const deployTwice = Effect.gen(function* () {
+    const client = yield* makeClient;
+    const { site, deployment: first } = yield* queueDeployment();
+    yield* client.agent.reportResult({
+      params: { id: (yield* claimJob).id },
+      payload: { status: "succeeded" },
+    });
+    yield* TestClock.adjust("1 minute");
+    const second = yield* client.deployments.create({
+      payload: { siteId: site.id },
+    });
+    yield* client.agent.reportResult({
+      params: { id: (yield* claimJob).id },
+      payload: { status: "succeeded" },
+    });
+    return { site, first, second };
+  });
+
+  const statusOf = (deploymentId: string) =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const sql = yield* SqlClient.SqlClient;
+      const [row] = yield* sql<{ siteId: string }>`
+        SELECT siteId FROM deployments WHERE id = ${deploymentId}
+      `;
+      const all = yield* client.deployments.list({
+        query: { siteId: row?.siteId ?? "" },
+      });
+      const found = all.find((deployment) => deployment.id === deploymentId);
+      if (found === undefined) return assert.fail("Expected the deployment");
+      return found;
+    });
+
+  it.effect("rolls back to a superseded deployment without a build", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site, first, second } = yield* deployTwice;
+
+      const queued = yield* client.deployments.rollBack({
+        params: { id: first.id },
+      });
+      assert.strictEqual(queued.status, "superseded");
+      assert.strictEqual(queued.rollbackStatus, "queued");
+
+      const job = yield* claimJob;
+      assert.deepStrictEqual(job, {
+        type: "rollback",
+        id: job.id,
+        deploymentId: first.id,
+        site: { id: site.id, slug: "garden-journal" },
+      });
+      assert.strictEqual((yield* statusOf(first.id)).rollbackStatus, "running");
+
+      yield* client.agent.reportResult({
+        params: { id: job.id },
+        payload: { status: "succeeded" },
+      });
+
+      const rolledBack = yield* statusOf(first.id);
+      assert.strictEqual(rolledBack.status, "live");
+      assert.isNull(rolledBack.rollbackStatus);
+      assert.strictEqual((yield* statusOf(second.id)).status, "superseded");
+    }),
+  );
+
+  it.effect("keeps the current version when a rollback fails", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { first, second } = yield* deployTwice;
+      yield* client.deployments.rollBack({ params: { id: first.id } });
+      const job = yield* claimJob;
+
+      yield* client.agent.reportResult({
+        params: { id: job.id },
+        payload: {
+          status: "failed",
+          step: "healthCheck",
+          reason: "The site did not answer on port 3000 within 60 seconds",
+        },
+      });
+
+      const failed = yield* statusOf(first.id);
+      assert.strictEqual(failed.status, "superseded");
+      assert.strictEqual(failed.rollbackStatus, "failed");
+      assert.strictEqual(
+        failed.rollbackFailureReason,
+        "The site did not answer on port 3000 within 60 seconds",
+      );
+      assert.isNull(failed.failureReason);
+      assert.strictEqual((yield* statusOf(second.id)).status, "live");
+
+      const again = yield* client.deployments.rollBack({
+        params: { id: first.id },
+      });
+      assert.strictEqual(again.rollbackStatus, "queued");
+      assert.isNull(again.rollbackFailureReason);
+    }),
+  );
+
+  it.effect("refuses rollbacks to deployments whose image was removed", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site, first } = yield* deployTwice;
+      yield* TestClock.adjust("1 minute");
+      yield* client.deployments.create({ payload: { siteId: site.id } });
+      yield* client.agent.reportResult({
+        params: { id: (yield* claimJob).id },
+        payload: { status: "succeeded", removedImages: [first.id] },
+      });
+
+      assert.strictEqual(
+        (yield* statusOf(first.id)).imageRemovedAt,
+        "1970-01-01T00:02:00.000Z",
+      );
+      const error = yield* client.deployments
+        .rollBack({ params: { id: first.id } })
+        .pipe(Effect.flip);
+      assert.strictEqual(error._tag, "CannotRollBack");
+    }),
+  );
+
+  it.effect("marks the image removed when a rollback finds it gone", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { first } = yield* deployTwice;
+      yield* client.deployments.rollBack({ params: { id: first.id } });
+      yield* client.agent.reportResult({
+        params: { id: (yield* claimJob).id },
+        payload: {
+          status: "failed",
+          step: "start",
+          reason: "The image of this deployment was removed.",
+          removedImages: [first.id],
+        },
+      });
+
+      const gone = yield* statusOf(first.id);
+      assert.isNotNull(gone.imageRemovedAt);
+      assert.strictEqual(gone.rollbackStatus, "failed");
+    }),
+  );
+
+  it.effect("ignores removed images reported for another site", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { first } = yield* deployTwice;
+      const other = yield* queueDeployment("Other site");
+      yield* client.agent.reportResult({
+        params: { id: (yield* claimJob).id },
+        payload: { status: "succeeded", removedImages: [first.id] },
+      });
+
+      assert.isNull((yield* statusOf(first.id)).imageRemovedAt);
+      assert.strictEqual(other.deployment.status, "queued");
+    }),
+  );
+
+  it.effect("refuses to roll back to a deployment that is not superseded", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { second } = yield* deployTwice;
+
+      const live = yield* client.deployments
+        .rollBack({ params: { id: second.id } })
+        .pipe(Effect.flip);
+      const missing = yield* client.deployments
+        .rollBack({ params: { id: "missing" } })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(live._tag, "CannotRollBack");
+      assert.strictEqual(missing._tag, "DeploymentNotFound");
+    }),
+  );
+
+  it.effect("allows one deployment or rollback of a site at a time", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site, first } = yield* deployTwice;
+      yield* client.deployments.rollBack({ params: { id: first.id } });
+
+      const deploy = yield* client.deployments
+        .create({ payload: { siteId: site.id } })
+        .pipe(Effect.flip);
+      const rollBackAgain = yield* client.deployments
+        .rollBack({ params: { id: first.id } })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(deploy._tag, "DeploymentInProgress");
+      assert.strictEqual(rollBackAgain._tag, "DeploymentInProgress");
+    }),
+  );
+
+  it.effect("refuses a rollback while a deployment is building", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site, first } = yield* deployTwice;
+      yield* client.deployments.create({ payload: { siteId: site.id } });
+      yield* claimJob;
+
+      const error = yield* client.deployments
+        .rollBack({ params: { id: first.id } })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "DeploymentInProgress");
+    }),
+  );
+
+  it.effect("does not take step reports for a rollback job", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { first } = yield* deployTwice;
+      yield* client.deployments.rollBack({ params: { id: first.id } });
+      const job = yield* claimJob;
+
+      const error = yield* client.agent
+        .reportStep({
+          params: { id: job.id },
+          payload: { step: "start", status: "started" },
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "JobNotFound");
+    }),
+  );
 });

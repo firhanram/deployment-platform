@@ -1,8 +1,10 @@
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import {
+  CannotRollBack,
   type CreateDeploymentInput,
   type Deployment,
   DeploymentInProgress,
+  DeploymentNotFound,
   SiteNotFound,
 } from "./deployment.model.ts";
 import { DeploymentsRepository } from "./deployments.repository.ts";
@@ -19,6 +21,12 @@ export class DeploymentsService extends Context.Service<
     create(
       input: CreateDeploymentInput,
     ): Effect.Effect<Deployment, SiteNotFound | DeploymentInProgress>;
+    rollBack(
+      deploymentId: string,
+    ): Effect.Effect<
+      Deployment,
+      DeploymentNotFound | CannotRollBack | DeploymentInProgress
+    >;
   }
 >()("deployments/DeploymentsService") {
   static readonly layer = Layer.effect(
@@ -42,7 +50,39 @@ export class DeploymentsService extends Context.Service<
         }
         return yield* new DeploymentInProgress({
           message:
-            "A deployment of this site is already queued or building. Wait for it to finish.",
+            "A deployment or rollback of this site is already in progress. Wait for it to finish.",
+        });
+      });
+
+      const rollBack = Effect.fn("DeploymentsService.rollBack")(function* (
+        deploymentId: string,
+      ) {
+        const queued = yield* deployments.queueRollback({
+          deploymentId,
+          jobId: crypto.randomUUID(),
+          createdAt: DateTime.formatIso(yield* DateTime.now),
+        });
+        if (Option.isSome(queued)) return queued.value;
+        const found = yield* deployments.find(deploymentId);
+        if (Option.isNone(found)) {
+          return yield* new DeploymentNotFound({
+            message: "The deployment does not exist",
+          });
+        }
+        if (found.value.status !== "superseded") {
+          return yield* new CannotRollBack({
+            message: "Only a superseded deployment can go live again.",
+          });
+        }
+        if (found.value.imageRemovedAt !== null) {
+          return yield* new CannotRollBack({
+            message:
+              "The image of this deployment was removed. Deploy the site instead.",
+          });
+        }
+        return yield* new DeploymentInProgress({
+          message:
+            "A deployment or rollback of this site is already in progress. Wait for it to finish.",
         });
       });
 
@@ -59,6 +99,7 @@ export class DeploymentsService extends Context.Service<
         latestPerSite: deployments.latestPerSite,
         listForSite,
         create,
+        rollBack,
       });
     }),
   );

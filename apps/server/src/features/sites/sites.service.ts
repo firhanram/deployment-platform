@@ -1,10 +1,15 @@
 import { Context, DateTime, Effect, Layer } from "effect";
 import {
   type CreateSiteInput,
+  InvalidBranch,
+  InvalidRepository,
   InvalidSiteName,
   type Site,
   type SiteAlreadyExists,
   toSlug,
+  validateBranch,
+  validateRepository,
+  validateSlug,
 } from "./site.model.ts";
 import { SitesRepository } from "./sites.repository.ts";
 
@@ -14,35 +19,51 @@ export class SitesService extends Context.Service<
     readonly list: Effect.Effect<ReadonlyArray<Site>>;
     create(
       input: CreateSiteInput,
-    ): Effect.Effect<Site, InvalidSiteName | SiteAlreadyExists>;
+    ): Effect.Effect<
+      Site,
+      InvalidSiteName | InvalidRepository | InvalidBranch | SiteAlreadyExists
+    >;
   }
 >()("sites/SitesService") {
   static readonly layer = Layer.effect(
     SitesService,
     Effect.gen(function* () {
-      const repository = yield* SitesRepository;
+      const sites = yield* SitesRepository;
 
       const create = Effect.fn("SitesService.create")(function* (
         input: CreateSiteInput,
       ) {
         const slug = toSlug(input.name);
-        if (slug === "") {
-          return yield* new InvalidSiteName({
-            message: "Name must contain at least one letter or number",
-          });
+        const slugError = validateSlug(slug);
+        if (slugError) {
+          return yield* new InvalidSiteName({ message: slugError });
+        }
+
+        const repository = input.repository.trim();
+        const repositoryError = validateRepository(repository);
+        if (repositoryError) {
+          return yield* new InvalidRepository({ message: repositoryError });
+        }
+
+        const productionBranch = input.productionBranch.trim();
+        const branchError = validateBranch(productionBranch);
+        if (branchError) {
+          return yield* new InvalidBranch({ message: branchError });
         }
 
         const site: Site = {
           id: crypto.randomUUID(),
           name: input.name.trim(),
           slug,
+          repository,
+          productionBranch,
           createdAt: DateTime.formatIso(yield* DateTime.now),
         };
-        yield* repository.insert(site);
+        yield* sites.insert(site);
         return site;
       });
 
-      return SitesService.of({ list: repository.list, create });
+      return SitesService.of({ list: sites.list, create });
     }),
   );
 }

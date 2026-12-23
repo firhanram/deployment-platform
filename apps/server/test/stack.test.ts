@@ -18,7 +18,11 @@ afterAll(destroy(Stack));
 
 const createSite = (url: string, name: string) =>
   HttpClient.post(`${url}/api/sites`, {
-    body: HttpBody.jsonUnsafe({ name }),
+    body: HttpBody.jsonUnsafe({
+      name,
+      repository: "example/garden-journal",
+      productionBranch: "main",
+    }),
   });
 
 test(
@@ -44,6 +48,17 @@ test(
     const duplicate = yield* createSite(url, "recipes!");
 
     expect(duplicate.status).toBe(409);
+  }),
+);
+
+test(
+  "returns 400 for a reserved name",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    const reserved = yield* createSite(url, "dash");
+
+    expect(reserved.status).toBe(400);
   }),
 );
 

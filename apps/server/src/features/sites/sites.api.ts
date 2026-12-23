@@ -2,6 +2,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import {
   CreateSiteInput,
+  InvalidBranch,
+  InvalidRepository,
   InvalidSiteName,
   Site,
   SiteAlreadyExists,
@@ -17,6 +19,8 @@ export class SitesApi extends HttpApiGroup.make("sites")
       success: Site.pipe(HttpApiSchema.status(201)),
       error: [
         InvalidSiteName.pipe(HttpApiSchema.status(400)),
+        InvalidRepository.pipe(HttpApiSchema.status(400)),
+        InvalidBranch.pipe(HttpApiSchema.status(400)),
         SiteAlreadyExists.pipe(HttpApiSchema.status(409)),
       ],
     }),

@@ -200,7 +200,7 @@ In `agent.env`, set:
 - `DASHBOARD_URL`: the dashboard's address, `https://` and the `DASHBOARD_HOSTNAME` you deployed with.
 - `DOCKER_HOST`: replace `1001` with the UID from step 7.
 
-The agent signs in to the dashboard with the Access service token `AgentToken`, which `pnpm run deploy` creates. Cloudflare shows a token's secret only when it is created or rotated, and the deploy does not print it. In Cloudflare Zero Trust, open **Access → Service credentials → Service Tokens**, select `AgentToken`, rotate its secret and copy the client ID and the new secret.
+The agent signs in to the dashboard with the Access service token `AgentToken`, which `pnpm run deploy` creates. Cloudflare shows a token's secret only when it is created or rotated, and the deploy does not print it. In Cloudflare Zero Trust, open **Access controls → Service credentials → Service Tokens** and select the token whose name starts with `DeploymentPlatform-AgentToken`. Copy its client ID, which ends in `.access`, then rotate its secret and copy the new one before leaving the page. Don't delete the token or create another: the dashboard's Access policy and the Worker's check use this one.
 
 Write each secret to its own file. `read -s` keeps them out of the shell history and off the screen:
 

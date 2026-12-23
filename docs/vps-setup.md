@@ -207,6 +207,7 @@ In `agent.env`, set:
 
 - `DASHBOARD_URL`: the dashboard's address, `https://` and the `DASHBOARD_HOSTNAME` you deployed with.
 - `DOCKER_HOST`: replace `1001` with the UID from step 7.
+- `BUILD_CPUS` and `BUILD_MEMORY`, optional: the limits for each build, 1 CPU and `2g` unless set. Leave room for the sites already running.
 
 The agent signs in to the dashboard with the Access service token `AgentToken`, which `pnpm run deploy` creates. Cloudflare shows a token's secret only when it is created or rotated, and the deploy does not print it. In Cloudflare Zero Trust, open **Access controls → Service credentials → Service Tokens** and select the token whose name starts with `DeploymentPlatform-AgentToken`. Copy its client ID, which ends in `.access`, then rotate its secret and copy the new one before leaving the page. Don't delete the token or create another: the dashboard's Access policy and the Worker's check use this one.
 
@@ -234,7 +235,7 @@ systemd-analyze security dp-agent.service
 
 The service runs as `dp-agent` with no capabilities, a read-only file system except its own `/var/lib/dp-agent`, no access to devices or kernel settings, and a system call filter. `systemd-analyze security` scores it. The parts it still flags are needed: network access to reach the dashboard and GitHub, and writable executable memory for Node.js.
 
-The agent is not built yet. Once `apps/agent` exists, build and start it:
+Build and start the agent:
 
 ```bash
 cd /opt/deployment-platform

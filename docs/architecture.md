@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent endpoints for claiming and reporting on jobs exist, but there is no agent yet. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository and builds an image. It cannot start the image yet, so every deployment fails at the start step. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -118,6 +118,25 @@ A deployment fails when:
 | Start        | The container stops or keeps restarting                            |
 | Health check | No successful response within 60 seconds                           |
 | Any          | No heartbeat for a few minutes; a Cron Trigger checks every minute |
+
+## Building sites
+
+The agent writes each site's Dockerfile from what its repository contains. The reasons are in [ADR 0011](./adr/0011-the-agent-writes-each-sites-dockerfile.md).
+
+| Repository has                                     | Built as       | Served by                     |
+| -------------------------------------------------- | -------------- | ----------------------------- |
+| A `start` script in `package.json`                 | Node.js server | `npm start`, `pnpm start` ... |
+| A `build` script and no `start` script             | Static files   | Caddy, from the build output  |
+| No `package.json`, or neither script, `index.html` | Static files   | Caddy, from the root          |
+
+- A `start` script that runs a development server, such as `react-scripts start` or `vite`, does not count.
+- The package manager follows the lockfile: `pnpm-lock.yaml`, `yarn.lock`, otherwise npm. Dependencies are installed from the lockfile when there is one.
+- The build output is the first of `dist`, `build` and `out` that contains an `index.html`.
+- Node.js runs as the image's unprivileged `node` user, with `NODE_ENV=production`. Every container listens on port 3000, given as `PORT`.
+- The clone is shallow, has no `.git` folder in the image, and is deleted after the build. The image is tagged `dp-site-<slug>:<deployment ID>`.
+- Each build runs in its own BuildKit container, created with `docker buildx create` with CPU and memory limits (1 CPU and 2 GB unless `BUILD_CPUS` and `BUILD_MEMORY` say otherwise) and removed after success, failure or timeout. It gets no Docker socket, no mounts and no credentials. BuildKit's container is privileged, which under rootless Docker gives it no more than the `dp-agent` user has, and `RUN` steps inside it are not privileged.
+- The agent checks every value in a job before using it, and runs git and docker with separate arguments, never through a shell. A job it cannot accept is reported as failed.
+- A private repository's token reaches git only through git's environment, never its arguments.
 
 ## Data model
 
@@ -315,10 +334,9 @@ The owner can give a site more names under the platform's own domain, such as `p
 
 Decide these before building the feature they affect.
 
-| Question                                                                                        | Affects        |
-| ----------------------------------------------------------------------------------------------- | -------------- |
-| Does a site need its own Dockerfile, or does the agent supply one for static and Node.js sites? | Building sites |
-| How many old images are kept for rollback?                                                      | Rollback       |
+| Question                                   | Affects  |
+| ------------------------------------------ | -------- |
+| How many old images are kept for rollback? | Rollback |
 
 ## Later ideas
 

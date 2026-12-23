@@ -1,8 +1,17 @@
 import type { DeployJob, JobResult, StepName } from "@dp/agent-api";
 import { Effect, Option, Schedule } from "effect";
-import { build, clone, removeWorkspace, StepFailed } from "./build.ts";
+import {
+  build,
+  clone,
+  imageName,
+  removeWorkspace,
+  StepFailed,
+} from "./build.ts";
+import { removeContainer, removeImage } from "./containers.ts";
 import { Dashboard } from "./dashboard.ts";
 import { parseJob } from "./job.ts";
+import { LiveSites } from "./live-sites.ts";
+import { containerName, startSite, waitUntilHealthy } from "./run.ts";
 
 export const claimInterval = "5 seconds";
 export const heartbeatInterval = "30 seconds";
@@ -34,6 +43,62 @@ const runStep = <A, R>(
     ),
   );
 
+// Traffic moves to the new container only after it answers. Until then, and
+// whenever a step fails, the previous container keeps serving the site.
+const goLive = (job: DeployJob) =>
+  Effect.gen(function* () {
+    const dashboard = yield* Dashboard;
+    const liveSites = yield* LiveSites;
+    let live = false;
+    yield* Effect.gen(function* () {
+      const started = yield* runStep("start", job.id, startSite(job));
+      yield* withRetries(
+        dashboard.reportStep(job.id, { step: "start", status: "finished" }),
+      );
+      yield* runStep("healthCheck", job.id, waitUntilHealthy(started));
+      const previous = yield* liveSites
+        .switchTo(job.site.slug, {
+          container: started.container,
+          deploymentId: job.deploymentId,
+          port: started.port,
+        })
+        .pipe(
+          Effect.mapError(
+            (error) =>
+              new StepFailed({
+                step: "healthCheck",
+                reason: `Could not route traffic to the new container: ${error.message}`,
+              }),
+          ),
+        );
+      live = true;
+      yield* Effect.logInfo(
+        `${job.site.slug} is served by ${started.container}`,
+      );
+      if (
+        Option.isSome(previous) &&
+        previous.value.container !== started.container
+      ) {
+        yield* removeContainer(previous.value.container);
+      }
+      // The site is live now, so a lost report must not fail the deployment.
+      yield* withRetries(
+        dashboard.reportStep(job.id, {
+          step: "healthCheck",
+          status: "finished",
+        }),
+      ).pipe(Effect.catch((error) => Effect.logWarning(error.message)));
+    }).pipe(
+      Effect.onError(() =>
+        live
+          ? Effect.void
+          : removeContainer(containerName(job)).pipe(
+              Effect.andThen(removeImage(imageName(job))),
+            ),
+      ),
+    );
+  });
+
 export const runDeployJob = Effect.fn("runDeployJob")(function* (
   job: DeployJob,
 ) {
@@ -61,13 +126,8 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
     yield* withRetries(
       dashboard.reportStep(job.id, { step: "build", status: "finished" }),
     );
-    // Running the built image is not supported yet, so a deployment never
-    // goes live while nothing serves it.
-    return {
-      status: "failed",
-      step: "start",
-      reason: "Starting sites is not supported yet",
-    } as const;
+    yield* goLive(job);
+    return { status: "succeeded" } as const;
   }).pipe(
     Effect.catchTag("StepFailed", ({ step, reason }) =>
       Effect.succeed({ status: "failed", step, reason } as const),

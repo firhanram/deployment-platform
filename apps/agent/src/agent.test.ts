@@ -1,4 +1,11 @@
-import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JobResult, StepReport } from "@dp/agent-api";
@@ -7,8 +14,11 @@ import { Effect, Fiber, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import { handleNextJob } from "./agent.ts";
 import { builderName, imageName } from "./build.ts";
+import { Caddy, CaddyError } from "./caddy.ts";
 import { CommandFailed, Commands } from "./commands.ts";
 import { Dashboard } from "./dashboard.ts";
+import { LiveSites, type LiveState, liveSitesFile } from "./live-sites.ts";
+import { containerName, SiteProbe } from "./run.ts";
 import { AgentSettings } from "./settings.ts";
 
 const job = {
@@ -36,20 +46,74 @@ type Reply = (call: Call) => Effect.Effect<string, CommandFailed>;
 const fail = (message: string) =>
   Effect.fail(new CommandFailed({ message, output: "" }));
 
-// Stands in for git and docker. Cloning writes a static site.
-const fakeRepository: Reply = (call) => {
-  const target = call.args.at(-1) ?? "";
-  if (call.args.includes("clone")) {
-    return Effect.promise(async () => {
-      await mkdir(join(target, ".git"), { recursive: true });
-      await writeFile(join(target, "index.html"), "<h1>Garden</h1>");
-      return "";
-    });
-  }
-  if (call.args.includes("log")) {
-    return Effect.succeed(`${sha}\nAdd the garden page\n`);
-  }
-  return Effect.succeed("");
+interface FakeContainer {
+  readonly site: string;
+  readonly port: string;
+  running: boolean;
+}
+
+// Stands in for git and docker. Cloning writes a static site, and containers
+// are kept in a map.
+const fakeTools =
+  (containers: Map<string, FakeContainer>): Reply =>
+  (call) => {
+    const target = call.args.at(-1) ?? "";
+    if (call.command === "git") {
+      if (call.args.includes("clone")) {
+        return Effect.promise(async () => {
+          await mkdir(join(target, ".git"), { recursive: true });
+          await writeFile(join(target, "index.html"), "<h1>Garden</h1>");
+          return "";
+        });
+      }
+      if (call.args.includes("log")) {
+        return Effect.succeed(`${sha}\nAdd the garden page\n`);
+      }
+      return Effect.succeed("");
+    }
+    const [command] = call.args;
+    const valuesOf = (flag: string) =>
+      call.args.filter((_, index) => call.args[index - 1] === flag);
+    switch (command) {
+      case "run": {
+        const labels = Object.fromEntries(
+          valuesOf("--label").map((label) => label.split("=")),
+        );
+        containers.set(valuesOf("--name")[0] ?? "", {
+          site: labels["dp.site"] ?? "",
+          port: labels["dp.port"] ?? "",
+          running: true,
+        });
+        return Effect.succeed("f00d\n");
+      }
+      case "ps":
+        return Effect.succeed(
+          [...containers]
+            .map(
+              ([name, c]) =>
+                `${name}\t${c.site}\t${c.port}\t${c.running ? "running" : "exited"}\n`,
+            )
+            .join(""),
+        );
+      case "rm":
+        containers.delete(target);
+        return Effect.succeed("");
+      case "start": {
+        const container = containers.get(target);
+        if (container) container.running = true;
+        return Effect.succeed("");
+      }
+      case "inspect":
+        return Effect.succeed("running 0 0\n");
+      default:
+        return Effect.succeed("");
+    }
+  };
+
+const previousSite = {
+  container: "dp-site-garden-journal-11111111-2222-4333-8444-555555555555",
+  deploymentId: "11111111-2222-4333-8444-555555555555",
+  port: 20000,
 };
 
 const setup = (options: {
@@ -59,6 +123,9 @@ const setup = (options: {
     fallback: Reply,
   ) => Effect.Effect<string, CommandFailed>;
   readonly githubToken?: string;
+  readonly live?: LiveState;
+  readonly healthy?: boolean;
+  readonly caddyRefuses?: boolean;
 }) =>
   Effect.gen(function* () {
     const workDirectory = yield* Effect.promise(() =>
@@ -67,24 +134,66 @@ const setup = (options: {
     yield* Effect.addFinalizer(() =>
       Effect.promise(() => rm(workDirectory, { recursive: true, force: true })),
     );
+    const containers = new Map<string, FakeContainer>();
+    if (options.live) {
+      yield* Effect.promise(() =>
+        writeFile(
+          join(workDirectory, liveSitesFile),
+          JSON.stringify({ sites: options.live }),
+        ),
+      );
+      for (const [slug, site] of Object.entries(options.live)) {
+        containers.set(site.container, {
+          site: slug,
+          port: String(site.port),
+          running: true,
+        });
+      }
+    }
     const calls: Array<Call> = [];
     const steps: Array<StepReport> = [];
     const results: Array<{ jobId: string; result: JobResult }> = [];
-
+    const caddy = { config: {} as unknown, loads: 0 };
+    const reply = fakeTools(containers);
+    const SettingsLayer = Layer.succeed(
+      AgentSettings,
+      AgentSettings.of({
+        dashboardUrl: new URL("https://dash.example.com"),
+        siteDomain: "example.com",
+        accessClientId: Redacted.make("id"),
+        accessClientSecret: Redacted.make("secret"),
+        githubToken: Option.fromNullishOr(options.githubToken).pipe(
+          Option.map(Redacted.make),
+        ),
+        workDirectory,
+        buildLimits: { cpus: 1, memory: "2g" },
+        caddyAdminSocket: join(workDirectory, "caddy.sock"),
+      }),
+    );
+    const CommandsLayer = Layer.succeed(
+      Commands,
+      Commands.of({
+        run: (command, args, runOptions) => {
+          const call = { command, args, env: runOptions.env ?? {} };
+          calls.push(call);
+          return options.reply ? options.reply(call, reply) : reply(call);
+        },
+      }),
+    );
+    const CaddyLayer = Layer.succeed(
+      Caddy,
+      Caddy.of({
+        config: Effect.sync(() => caddy.config),
+        load: (config) =>
+          options.caddyRefuses
+            ? Effect.fail(new CaddyError({ message: "status 400: bad config" }))
+            : Effect.sync(() => {
+                caddy.config = config;
+                caddy.loads++;
+              }),
+      }),
+    );
     const layer = Layer.mergeAll(
-      Layer.succeed(
-        AgentSettings,
-        AgentSettings.of({
-          dashboardUrl: new URL("https://dash.example.com"),
-          accessClientId: Redacted.make("id"),
-          accessClientSecret: Redacted.make("secret"),
-          githubToken: Option.fromNullishOr(options.githubToken).pipe(
-            Option.map(Redacted.make),
-          ),
-          workDirectory,
-          buildLimits: { cpus: 1, memory: "2g" },
-        }),
-      ),
       Layer.succeed(
         Dashboard,
         Dashboard.of({
@@ -96,20 +205,65 @@ const setup = (options: {
         }),
       ),
       Layer.succeed(
-        Commands,
-        Commands.of({
-          run: (command, args, runOptions) => {
-            const call = { command, args, env: runOptions.env ?? {} };
-            calls.push(call);
-            return options.reply
-              ? options.reply(call, fakeRepository)
-              : fakeRepository(call);
-          },
+        SiteProbe,
+        SiteProbe.of({
+          isHealthy: () => Effect.succeed(options.healthy ?? true),
         }),
       ),
+      LiveSites.layer,
+    ).pipe(
+      Layer.provideMerge(Layer.mergeAll(CommandsLayer, CaddyLayer)),
+      Layer.provideMerge(SettingsLayer),
     );
-    return { layer, calls, steps, results, workDirectory };
+    if (options.live) {
+      yield* Effect.gen(function* () {
+        const liveSites = yield* LiveSites;
+        yield* liveSites.sync;
+      }).pipe(Effect.provide(layer));
+    }
+    const readLive = Effect.promise(async () => {
+      const text = await readFile(join(workDirectory, liveSitesFile), "utf8");
+      return (JSON.parse(text) as { sites: LiveState }).sites;
+    });
+    return {
+      layer,
+      calls,
+      steps,
+      results,
+      workDirectory,
+      containers,
+      caddy,
+      readLive,
+    };
   });
+
+// The upstream each hostname is routed to in Caddy's config.
+const upstreams = (config: unknown) => {
+  const routes =
+    (
+      config as {
+        apps?: {
+          http?: {
+            servers?: Record<
+              string,
+              {
+                routes: Array<{
+                  match: Array<{ host: Array<string> }>;
+                  handle: Array<{ upstreams: Array<{ dial: string }> }>;
+                }>;
+              }
+            >;
+          };
+        };
+      }
+    ).apps?.http?.servers?.dp?.routes ?? [];
+  return Object.fromEntries(
+    routes.map((route) => [
+      route.match[0]?.host[0],
+      route.handle[0]?.upstreams[0]?.dial,
+    ]),
+  );
+};
 
 const dockerCalls = (calls: ReadonlyArray<Call>) =>
   calls
@@ -136,12 +290,11 @@ describe("handleNextJob", () => {
   );
 
   it.effect(
-    "clones and builds a site, then reports that starting is not supported yet",
+    "clones, builds and starts a site, then routes its address to it",
     () =>
       Effect.gen(function* () {
-        const { layer, calls, steps, results, workDirectory } = yield* setup({
-          claimed: job,
-        });
+        const { layer, calls, steps, results, workDirectory, caddy, readLive } =
+          yield* setup({ claimed: job });
         yield* handleNextJob.pipe(Effect.provide(layer));
 
         assert.deepStrictEqual(steps, [
@@ -153,16 +306,13 @@ describe("handleNextJob", () => {
           },
           { step: "build", status: "started" },
           { step: "build", status: "finished" },
+          { step: "start", status: "started" },
+          { step: "start", status: "finished" },
+          { step: "healthCheck", status: "started" },
+          { step: "healthCheck", status: "finished" },
         ]);
         assert.deepStrictEqual(results, [
-          {
-            jobId: job.id,
-            result: {
-              status: "failed",
-              step: "start",
-              reason: "Starting sites is not supported yet",
-            },
-          },
+          { jobId: job.id, result: { status: "succeeded" } },
         ]);
 
         const [cloneCall] = calls;
@@ -180,7 +330,32 @@ describe("handleNextJob", () => {
           "buildx create",
           "buildx build",
           "buildx rm",
+          "ps --all",
+          "run --detach",
+          "inspect --format",
         ]);
+
+        const run = calls.find((call) => call.args[0] === "run");
+        assert.includeMembers(
+          [...(run?.args ?? [])],
+          [
+            "127.0.0.1:20000:3000",
+            "unless-stopped",
+            "no-new-privileges",
+            imageName(job),
+          ],
+        );
+        assert.isFalse(run?.args.some((arg) => arg.includes("docker.sock")));
+        assert.deepStrictEqual(upstreams(caddy.config), {
+          "garden-journal.example.com": "127.0.0.1:20000",
+        });
+        assert.deepStrictEqual(yield* readLive, {
+          "garden-journal": {
+            container: containerName(job),
+            deploymentId: job.deploymentId,
+            port: 20000,
+          },
+        });
 
         const create = calls.find((call) => call.args[1] === "create");
         assert.includeMembers(
@@ -222,6 +397,171 @@ describe("handleNextJob", () => {
           assert.deepStrictEqual(call.env, {});
         }
       }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "moves traffic to the new container, then removes the previous one",
+    () =>
+      Effect.gen(function* () {
+        const { layer, calls, results, caddy, containers, readLive } =
+          yield* setup({
+            claimed: job,
+            live: { "garden-journal": previousSite },
+          });
+        assert.deepStrictEqual(upstreams(caddy.config), {
+          "garden-journal.example.com": "127.0.0.1:20000",
+        });
+
+        yield* handleNextJob.pipe(Effect.provide(layer));
+
+        assert.deepStrictEqual(results[0]?.result, { status: "succeeded" });
+        assert.deepStrictEqual(upstreams(caddy.config), {
+          "garden-journal.example.com": "127.0.0.1:20001",
+        });
+        assert.deepStrictEqual(
+          (yield* readLive)["garden-journal"]?.port,
+          20001,
+        );
+        assert.deepStrictEqual([...containers.keys()], [containerName(job)]);
+        const order = calls.map((call) => call.args.slice(0, 2).join(" "));
+        assert.isBelow(
+          order.indexOf("inspect --format"),
+          order.indexOf("rm --force"),
+        );
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "keeps the previous version online when the site never answers",
+    () =>
+      Effect.gen(function* () {
+        const { layer, calls, results, caddy, containers, readLive } =
+          yield* setup({
+            claimed: job,
+            live: { "garden-journal": previousSite },
+            healthy: false,
+          });
+        const fiber = yield* handleNextJob.pipe(
+          Effect.provide(layer),
+          Effect.forkChild,
+        );
+        yield* Effect.promise(
+          () => new Promise((resolve) => setTimeout(resolve, 50)),
+        );
+        yield* TestClock.adjust("60 seconds");
+        yield* Fiber.join(fiber);
+
+        assert.deepStrictEqual(results[0]?.result, {
+          status: "failed",
+          step: "healthCheck",
+          reason: "The site did not answer on port 3000 within 60 seconds",
+        });
+        assert.deepStrictEqual(upstreams(caddy.config), {
+          "garden-journal.example.com": "127.0.0.1:20000",
+        });
+        assert.deepStrictEqual(yield* readLive, {
+          "garden-journal": previousSite,
+        });
+        assert.deepStrictEqual(
+          [...containers.keys()],
+          [previousSite.container],
+        );
+        assert.includeMembers(
+          calls.map((call) => call.args.join(" ")),
+          [`image rm ${imageName(job)}`],
+        );
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "fails the start step with the logs of a container that stops",
+    () =>
+      Effect.gen(function* () {
+        const { layer, results, containers, caddy } = yield* setup({
+          claimed: job,
+          reply: (call, fallback) => {
+            if (call.args[0] === "inspect")
+              return Effect.succeed("exited 1 0\n");
+            if (call.args[0] === "logs") {
+              return Effect.succeed("Error: Cannot find module 'server.js'\n");
+            }
+            return fallback(call);
+          },
+        });
+        yield* handleNextJob.pipe(Effect.provide(layer));
+
+        assert.deepStrictEqual(results[0]?.result, {
+          status: "failed",
+          step: "start",
+          reason:
+            "The container stopped with exit code 1\nError: Cannot find module 'server.js'",
+        });
+        assert.strictEqual(containers.size, 0);
+        assert.strictEqual(caddy.loads, 0);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("fails the start step when the container keeps restarting", () =>
+    Effect.gen(function* () {
+      const { layer, results } = yield* setup({
+        claimed: job,
+        reply: (call, fallback) =>
+          call.args[0] === "inspect"
+            ? Effect.succeed("restarting 137 2\n")
+            : fallback(call),
+      });
+      yield* handleNextJob.pipe(Effect.provide(layer));
+
+      assert.deepStrictEqual(results[0]?.result, {
+        status: "failed",
+        step: "start",
+        reason: "The container stopped with exit code 137",
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "keeps the previous version online when Caddy refuses the new routes",
+    () =>
+      Effect.gen(function* () {
+        const { layer, results, containers, readLive } = yield* setup({
+          claimed: job,
+          caddyRefuses: true,
+        });
+        yield* handleNextJob.pipe(Effect.provide(layer));
+
+        assert.deepStrictEqual(results[0]?.result, {
+          status: "failed",
+          step: "healthCheck",
+          reason:
+            "Could not route traffic to the new container: status 400: bad config",
+        });
+        assert.deepStrictEqual(yield* readLive, {});
+        assert.strictEqual(containers.size, 0);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("removes the new container when docker run fails", () =>
+    Effect.gen(function* () {
+      const { layer, calls, results } = yield* setup({
+        claimed: job,
+        reply: (call, fallback) =>
+          call.args[0] === "run"
+            ? fail("docker run --detach exited with code 125")
+            : fallback(call),
+      });
+      yield* handleNextJob.pipe(Effect.provide(layer));
+
+      assert.deepStrictEqual(results[0]?.result, {
+        status: "failed",
+        step: "start",
+        reason: "docker run --detach exited with code 125",
+      });
+      assert.includeMembers(
+        calls.map((call) => call.args.join(" ")),
+        [`rm --force ${containerName(job)}`],
+      );
+    }).pipe(Effect.scoped),
   );
 
   it.effect("reports a failed clone with git's message", () =>

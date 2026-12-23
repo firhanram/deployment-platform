@@ -54,7 +54,10 @@ const remove = (answers: ReadonlyArray<unknown>) => {
   return { sent: fake.sent, run };
 };
 
-const create = (answers: ReadonlyArray<unknown>) => {
+const create = (
+  answers: ReadonlyArray<unknown>,
+  kind: "address" | "custom" = "address",
+) => {
   const fake = cloudflare(answers);
   const run = Effect.gen(function* () {
     const dns = yield* makeCloudflareDnsRecords({
@@ -63,9 +66,10 @@ const create = (answers: ReadonlyArray<unknown>) => {
       ipv4: "192.0.2.10",
       domain: "example.com",
     });
-    return yield* dns.createAddressRecord({
+    return yield* dns.createRecord({
       hostname: "notes.example.com",
       domainId: "domain-1",
+      kind,
     });
   }).pipe(Effect.provide(fake.layer));
   return { sent: fake.sent, run };
@@ -211,6 +215,21 @@ describe("Cloudflare DNS records", () => {
       assert.strictEqual(
         error.message,
         "The DNS record of notes.example.com could not be deleted: Cloudflare did not answer.",
+      );
+    }),
+  );
+
+  it.effect("names a custom domain whose record cannot be created", () =>
+    Effect.gen(function* () {
+      const { run } = create(
+        [ok([{ id: "theirs", comment: "Mail server" }])],
+        "custom",
+      );
+
+      const error = yield* Effect.flip(run);
+      assert.strictEqual(
+        error.message,
+        "The DNS record of notes.example.com could not be created: a record with this name already exists.",
       );
     }),
   );

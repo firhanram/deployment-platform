@@ -44,6 +44,14 @@ export class DomainsRepository extends Context.Service<
     applyReport(id: string, report: DomainReport): Effect.Effect<void>;
     recordsOfSite(siteId: string): Effect.Effect<ReadonlyArray<SavedRecord>>;
     markRemovalFailed(id: string, reason: string): Effect.Effect<void>;
+    saveRecord(
+      id: string,
+      dnsRecordId: string,
+    ): Effect.Effect<Option.Option<DomainRow>>;
+    markRecordFailed(
+      id: string,
+      reason: string,
+    ): Effect.Effect<Option.Option<DomainRow>>;
   }
 >()("domains/DomainsRepository") {
   static readonly layer = Layer.effect(
@@ -249,6 +257,31 @@ export class DomainsRepository extends Context.Service<
           WHERE id = ${id} AND kind = 'custom' AND status = 'removing'
         `.pipe(Effect.asVoid, Effect.orDie);
 
+      // Saved whatever the status, so a domain removed while its record was
+      // being created still has its record deleted.
+      const saveRecord = SqlSchema.findOneOption({
+        Request: Schema.Struct({
+          id: Schema.String,
+          dnsRecordId: Schema.String,
+        }),
+        Result: DomainRow,
+        execute: ({ id, dnsRecordId }) => sql`
+          UPDATE domains SET dnsRecordId = ${dnsRecordId}
+          WHERE id = ${id} AND kind = 'custom'
+          RETURNING *
+        `,
+      });
+
+      const markRecordFailed = SqlSchema.findOneOption({
+        Request: Schema.Struct({ id: Schema.String, reason: Schema.String }),
+        Result: DomainRow,
+        execute: ({ id, reason }) => sql`
+          UPDATE domains SET status = 'failed', failureReason = ${reason}
+          WHERE id = ${id} AND kind = 'custom' AND status = 'configuring'
+          RETURNING *
+        `,
+      });
+
       return DomainsRepository.of({
         list: list().pipe(Effect.orDie),
         siteSlug: (siteId) =>
@@ -284,6 +317,10 @@ export class DomainsRepository extends Context.Service<
           applyReport(id, report).pipe(Effect.asVoid, Effect.orDie),
         recordsOfSite: (siteId) => recordsOfSite(siteId).pipe(Effect.orDie),
         markRemovalFailed,
+        saveRecord: (id, dnsRecordId) =>
+          saveRecord({ id, dnsRecordId }).pipe(Effect.orDie),
+        markRecordFailed: (id, reason) =>
+          markRecordFailed({ id, reason }).pipe(Effect.orDie),
       });
     }),
   );

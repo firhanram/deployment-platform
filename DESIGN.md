@@ -59,7 +59,7 @@ Clone ━━ Build ━━━━━━━━━━━━━━━━ Start ━━
 - The waterfall's status icons are `CircleCheck`, `LoaderCircle`, `CircleX` and `CircleDashed`. The name of the current step takes the status colour. Steps not reached read "Waiting" while building and "Skipped" after a failure.
 - In the full and compact sizes, finished steps take width in proportion to their time, with a minimum width so that each name fits on one line. A slow build is visible at a glance.
 - Times under one second read "<1s".
-- The current step fills with a slow moving stripe. This is the only looping animation.
+- The current step fills with a slow moving stripe. Besides it, only the spinning icon of something in progress loops.
 - A failed step ends in a cross. Later steps stay empty.
 - The waterfall keeps its layout below 640 px, with a narrower name column. The full track becomes the waterfall there too.
 - Screen readers get an ordered list, such as "Build, failed after 22 seconds". The current step has `aria-current="step"`.
@@ -131,7 +131,7 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 
 - Track segments grow as steps finish, and status changes fade over 150 ms.
 - Nothing animates on page load.
-- With `prefers-reduced-motion`, the stripe becomes a solid fill and transitions are removed.
+- With `prefers-reduced-motion`, the stripe becomes a solid fill, spinners stop and transitions are removed.
 
 ## Screens
 
@@ -175,7 +175,7 @@ Seen 20 seconds ago │ └─────────────────�
 Two steps on one page, in a card 520 px wide and centred in the content area.
 
 1. **Choose a repository.** The [connected GitHub repositories](docs/architecture.md#repositories), most recently updated first, with a search field that has focus when the page opens. Each row shows the name, a lock if it is private, when it was last updated, and **Choose**. The list scrolls inside the card after six rows.
-2. **Check the details.** The chosen repository with **Change**, then the name and the production branch. The name is filled in from the repository, so `garden-journal` becomes "Garden journal", and has focus. The address appears under it as it is typed. The branch starts as the repository's default branch. **Add site** creates the site and opens its page, ready for the first deployment.
+2. **Check the details.** The chosen repository with **Change**, then the name and the production branch. The name is filled in from the repository, so `garden-journal` becomes "Garden journal", and has focus. The address appears under it as it is typed. The branch starts as the repository's default branch. **Add site** creates the site, starts its first deployment and opens its page.
 
 - The owner never types a repository URL.
 - **Change** returns to the list and replaces the name and branch only if they have not been edited.

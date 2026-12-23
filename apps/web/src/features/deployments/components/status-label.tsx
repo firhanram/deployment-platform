@@ -20,6 +20,9 @@ const statusStyles: Record<
   superseded: { icon: HistoryIcon, className: "text-muted-foreground" },
 };
 
+const spinning = (status: DeploymentStatus) =>
+  status === "building" && "motion-safe:animate-spin";
+
 export function StatusIcon({
   status,
   className,
@@ -29,7 +32,10 @@ export function StatusIcon({
 }) {
   const { icon: Icon, className: colour } = statusStyles[status];
   return (
-    <Icon aria-hidden className={cn("size-4 shrink-0", colour, className)} />
+    <Icon
+      aria-hidden
+      className={cn("size-4 shrink-0", colour, spinning(status), className)}
+    />
   );
 }
 
@@ -49,7 +55,7 @@ export function StatusLabel({
         className,
       )}
     >
-      <Icon aria-hidden className="size-4" />
+      <Icon aria-hidden className={cn("size-4", spinning(status))} />
       {statusLabels[status]}
     </span>
   );

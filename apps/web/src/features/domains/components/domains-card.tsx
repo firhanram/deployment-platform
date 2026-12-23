@@ -19,12 +19,13 @@ import { RemoveDomainDialog } from "./remove-domain-dialog";
 
 const statusStyles: Record<
   DomainStatus,
-  { icon: LucideIcon; label: string; className: string }
+  { icon: LucideIcon; label: string; className: string; spin?: boolean }
 > = {
   configuring: {
     icon: LoaderCircleIcon,
     label: "Setting up",
     className: "text-muted-foreground",
+    spin: true,
   },
   ready: {
     icon: CheckIcon,
@@ -36,6 +37,7 @@ const statusStyles: Record<
     icon: LoaderCircleIcon,
     label: "Removing",
     className: "text-muted-foreground",
+    spin: true,
   },
 };
 
@@ -158,7 +160,7 @@ function CustomDomainRow({
   onRemove: () => void;
 }) {
   const retry = useRetryDomainMutation();
-  const { icon: Icon, label, className } = statusStyles[custom.status];
+  const { icon: Icon, label, className, spin } = statusStyles[custom.status];
 
   return (
     <li className="space-y-3 border-t pt-3.5 pb-1 [&:not(:last-child)]:pb-3.5">
@@ -172,7 +174,10 @@ function CustomDomainRow({
           aria-live="polite"
           className={cn("inline-flex items-center gap-2 text-sm", className)}
         >
-          <Icon aria-hidden className="size-4" />
+          <Icon
+            aria-hidden
+            className={cn("size-4", spin && "motion-safe:animate-spin")}
+          />
           {label}
         </span>
         <div className="flex gap-2">

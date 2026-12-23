@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today only creating and listing sites exists, on Node.js and a local SQLite file. Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today only creating and listing sites exists, on a Worker with D1. Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -50,16 +50,16 @@ flowchart LR
 
 The agent opens every connection between the two sides. Nothing connects to the agent.
 
-| Part                 | Responsibility                                                     | Runs on              |
-| -------------------- | ------------------------------------------------------------------ | -------------------- |
-| `apps/web`           | Dashboard UI                                                       | Worker static assets |
-| `apps/server`        | API, job queue, DNS records                                        | Worker               |
-| `packages/agent-api` | API definition shared by server and agent                          | Library              |
-| `apps/agent`         | Clones, builds, runs and routes sites                              | VPS, under `systemd` |
-| D1                   | Sites, deployments, jobs, domains, previews                        | Cloudflare           |
-| Durable Object       | Live and stored logs, one per deployment                           | Cloudflare           |
-| Browser Run          | Takes pictures of live sites                                       | Cloudflare           |
-| Caddy                | Hostname routing and HTTPS certificates                            | VPS                  |
+| Part                 | Responsibility                              | Runs on              |
+| -------------------- | ------------------------------------------- | -------------------- |
+| `apps/web`           | Dashboard UI                                | Worker static assets |
+| `apps/server`        | API, job queue, DNS records                 | Worker               |
+| `packages/agent-api` | API definition shared by server and agent   | Library              |
+| `apps/agent`         | Clones, builds, runs and routes sites       | VPS, under `systemd` |
+| D1                   | Sites, deployments, jobs, domains, previews | Cloudflare           |
+| Durable Object       | Live and stored logs, one per deployment    | Cloudflare           |
+| Browser Run          | Takes pictures of live sites                | Cloudflare           |
+| Caddy                | Hostname routing and HTTPS certificates     | VPS                  |
 
 ## Deploying a site
 
@@ -313,10 +313,10 @@ The owner can give a site more names under the platform's own domain, such as `p
 
 Decide these before building the feature they affect.
 
-| Question                                                                                        | Affects               |
-| ----------------------------------------------------------------------------------------------- | --------------------- |
-| Does a site need its own Dockerfile, or does the agent supply one for static and Node.js sites? | Building sites        |
-| How many old images are kept for rollback?                                                      | Rollback              |
+| Question                                                                                        | Affects        |
+| ----------------------------------------------------------------------------------------------- | -------------- |
+| Does a site need its own Dockerfile, or does the agent supply one for static and Node.js sites? | Building sites |
+| How many old images are kept for rollback?                                                      | Rollback       |
 
 ## Later ideas
 

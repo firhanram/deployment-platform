@@ -7,6 +7,7 @@ import { BuildLogsLive } from "./build-log.ts";
 import { Caddy } from "./caddy.ts";
 import { Commands } from "./commands.ts";
 import { Dashboard } from "./dashboard.ts";
+import { DomainChecks, runDomainSync } from "./domains.ts";
 import { LiveSites } from "./live-sites.ts";
 import { SiteProbe } from "./run.ts";
 import { AgentSettings } from "./settings.ts";
@@ -25,6 +26,7 @@ const MainLayer = Layer.mergeAll(
   LiveSites.layer,
   SiteProbe.layer,
   BuildLogsLive,
+  DomainChecks.layer,
 ).pipe(Layer.provideMerge(BaseLayer));
 
 const program = Effect.gen(function* () {
@@ -44,6 +46,7 @@ const program = Effect.gen(function* () {
     Effect.delay(routeCheckInterval),
     Effect.forkChild,
   );
+  yield* runDomainSync.pipe(Effect.forkChild);
   return yield* runAgent;
 });
 

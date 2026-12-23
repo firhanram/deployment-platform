@@ -104,6 +104,45 @@ export class StepNotStarted extends Schema.TaggedError<StepNotStarted>()(
   { message: Schema.String },
 ) {}
 
+export const DomainStatus = Schema.Literals([
+  "configuring",
+  "ready",
+  "failed",
+  "removing",
+]);
+export type DomainStatus = typeof DomainStatus.Type;
+
+export const AgentDomain = Schema.Struct({
+  id: Schema.String,
+  hostname: Schema.String,
+  siteSlug: Schema.String,
+  status: DomainStatus,
+});
+export type AgentDomain = typeof AgentDomain.Type;
+
+export const AgentDomains = Schema.Struct({
+  domains: Schema.Array(AgentDomain),
+});
+export type AgentDomains = typeof AgentDomains.Type;
+
+export const DomainReport = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("ready") }),
+  Schema.Struct({
+    status: Schema.Literal("failed"),
+    reason: Schema.String.check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(2000),
+    ),
+  }),
+  Schema.Struct({ status: Schema.Literal("removed") }),
+]);
+export type DomainReport = typeof DomainReport.Type;
+
+export class DomainNotFound extends Schema.TaggedError<DomainNotFound>()(
+  "DomainNotFound",
+  { message: Schema.String },
+) {}
+
 const jobParams = { id: Schema.String };
 
 export class AgentApi extends HttpApiGroup.make("agent")
@@ -127,6 +166,14 @@ export class AgentApi extends HttpApiGroup.make("agent")
       params: jobParams,
       payload: JobResult,
       error: JobNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+    HttpApiEndpoint.get("domains", "/domains", {
+      success: AgentDomains,
+    }),
+    HttpApiEndpoint.post("reportDomain", "/domains/:id/status", {
+      params: { id: Schema.String },
+      payload: DomainReport,
+      error: DomainNotFound.pipe(HttpApiSchema.status(404)),
     }),
   )
   .prefix("/agent") {}

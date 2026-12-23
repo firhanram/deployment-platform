@@ -38,7 +38,7 @@ const DeploymentsLayer = DeploymentsHandlers.pipe(
 
 const AgentLayer = AgentHandlers.pipe(
   Layer.provide(AgentService.layer),
-  Layer.provide(AgentRepository.layer),
+  Layer.provide([AgentRepository.layer, DomainsServiceLayer]),
 );
 
 export const FeaturesLayer = Layer.mergeAll(

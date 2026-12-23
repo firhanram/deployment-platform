@@ -1,4 +1,10 @@
-import { AgentApi, type JobResult, type StepReport } from "@dp/agent-api";
+import {
+  AgentApi,
+  type AgentDomains,
+  type DomainReport,
+  type JobResult,
+  type StepReport,
+} from "@dp/agent-api";
 import { Context, Data, Effect, Layer, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApi, HttpApiClient } from "effect/http-api";
@@ -28,6 +34,11 @@ export class Dashboard extends Context.Service<
     reportResult(
       jobId: string,
       result: JobResult,
+    ): Effect.Effect<void, DashboardError>;
+    readonly domains: Effect.Effect<AgentDomains, DashboardError>;
+    reportDomain(
+      domainId: string,
+      report: DomainReport,
     ): Effect.Effect<void, DashboardError>;
   }
 >()("agent/Dashboard") {
@@ -80,6 +91,13 @@ export class Dashboard extends Context.Service<
           client.agent
             .reportResult({ params: { id }, payload })
             .pipe(Effect.mapError(failWith("report the result"))),
+        domains: client.agent
+          .domains()
+          .pipe(Effect.mapError(failWith("list the custom domains"))),
+        reportDomain: (id, payload) =>
+          client.agent
+            .reportDomain({ params: { id }, payload })
+            .pipe(Effect.mapError(failWith("report a custom domain's state"))),
       });
     }),
   );

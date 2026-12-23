@@ -34,6 +34,7 @@ const TestLayer = Layer.mergeAll(
   ),
   AgentStatusHandlers,
 ).pipe(
+  Layer.provide(testDomainsLayer()),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),
@@ -89,12 +90,14 @@ const rowCounts = Effect.gen(function* () {
     deployments: number;
     steps: number;
     jobs: number;
+    domains: number;
   }>`
     SELECT
       (SELECT COUNT(*) FROM sites) AS sites,
       (SELECT COUNT(*) FROM deployments) AS deployments,
       (SELECT COUNT(*) FROM deployment_steps) AS steps,
-      (SELECT COUNT(*) FROM jobs) AS jobs
+      (SELECT COUNT(*) FROM jobs) AS jobs,
+      (SELECT COUNT(*) FROM domains) AS domains
   `;
   return counts;
 });
@@ -884,6 +887,7 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
           deployments: 0,
           steps: 0,
           jobs: 0,
+          domains: 0,
         });
       }),
     );

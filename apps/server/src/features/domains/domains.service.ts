@@ -1,22 +1,54 @@
+import {
+  type AgentDomains,
+  DomainNotFound,
+  type DomainReport,
+} from "@dp/agent-api";
 import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
 import { DnsRecords } from "./dns-records.ts";
 import {
   AddressInProgress,
+  type CreateDomainInput,
   type Domain,
+  DomainAlreadyUsed,
+  DomainCannotRetry,
+  InvalidDomainName,
   SiteNotFound,
   toDomain,
+  validateDomainName,
 } from "./domain.model.ts";
 import { DomainsRepository } from "./domains.repository.ts";
 
 const staleAfter = Duration.minutes(2);
 
+const siteNotFound = () =>
+  new SiteNotFound({ message: "The site does not exist" });
+
+const domainNotFound = (id: string) =>
+  new DomainNotFound({ message: `No custom domain has the id "${id}"` });
+
 export class DomainsService extends Context.Service<
   DomainsService,
   {
+    readonly domain: Effect.Effect<string>;
     readonly list: Effect.Effect<ReadonlyArray<Domain>>;
     createAddress(
       siteId: string,
     ): Effect.Effect<Domain, SiteNotFound | AddressInProgress>;
+    create(
+      input: CreateDomainInput,
+    ): Effect.Effect<
+      Domain,
+      InvalidDomainName | DomainAlreadyUsed | SiteNotFound
+    >;
+    remove(id: string): Effect.Effect<Domain, DomainNotFound>;
+    retry(
+      id: string,
+    ): Effect.Effect<Domain, DomainNotFound | DomainCannotRetry>;
+    readonly forAgent: Effect.Effect<AgentDomains>;
+    report(
+      id: string,
+      report: DomainReport,
+    ): Effect.Effect<void, DomainNotFound>;
   }
 >()("domains/DomainsService") {
   static readonly layer = Layer.effect(
@@ -30,11 +62,7 @@ export class DomainsService extends Context.Service<
       const createAddress = Effect.fn("DomainsService.createAddress")(
         function* (siteId: string) {
           const slug = yield* domains.siteSlug(siteId);
-          if (Option.isNone(slug)) {
-            return yield* new SiteNotFound({
-              message: "The site does not exist",
-            });
-          }
+          if (Option.isNone(slug)) return yield* siteNotFound();
 
           const current = yield* DateTime.now;
           const claimed = yield* domains.claimAddress({
@@ -76,9 +104,72 @@ export class DomainsService extends Context.Service<
         },
       );
 
+      const create = Effect.fn("DomainsService.create")(function* (
+        input: CreateDomainInput,
+      ) {
+        const zone = yield* dns.domain;
+        const name = input.name.trim().toLowerCase();
+        const nameError = validateDomainName(name, zone);
+        if (nameError) {
+          return yield* new InvalidDomainName({ message: nameError });
+        }
+        const hostname = `${name}.${zone}`;
+        const created = yield* domains.insertCustom({
+          id: crypto.randomUUID(),
+          siteId: input.siteId,
+          name,
+          hostname,
+          now: yield* now,
+        });
+        if (Option.isSome(created)) return toDomain(created.value);
+        if (!(yield* domains.siteExists(input.siteId))) {
+          return yield* siteNotFound();
+        }
+        return yield* new DomainAlreadyUsed({
+          message: `${hostname} is already used. Choose another name.`,
+        });
+      });
+
+      const remove = Effect.fn("DomainsService.remove")(function* (id: string) {
+        const removing = yield* domains.markRemoving(id);
+        if (Option.isNone(removing)) return yield* domainNotFound(id);
+        return toDomain(removing.value);
+      });
+
+      const retry = Effect.fn("DomainsService.retry")(function* (id: string) {
+        const retried = yield* domains.retryCustom(id);
+        if (Option.isSome(retried)) return toDomain(retried.value);
+        const existing = yield* domains.findCustom(id);
+        if (Option.isNone(existing)) return yield* domainNotFound(id);
+        return yield* new DomainCannotRetry({
+          message: `${existing.value.hostname} has not failed, so there is nothing to try again`,
+        });
+      });
+
+      const report = Effect.fn("DomainsService.report")(function* (
+        id: string,
+        domainReport: DomainReport,
+      ) {
+        // A removal reported again after a lost response finds no row, which
+        // is the outcome the agent wants.
+        if (domainReport.status !== "removed") {
+          const existing = yield* domains.findCustom(id);
+          if (Option.isNone(existing)) return yield* domainNotFound(id);
+        }
+        yield* domains.applyReport(id, domainReport);
+      });
+
       return DomainsService.of({
+        domain: dns.domain,
         list: Effect.map(domains.list, (rows) => rows.map(toDomain)),
         createAddress,
+        create,
+        remove,
+        retry,
+        forAgent: Effect.map(domains.listForAgent, (list) => ({
+          domains: list,
+        })),
+        report,
       });
     }),
   );

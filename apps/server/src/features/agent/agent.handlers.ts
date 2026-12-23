@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "../../api.ts";
+import { DomainsService } from "../domains/domains.service.ts";
 import { AgentService } from "./agent.service.ts";
 
 export const AgentHandlers = HttpApiBuilder.group(
@@ -8,6 +9,7 @@ export const AgentHandlers = HttpApiBuilder.group(
   "agent",
   Effect.fn(function* (handlers) {
     const agent = yield* AgentService;
+    const domains = yield* DomainsService;
 
     return handlers.handleAll({
       claim: () => agent.claim,
@@ -15,6 +17,8 @@ export const AgentHandlers = HttpApiBuilder.group(
       reportStep: ({ params, payload }) => agent.reportStep(params.id, payload),
       reportResult: ({ params, payload }) =>
         agent.reportResult(params.id, payload),
+      domains: () => domains.forAgent,
+      reportDomain: ({ params, payload }) => domains.report(params.id, payload),
     });
   }),
 );

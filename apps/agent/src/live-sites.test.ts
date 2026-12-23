@@ -211,3 +211,63 @@ describe("LiveSites.sync", () => {
     }).pipe(Effect.scoped),
   );
 });
+
+describe("LiveSites.setDomains", () => {
+  it.effect("serves custom domains from their site's container", () =>
+    Effect.gen(function* () {
+      const { layer, caddy } = yield* setup({
+        live: { garden, notes },
+        containers: [],
+      });
+      yield* run(layer, (liveSites) =>
+        liveSites.setDomains({
+          "journal.example.com": "garden",
+          "allotment.example.com": "garden",
+          "orphan.example.com": "recipes",
+        }),
+      );
+
+      const routes = (
+        caddy.config as {
+          apps: {
+            http: {
+              servers: {
+                dp: { routes: Array<{ match: [{ host: Array<string> }] }> };
+              };
+            };
+          };
+        }
+      ).apps.http.servers.dp.routes.map((route) => route.match[0].host);
+      assert.deepStrictEqual(routes, [
+        ["garden.example.com", "allotment.example.com", "journal.example.com"],
+        ["notes.example.com"],
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps custom domains when a site switches containers", () =>
+    Effect.gen(function* () {
+      const { layer, caddy } = yield* setup({
+        live: { garden },
+        containers: [],
+      });
+      yield* run(layer, (liveSites) =>
+        liveSites
+          .setDomains({ "journal.example.com": "garden" })
+          .pipe(
+            Effect.andThen(
+              liveSites.switchTo("garden", { ...garden, port: 20005 }),
+            ),
+          ),
+      );
+
+      const config = JSON.stringify(caddy.config);
+      assert.include(config, "journal.example.com");
+      assert.include(config, "127.0.0.1:20005");
+      assert.deepStrictEqual(
+        yield* run(layer, (liveSites) => liveSites.domains),
+        { "journal.example.com": "garden" },
+      );
+    }).pipe(Effect.scoped),
+  );
+});

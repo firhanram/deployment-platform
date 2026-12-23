@@ -12,6 +12,9 @@ export const DomainsHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       list: () => domains.list,
       createAddress: ({ payload }) => domains.createAddress(payload.siteId),
+      create: ({ payload }) => domains.create(payload),
+      remove: ({ params }) => domains.remove(params.id),
+      retry: ({ params }) => domains.retry(params.id),
     });
   }),
 );

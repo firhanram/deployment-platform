@@ -6,7 +6,10 @@ export class SitesRepository extends Context.Service<
   SitesRepository,
   {
     readonly list: Effect.Effect<ReadonlyArray<Site>>;
-    insert(site: Site): Effect.Effect<void, SiteAlreadyExists>;
+    insert(
+      site: Site,
+      hostname: string,
+    ): Effect.Effect<void, SiteAlreadyExists>;
     find(siteId: string): Effect.Effect<Option.Option<Site>>;
     requestDeletion(request: {
       readonly siteId: string;
@@ -27,18 +30,23 @@ export class SitesRepository extends Context.Service<
       });
 
       // D1 reports every failure as an unknown error, so a conflict is detected
-      // from the missing returned row instead of from the error.
+      // from the missing returned row instead of from the error. The address
+      // must not be another site's custom domain either.
       const insert = Effect.fn("SitesRepository.insert")(function* (
         site: Site,
+        hostname: string,
       ) {
         const inserted = yield* sql`
-          INSERT INTO sites ${sql.insert(site)}
+          INSERT INTO sites (id, name, slug, repository, productionBranch, createdAt)
+          SELECT ${site.id}, ${site.name}, ${site.slug}, ${site.repository},
+            ${site.productionBranch}, ${site.createdAt}
+          WHERE NOT EXISTS (SELECT 1 FROM domains WHERE hostname = ${hostname})
           ON CONFLICT (slug) DO NOTHING
           RETURNING id
         `.pipe(Effect.orDie);
         if (inserted.length === 0) {
           return yield* new SiteAlreadyExists({
-            message: `A site with the slug "${site.slug}" already exists`,
+            message: `${hostname} is already used. Choose another name.`,
           });
         }
       });

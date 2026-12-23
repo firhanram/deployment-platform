@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images. Its DNS record is not removed yet. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images. Its DNS record is not removed from Cloudflare yet. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains, which the agent routes once their DNS record points to the VPS. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -189,11 +189,11 @@ sequenceDiagram
   end
 ```
 
-- Deleting is refused while a deployment of the site is queued or building, and no deployment can be queued once deleting has started, so nothing can put the site back online.
+- Deleting is refused while a deployment of the site is queued or building or a rollback is queued or running, and neither can be queued once deleting has started, so nothing can put the site back online.
 - The agent takes the route out first, so visitors stop reaching the site even if removing a container or image then fails.
 - Each part is looked up again every time, and parts already gone are skipped. A failed deletion is retried by deleting again, which queues a new remove job.
 - Deleting again while the removal is queued or running does nothing.
-- The site's DNS record and custom domains are not deleted yet.
+- The site's address and custom domains are deleted with the site, and the agent stops routing them. Their DNS records are not removed from Cloudflare yet.
 
 ## Data model
 
@@ -266,11 +266,12 @@ erDiagram
     text dnsRecordId
     text status
     text failureReason
+    text createdAt
     text updatedAt
   }
 ```
 
-- `jobs` is separate from `deployments` because removing a site or setting a domain is work for the agent but not a deployment. `type` is `deploy` or `remove`.
+- `jobs` is separate from `deployments` because removing a site is work for the agent but not a deployment. `type` is `deploy`, `rollback` or `remove`.
 - `sites.deletion` is empty, `removing` or `failed`, and `deletionFailure` holds the agent's reason.
 - A job is claimed with one `UPDATE ... RETURNING` statement, so it cannot be handed out twice. D1 has no interactive transactions.
 - `deployment_steps` has one row for each step a deployment reaches: clone, build, start and health check.
@@ -280,7 +281,7 @@ erDiagram
 - `deliveryId` is the GitHub delivery that queued a deployment, empty for the Deploy button. It is unique per site, so a delivery GitHub sends again queues nothing.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
-- `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains, each with its own DNS record.
+- `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains. Only the address has a DNS record the Worker created so far.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
 
 ## API
@@ -303,6 +304,8 @@ Agent endpoints:
 | `POST /api/agent/jobs/:id/steps`      | Report that a deployment step started or finished, with the commit |
 | `POST /api/agent/jobs/:id/result`     | Report success, or the reason, the failed step and removed images  |
 | `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                 |
+| `GET /api/agent/domains`              | List the custom domains, with their site and status                |
+| `POST /api/agent/domains/:id/status`  | Report a custom domain ready, failed or removed                    |
 
 ## Repositories
 
@@ -391,13 +394,18 @@ Records are DNS only, not proxied, so Caddy can get certificates without extra s
 
 ### Custom domains
 
-The owner can give a site more names under the platform's own domain, such as `portfolio.example.com` beside `my-portfolio.example.com`. They work like the site's address:
+The owner can give a site more names under the platform's own domain, such as `portfolio.example.com` beside `my-portfolio.example.com`.
 
-1. The owner enters a name. The Worker checks that it is a single valid DNS label, is not reserved and is not used by another site or an existing record.
-2. The Worker creates the DNS record, saves its ID in `domains` with the status `configuring`, and queues a job if the site is live.
-3. The agent adds the hostname to Caddy and reports success when it answers over HTTPS. The Worker then marks it `ready`, or `failed` with a reason.
+Today the owner creates each custom domain's DNS record by hand, as the dashboard shows it: a `CNAME` from the name to the site's address, DNS only. The Worker already creates each site's address record, but not yet the custom domains' records.
 
-- Removing a custom domain makes the Worker delete exactly the DNS record saved for it, then mark it `removing` and queue a job for the agent to take the hostname out of Caddy. The row is deleted when the agent reports success, so the name cannot be reused while Caddy still routes it. If a step fails, removal can be tried again.
+1. The owner enters a name. The Worker checks that it is a single valid DNS label, is not reserved and is not used by another site's address or another custom domain, and saves it in `domains` as `configuring`. The check and the insert are one statement, and `hostname` is unique, so a name belongs to one site only. Adding a site also refuses an address that is already a custom domain.
+2. Every 30 seconds the agent reads `GET /api/agent/domains`, the custom domains with their site and status. It is a list of what should be routed rather than a job, because a domain can wait for its DNS record for hours, and jobs run one at a time.
+3. The agent adds a `configuring` domain to Caddy only when its site is live and the name resolves, through public resolvers, to exactly the addresses of the site's own address. So Caddy never asks for a certificate before the record points to the VPS.
+4. Caddy gets the certificate by itself. When Caddy on the VPS presents a valid certificate for the name, the agent reports `ready`. If Caddy refuses the route, it reports `failed` with the reason, and **Try again** sets the domain back to `configuring`.
+
+- The agent saves the routed custom domains in `live-sites.json` with the live containers, so they survive restarts of Caddy and the agent. A domain is served by whichever container serves its site.
+- The agent accepts only hostnames that are one label under the sites' zone, because they end up in Caddy's config.
+- Removing a custom domain marks it `removing`. The agent takes it out of Caddy and reports it removed, and only then is the row deleted, so the name cannot be reused while Caddy still routes it.
 - The Worker refuses to remove a site's address this way.
 - The Worker's DNS token covers only this one zone, so domains in other zones are not supported.
 - If the site has nothing live yet, the hostname stays `configuring` until its first deployment succeeds.

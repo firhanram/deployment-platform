@@ -70,7 +70,7 @@ export class SitesService extends Context.Service<
           deletion: null,
           deletionFailure: null,
         };
-        yield* sites.insert(site);
+        yield* sites.insert(site, `${slug}.${yield* domains.domain}`);
         // A failed DNS record is saved on the address and retried from there,
         // so it does not undo the site.
         yield* domains.createAddress(site.id).pipe(Effect.ignore);

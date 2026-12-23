@@ -61,8 +61,8 @@ export function AddDomainDialog({
         <div className="space-y-2">
           <DialogTitle>Add a custom domain</DialogTitle>
           <DialogDescription className="text-foreground">
-            Choose a name under {domain}. You add its DNS record, and HTTPS is
-            set up once the record points to the site.
+            Choose a name under {domain}. The DNS record and HTTPS are set up
+            for you.
           </DialogDescription>
         </div>
         <form

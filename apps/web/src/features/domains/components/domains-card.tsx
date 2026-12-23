@@ -13,12 +13,7 @@ import {
   domainsQueryOptions,
   useRetryDomainMutation,
 } from "../api/domains.queries";
-import {
-  type Domain,
-  type DomainStatus,
-  dnsRecordFor,
-  domainsOfSite,
-} from "../model/domain";
+import { type Domain, type DomainStatus, domainsOfSite } from "../model/domain";
 import { AddDomainDialog } from "./add-domain-dialog";
 import { RemoveDomainDialog } from "./remove-domain-dialog";
 
@@ -82,8 +77,6 @@ export function DomainsCard({
             <CustomDomainRow
               key={custom.id}
               custom={custom}
-              siteAddress={siteAddress}
-              domain={domain}
               onRemove={() => setRemoving(custom)}
             />
           ))}
@@ -104,7 +97,7 @@ export function DomainsCard({
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t bg-canvas px-5 py-3">
         <p className="flex-1 text-muted-foreground text-sm">
-          HTTPS is set up for you once a domain's DNS record points to the site.
+          DNS records and HTTPS are set up for you.
         </p>
         <Button variant="outline" onClick={() => setAdding(true)}>
           Add custom domain
@@ -159,13 +152,9 @@ function DomainName({
 
 function CustomDomainRow({
   custom,
-  siteAddress,
-  domain,
   onRemove,
 }: {
   custom: Domain;
-  siteAddress: string;
-  domain: string;
   onRemove: () => void;
 }) {
   const retry = useRetryDomainMutation();
@@ -218,49 +207,6 @@ function CustomDomainRow({
           {custom.failureReason} Trying again.
         </p>
       )}
-      {custom.status === "configuring" && (
-        <DnsRecordNote
-          custom={custom}
-          siteAddress={siteAddress}
-          domain={domain}
-        />
-      )}
     </li>
-  );
-}
-
-function DnsRecordNote({
-  custom,
-  siteAddress,
-  domain,
-}: {
-  custom: Domain;
-  siteAddress: string;
-  domain: string;
-}) {
-  const record = dnsRecordFor(custom.hostname, domain, siteAddress);
-  const cells = [
-    { label: "Type", value: record.type },
-    { label: "Name", value: record.name },
-    { label: "Target", value: record.target },
-    { label: "Proxy status", value: "DNS only" },
-  ];
-
-  return (
-    <div className="space-y-3 rounded-lg border bg-canvas p-4 text-sm">
-      <p>
-        Add this record to the DNS of {domain}. The domain goes live once the
-        record points to the site and HTTPS is ready, usually within a few
-        minutes.
-      </p>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-[auto_auto_1fr_auto]">
-        {cells.map((cell) => (
-          <div key={cell.label} className="min-w-0 space-y-1">
-            <dt className="text-muted-foreground">{cell.label}</dt>
-            <dd className="break-all font-mono text-[13px]">{cell.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }

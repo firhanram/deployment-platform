@@ -75,7 +75,7 @@ sequenceDiagram
   Note over Dashboard: Deployment is building
   Agent->>Agent: Validate job, clone repository
   Agent->>Docker: Build in a temporary container
-  Agent-->>Dashboard: Logs and heartbeats
+  Agent-->>Dashboard: Step progress, logs and heartbeats
   Agent->>Docker: Start the new container
   Agent->>Docker: Health check
   alt Healthy
@@ -123,6 +123,7 @@ erDiagram
   sites ||--o{ env_vars : has
   sites ||--o{ jobs : has
   deployments |o--o{ jobs : "is carried out by"
+  deployments ||--o{ deployment_steps : "goes through"
 
   sites {
     text id PK
@@ -136,11 +137,22 @@ erDiagram
     text id PK
     text siteId FK
     text commit
+    text commitMessage
     text status
     text failedStep
     text failureReason
     text createdAt
     text finishedAt
+  }
+  deployment_steps {
+    text deploymentId PK, FK
+    text name PK
+    text startedAt
+    text finishedAt
+  }
+  agent_status {
+    integer id PK
+    text lastSeenAt
   }
   jobs {
     text id PK
@@ -167,6 +179,9 @@ erDiagram
 
 - `jobs` is separate from `deployments` because removing a site or setting a domain is work for the agent but not a deployment.
 - A job is claimed with one `UPDATE ... RETURNING` statement, so it cannot be handed out twice. D1 has no interactive transactions.
+- `deployment_steps` has one row for each step a deployment reaches: clone, build, start and health check.
+- `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch.
+- `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - Environment variables are encrypted with a key held as a Worker secret.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
 
@@ -180,12 +195,13 @@ erDiagram
 
 Agent endpoints:
 
-| Endpoint                              | Purpose                                       |
-| ------------------------------------- | --------------------------------------------- |
-| `POST /api/agent/jobs/claim`          | Take the next job, if any                     |
-| `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on    |
-| `POST /api/agent/jobs/:id/result`     | Report success, or the failed step and reason |
-| `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs            |
+| Endpoint                              | Purpose                                                               |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| `POST /api/agent/jobs/claim`          | Take the next job, if any                                             |
+| `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on                            |
+| `POST /api/agent/jobs/:id/steps`      | Report that a step started or finished, with the commit after cloning |
+| `POST /api/agent/jobs/:id/result`     | Report success, or the failed step and reason                         |
+| `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                    |
 
 ## Live logs
 

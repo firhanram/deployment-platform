@@ -8,7 +8,7 @@ Turborepo monorepo. Requires Node.js 22.19+ and pnpm.
 | `apps/server` | Effect, SQLite (`node:sqlite`)                                     |
 | `apps/e2e`    | Playwright                                                         |
 
-See the [architecture](docs/architecture.md), [decision records](docs/adr) and [glossary](GLOSSARY.md) for the planned design.
+See the [architecture](docs/architecture.md), [dashboard design](DESIGN.md), [decision records](docs/adr) and [glossary](GLOSSARY.md) for the planned design.
 
 ## Commands
 

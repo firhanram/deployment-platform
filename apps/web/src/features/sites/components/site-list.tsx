@@ -32,7 +32,9 @@ export function SiteList() {
                 <CardHeader>
                   <CardTitle>{site.name}</CardTitle>
                   <CardDescription>
-                    {site.slug} · {site.repository} · {site.productionBranch}
+                    {[site.slug, site.repository, site.productionBranch]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </CardDescription>
                 </CardHeader>
               </Card>

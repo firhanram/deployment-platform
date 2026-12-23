@@ -81,7 +81,7 @@ const makeHandler = (config: AuthConfig) => {
 const call = (
   config: AuthConfig,
   path: string,
-  options: { token?: string; host?: string } = {},
+  options: { token?: string; host?: string; method?: string } = {},
 ) =>
   Effect.acquireUseRelease(
     Effect.sync(() => makeHandler(config)),
@@ -89,6 +89,7 @@ const call = (
       Effect.promise(() =>
         handler(
           new Request(`http://${options.host ?? "dash.example.com"}${path}`, {
+            method: options.method ?? "GET",
             headers:
               options.token === undefined
                 ? {}
@@ -171,7 +172,10 @@ describe("auth", () => {
     Effect.gen(function* () {
       const token = yield* Effect.promise(() => sign({ email: ownerEmail }));
       assert.strictEqual(
-        yield* call(accessConfig, "/api/agent/jobs/claim", { token }),
+        yield* call(accessConfig, "/api/agent/jobs/claim", {
+          token,
+          method: "POST",
+        }),
         403,
       );
     }),
@@ -186,10 +190,12 @@ describe("auth", () => {
         yield* call(accessConfig, "/api/sites", { token }),
         403,
       );
-      // No agent endpoint exists yet, so getting past the check means a 404.
       assert.strictEqual(
-        yield* call(accessConfig, "/api/agent/jobs/claim", { token }),
-        404,
+        yield* call(accessConfig, "/api/agent/jobs/claim", {
+          token,
+          method: "POST",
+        }),
+        200,
       );
     }),
   );

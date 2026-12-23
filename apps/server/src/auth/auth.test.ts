@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Context, Effect, Layer, Option } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Option } from "effect";
 import { Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer } from "effect/http";
-import { ApiLayer } from "../app.ts";
+import { ApiLayer, WebhooksLayer } from "../app.ts";
 import { testDatabaseLayer } from "../database/test-database.ts";
 import type { AuthConfig } from "./auth.config.ts";
 import { Authenticator, AuthMiddleware } from "./auth.middleware.ts";
@@ -70,7 +70,7 @@ const makeHandler = (config: AuthConfig) => {
     ),
   );
   return HttpRouter.toWebHandler(
-    Layer.merge(ApiLayer, auth).pipe(
+    Layer.mergeAll(ApiLayer, WebhooksLayer, auth).pipe(
       Layer.provide(testDatabaseLayer),
       Layer.provide(HttpServer.layerServices),
     ),
@@ -95,7 +95,10 @@ const call = (
                 ? {}
                 : { "cf-access-jwt-assertion": options.token },
           }),
-          Context.empty(),
+          Context.make(
+            ConfigProvider.ConfigProvider,
+            ConfigProvider.fromUnknown({ GITHUB_WEBHOOK_SECRET: "secret" }),
+          ),
         ),
       ).pipe(Effect.map((response) => response.status)),
     ({ dispose }) => Effect.promise(dispose),
@@ -233,6 +236,35 @@ describe("auth", () => {
           sign({ common_name: agentClientId }),
         );
         assert.strictEqual(yield* call(accessConfig, path, { token }), 403);
+      }),
+    );
+  }
+
+  it.effect("lets GitHub reach the webhook without a token", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(
+        yield* call(accessConfig, "/api/webhooks/github", { method: "POST" }),
+        401,
+      );
+    }),
+  );
+
+  // Access lets GitHub through to these too, so only the exact path may
+  // skip the token check.
+  for (const path of [
+    "/api/webhooks/github/",
+    "/api/webhooks/github/extra",
+    "/api/Webhooks/github",
+    "/api//webhooks/github",
+    "/api/%77ebhooks/github",
+    "/api/webhooks",
+  ]) {
+    it.effect(`requires a token on ${path}`, () =>
+      Effect.gen(function* () {
+        assert.strictEqual(
+          yield* call(accessConfig, path, { method: "POST" }),
+          403,
+        );
       }),
     );
   }

@@ -52,6 +52,7 @@ export default Cloudflare.Worker(
             ACCESS_TEAM_DOMAIN: deployment.teamDomain,
             ACCESS_AUD: DashboardAccess.pipe(Effect.map((app) => app.aud)),
             OWNER_EMAIL: deployment.ownerEmail,
+            GITHUB_WEBHOOK_SECRET: deployment.githubWebhookSecret,
             AGENT_CLIENT_ID: AgentToken.pipe(
               Effect.map((token) => token.clientId),
             ),

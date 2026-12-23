@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -196,6 +196,7 @@ erDiagram
     text status
     text failedStep
     text failureReason
+    text deliveryId
     text createdAt
     text finishedAt
     text imageRemovedAt
@@ -246,6 +247,7 @@ erDiagram
 - `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch. `branch` is copied from the site when the deployment is queued, so changing the production branch later does not change what an earlier deployment built.
 - The owner cannot queue a deployment while another one of the same site is queued or building, or a rollback of it is queued or running. One `INSERT ... SELECT ... WHERE NOT EXISTS` statement checks and inserts. Queueing a rollback is one `UPDATE ... WHERE NOT EXISTS` statement in the same way.
 - `imageRemovedAt` is set when the agent reports that a deployment's image was removed. Only superseded deployments without it can be rolled back to.
+- `deliveryId` is the GitHub delivery that queued a deployment, empty for the Deploy button. It is unique per site, so a delivery GitHub sends again queues nothing.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains, each with its own DNS record.
@@ -280,6 +282,17 @@ The owner chooses a site's repository from a list instead of typing its URL. The
 - The Worker signs a short-lived request with the app's private key and exchanges it for an installation token, limited to reading metadata. Neither is ever sent to the browser.
 - `sites.repository` holds the full name, such as `example/garden-journal`. When a site is created or its source changes, the Worker checks that the app can access that repository.
 - The agent deploys the repository a job names, without a list of its own on the VPS. The reasons are in [ADR 0010](./adr/0010-deploy-any-repository-the-dashboard-sends.md).
+
+## Push deployments
+
+A push to a site's production branch queues a deployment, as the Deploy button does. GitHub sends one signed webhook for every repository the GitHub App is installed on.
+
+1. The Worker reads the raw body and checks its `X-Hub-Signature-256` HMAC with `GITHUB_WEBHOOK_SECRET`, before parsing it. A missing or wrong signature gets 401, and a Worker without the secret answers 503.
+2. Only `push` events to a branch are used. Tags, deleted branches and other events are answered 200 and ignored, and `ping` gets `pong`.
+3. Every site whose repository (ignoring case) and production branch match gets a deployment and a job, saved with the delivery's `X-GitHub-Delivery` ID. Other repositories and branches queue nothing.
+4. A site that already has a queued deployment gets no second one: that deployment clones the branch when it starts, so it includes the push. A push during a build is queued after it, so the newest commit still goes out.
+
+Access lets GitHub through to `/api/webhooks/github` and the paths below it. The Worker skips its token check only when the path is exactly `/api/webhooks/github`, so other spellings that its router accepts, such as `/api/Webhooks/github`, still need an Access token.
 
 ## Live logs
 

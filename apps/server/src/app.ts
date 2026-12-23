@@ -18,6 +18,7 @@ import { LogRoutes } from "./features/logs/logs.routes.ts";
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
 import { SitesRepository } from "./features/sites/sites.repository.ts";
 import { SitesService } from "./features/sites/sites.service.ts";
+import { GithubWebhookRoute } from "./features/webhooks/github-webhook.ts";
 
 const DomainsServiceLayer = DomainsService.layer.pipe(
   Layer.provide([DomainsRepository.layer, DnsRecords.layer]),
@@ -60,4 +61,14 @@ export const ApiLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([RequireOwner.layer, RequireAgent.layer]),
 );
 
-export const AppLayer = Layer.mergeAll(ApiLayer, LogRoutes, AuthLayer);
+export const WebhooksLayer = GithubWebhookRoute.pipe(
+  Layer.provide(DeploymentsService.layer),
+  Layer.provide(DeploymentsRepository.layer),
+);
+
+export const AppLayer = Layer.mergeAll(
+  ApiLayer,
+  LogRoutes,
+  WebhooksLayer,
+  AuthLayer,
+);

@@ -2,7 +2,7 @@
 
 How to prepare a fresh VPS to run the agent. The reasons for the restrictions are in [ADR 0005](./adr/0005-restrict-what-the-agent-can-do.md), and the [architecture](./architecture.md#security) lists what each part may reach.
 
-The commands are for **Ubuntu 24.04 LTS**, run by an admin user with `sudo`. Use a VPS that runs nothing else, because a compromised agent can affect everything it deploys.
+The commands are for **Debian 13** (trixie), run by an admin user with `sudo`. Use a VPS that runs nothing else, because a compromised agent can affect everything it deploys.
 
 When you finish:
 
@@ -16,9 +16,20 @@ The files this guide installs are in [`deploy/vps`](../deploy/vps).
 
 ## 1. Update the system
 
+Debian leaves out `sudo` if you set a root password during installation. If so, add it as root first, then log in again as your admin user:
+
+```bash
+su -
+apt install -y sudo
+usermod -aG sudo <admin user>
+exit
+```
+
+Then:
+
 ```bash
 sudo apt update && sudo apt full-upgrade -y
-sudo apt install -y ca-certificates curl gnupg git ufw uidmap dbus-user-session systemd-container unattended-upgrades
+sudo apt install -y ca-certificates curl gnupg git ufw uidmap slirp4netns dbus-user-session systemd-container unattended-upgrades
 sudo dpkg-reconfigure -plow unattended-upgrades
 ```
 
@@ -106,7 +117,13 @@ grep dp-agent /etc/subuid /etc/subgid
 id -u dp-agent
 ```
 
-`useradd` gives the user its subordinate UID and GID ranges, which rootless Docker needs. Both files should list `dp-agent`. Lingering keeps the user's `systemd` instance, and so its Docker daemon, running without a login. Note the UID for step 9.
+`useradd` gives the user its subordinate UID and GID ranges, which rootless Docker needs. Both files should list `dp-agent`. If either does not, add a range that no other user has:
+
+```bash
+sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 dp-agent
+```
+
+Lingering keeps the user's `systemd` instance, and so its Docker daemon, running without a login. Note the UID for step 9.
 
 ## 8. Install rootless Docker
 
@@ -114,28 +131,12 @@ Install Docker from Docker's repository, then turn off the root daemon:
 
 ```bash
 sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-ce-rootless-extras
 sudo systemctl disable --now docker.service docker.socket containerd.service
 sudo rm -f /var/run/docker.sock
-```
-
-Ubuntu 24.04 stops unprivileged programs from creating user namespaces unless AppArmor allows them. Allow RootlessKit:
-
-```bash
-sudo tee /etc/apparmor.d/usr.bin.rootlesskit > /dev/null <<'EOF'
-abi <abi/4.0>,
-include <tunables/global>
-
-/usr/bin/rootlesskit flags=(unconfined) {
-  userns,
-
-  include if exists <local/usr.bin.rootlesskit>
-}
-EOF
-sudo systemctl restart apparmor.service
 ```
 
 By default a user's containers can be given memory limits but not CPU or disk limits. Builds need all three, so let user services control them:

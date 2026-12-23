@@ -3,6 +3,7 @@ import { Effect, Layer, Schedule } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { runAgent } from "./agent.ts";
 import { removeLeftovers } from "./build.ts";
+import { BuildLogsLive } from "./build-log.ts";
 import { Caddy } from "./caddy.ts";
 import { Commands } from "./commands.ts";
 import { Dashboard } from "./dashboard.ts";
@@ -23,6 +24,7 @@ const MainLayer = Layer.mergeAll(
   Dashboard.layer.pipe(Layer.provide(FetchHttpClient.layer)),
   LiveSites.layer,
   SiteProbe.layer,
+  BuildLogsLive,
 ).pipe(Layer.provideMerge(BaseLayer));
 
 const program = Effect.gen(function* () {

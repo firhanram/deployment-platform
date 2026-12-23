@@ -14,6 +14,7 @@ import { Effect, Fiber, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import { handleNextJob } from "./agent.ts";
 import { builderName, imageName } from "./build.ts";
+import { BuildLogs, makeLineReader } from "./build-log.ts";
 import { Caddy, CaddyError } from "./caddy.ts";
 import { CommandFailed, Commands } from "./commands.ts";
 import { Dashboard } from "./dashboard.ts";
@@ -39,6 +40,7 @@ interface Call {
   readonly command: string;
   readonly args: ReadonlyArray<string>;
   readonly env: Record<string, unknown>;
+  readonly onOutput?: (text: string) => void;
 }
 
 type Reply = (call: Call) => Effect.Effect<string, CommandFailed>;
@@ -154,6 +156,12 @@ const setup = (options: {
     const steps: Array<StepReport> = [];
     const results: Array<{ jobId: string; result: JobResult }> = [];
     const caddy = { config: {} as unknown, loads: 0 };
+    const log = {
+      lines: [] as Array<string>,
+      opened: [] as Array<string>,
+      ended: 0,
+      endedBeforeResult: [] as Array<boolean>,
+    };
     const reply = fakeTools(containers);
     const SettingsLayer = Layer.succeed(
       AgentSettings,
@@ -174,7 +182,12 @@ const setup = (options: {
       Commands,
       Commands.of({
         run: (command, args, runOptions) => {
-          const call = { command, args, env: runOptions.env ?? {} };
+          const call = {
+            command,
+            args,
+            env: runOptions.env ?? {},
+            onOutput: runOptions.onOutput,
+          };
           calls.push(call);
           return options.reply ? options.reply(call, reply) : reply(call);
         },
@@ -201,13 +214,35 @@ const setup = (options: {
           heartbeat: () => Effect.void,
           reportStep: (_, report) => Effect.sync(() => void steps.push(report)),
           reportResult: (jobId, result) =>
-            Effect.sync(() => void results.push({ jobId, result })),
+            Effect.sync(() => {
+              log.endedBeforeResult.push(log.ended > 0);
+              results.push({ jobId, result });
+            }),
         }),
       ),
       Layer.succeed(
         SiteProbe,
         SiteProbe.of({
           isHealthy: () => Effect.succeed(options.healthy ?? true),
+        }),
+      ),
+      Layer.succeed(
+        BuildLogs,
+        BuildLogs.of({
+          open: (deploymentId) =>
+            Effect.acquireRelease(
+              Effect.sync(() => {
+                log.opened.push(deploymentId);
+                const reader = makeLineReader((text) => text);
+                const add = (lines: ReadonlyArray<{ text: string }>) =>
+                  log.lines.push(...lines.map((line) => line.text));
+                return {
+                  write: (text: string) => add(reader.push(text)),
+                  line: (text: string) => add(reader.push(`${text}\n`)),
+                };
+              }),
+              () => Effect.sync(() => void log.ended++),
+            ),
         }),
       ),
       LiveSites.layer,
@@ -234,6 +269,7 @@ const setup = (options: {
       containers,
       caddy,
       readLive,
+      log,
     };
   });
 
@@ -293,8 +329,16 @@ describe("handleNextJob", () => {
     "clones, builds and starts a site, then routes its address to it",
     () =>
       Effect.gen(function* () {
-        const { layer, calls, steps, results, workDirectory, caddy, readLive } =
-          yield* setup({ claimed: job });
+        const {
+          layer,
+          calls,
+          steps,
+          results,
+          workDirectory,
+          caddy,
+          readLive,
+          log,
+        } = yield* setup({ claimed: job });
         yield* handleNextJob.pipe(Effect.provide(layer));
 
         assert.deepStrictEqual(steps, [
@@ -314,6 +358,16 @@ describe("handleNextJob", () => {
         assert.deepStrictEqual(results, [
           { jobId: job.id, result: { status: "succeeded" } },
         ]);
+        assert.deepStrictEqual(log.opened, [job.deploymentId]);
+        assert.deepStrictEqual(log.lines, [
+          "Cloning github.com/example/garden-journal (main)",
+          "Checked out 9edba12 Add the garden page",
+          "Building the image for a static site",
+          "Starting the site",
+          "Waiting for the site to answer",
+          "The site is live",
+        ]);
+        assert.deepStrictEqual(log.endedBeforeResult, [true]);
 
         const [cloneCall] = calls;
         assert.deepStrictEqual(cloneCall?.args.slice(4), [
@@ -634,6 +688,29 @@ describe("handleNextJob", () => {
         "buildx build",
         "buildx rm",
       ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("streams the build's output and the failure to the log", () =>
+    Effect.gen(function* () {
+      const { layer, log } = yield* setup({
+        claimed: job,
+        reply: (call, fallback) => {
+          if (call.args[1] !== "build") return fallback(call);
+          call.onOutput?.("#5 [build 3/4] RUN npm run build\n#5 0.4 > vi");
+          call.onOutput?.("te build\n");
+          return fail("docker buildx build exited with code 1");
+        },
+      });
+      yield* handleNextJob.pipe(Effect.provide(layer));
+
+      assert.deepStrictEqual(log.lines.slice(2), [
+        "Building the image for a static site",
+        "#5 [build 3/4] RUN npm run build",
+        "#5 0.4 > vite build",
+        "Failed at build: docker buildx build exited with code 1",
+      ]);
+      assert.deepStrictEqual(log.endedBeforeResult, [true]);
     }).pipe(Effect.scoped),
   );
 

@@ -2,6 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Commit, DeployJob, StepName } from "@dp/agent-api";
 import { Data, Effect, Option, Redacted } from "effect";
+import { CurrentBuildLog, writeLog } from "./build-log.ts";
 import { type CommandFailed, Commands } from "./commands.ts";
 import { detectSite, dockerfileFor, UnsupportedSite } from "./dockerfile.ts";
 import { AgentSettings, type BuildLimits } from "./settings.ts";
@@ -17,6 +18,12 @@ const builderPrefix = "dp-build-";
 const builderNamePattern =
   /^dp-build-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const reasonLimit = 2000;
+
+const siteKinds = {
+  Static: "a static site",
+  NodeStatic: "a Node.js site that builds static files",
+  NodeServer: "a Node.js server",
+} as const;
 
 export const imageName = (job: DeployJob) =>
   `dp-site-${job.site.slug}:${job.deploymentId}`;
@@ -93,7 +100,9 @@ export const clone = Effect.fn("clone")(function* (job: DeployJob) {
   const settings = yield* AgentSettings;
   const workspace = workspaceFor(settings.workDirectory, job);
   const env = gitEnvironment(settings.githubToken);
+  const log = yield* CurrentBuildLog;
 
+  yield* writeLog(`Cloning github.com/${job.site.repository} (${job.branch})`);
   yield* fileSystem("clone", async () => {
     await rm(workspace.root, { recursive: true, force: true });
     await mkdir(workspace.root, { recursive: true });
@@ -102,9 +111,10 @@ export const clone = Effect.fn("clone")(function* (job: DeployJob) {
     .run("git", cloneArgs(job, workspace.source), {
       env,
       timeout: cloneTimeout,
+      onOutput: log.write,
     })
     .pipe(Effect.mapError(failure("clone")));
-  const log = yield* commands
+  const lastCommit = yield* commands
     .run("git", ["-C", workspace.source, "log", "-1", "--format=%H%n%B"], {
       env,
       timeout: "30 seconds",
@@ -112,11 +122,14 @@ export const clone = Effect.fn("clone")(function* (job: DeployJob) {
     })
     .pipe(Effect.mapError(failure("clone")));
 
-  const [sha = "", ...message] = log.split("\n");
+  const [sha = "", ...message] = lastCommit.split("\n");
   const commit: Commit = {
     sha: sha.trim(),
     message: message.join("\n").trim().slice(0, 1000),
   };
+  yield* writeLog(
+    `Checked out ${commit.sha.slice(0, 7)} ${commit.message.split("\n")[0] ?? ""}`.trimEnd(),
+  );
   return commit;
 });
 
@@ -174,6 +187,7 @@ export const build = Effect.fn("build")(function* (job: DeployJob) {
   const settings = yield* AgentSettings;
   const workspace = workspaceFor(settings.workDirectory, job);
   const name = builderName(job);
+  const log = yield* CurrentBuildLog;
 
   const site = yield* fileSystem("build", async () => {
     // The commit is already known, and the image should not contain the history.
@@ -183,6 +197,7 @@ export const build = Effect.fn("build")(function* (job: DeployJob) {
     return site;
   });
   yield* Effect.logInfo(`Building ${imageName(job)} as ${site._tag}`);
+  yield* writeLog(`Building the image for ${siteKinds[site._tag]}`);
 
   yield* Effect.gen(function* () {
     yield* commands.run(
@@ -195,7 +210,7 @@ export const build = Effect.fn("build")(function* (job: DeployJob) {
     yield* commands.run(
       "docker",
       buildArgs(job, workspace.dockerfile, workspace.source),
-      { timeout: buildTimeout },
+      { timeout: buildTimeout, onOutput: log.write },
     );
   }).pipe(
     Effect.mapError(failure("build")),

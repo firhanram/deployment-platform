@@ -20,6 +20,8 @@ export interface RunOptions {
   readonly timeout: Duration.Input;
   // Whether the output also goes to the agent's own log.
   readonly echo?: boolean;
+  // Receives output as it arrives. The build log masks secrets per line.
+  readonly onOutput?: (text: string) => void;
 }
 
 // Only these variables reach the commands the agent starts. The agent's
@@ -75,6 +77,7 @@ export class Commands extends Context.Service<
         const append = (chunk: Uint8Array) => {
           const text = decoder.decode(chunk, { stream: true });
           if (options.echo !== false) process.stdout.write(mask(text));
+          options.onOutput?.(text);
           output = (output + text).slice(-outputLimit);
         };
 

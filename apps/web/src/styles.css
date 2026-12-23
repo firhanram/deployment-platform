@@ -6,6 +6,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-canvas: var(--canvas);
+  --color-nav-active: var(--nav-active);
+  --color-status-live: var(--status-live);
+  --color-status-building: var(--status-building);
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -81,6 +85,10 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --canvas: oklch(0.985 0 0);
+  --nav-active: oklch(0.94 0 0);
+  --status-live: oklch(0.5 0.11 165);
+  --status-building: oklch(0.5 0.16 255);
 }
 
 .dark {
@@ -115,6 +123,10 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --canvas: oklch(0.145 0 0);
+  --nav-active: oklch(0.269 0 0);
+  --status-live: oklch(0.78 0.13 165);
+  --status-building: oklch(0.75 0.12 250);
 }
 
 @layer base {
@@ -122,7 +134,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-canvas text-foreground;
   }
   html {
     @apply font-sans;

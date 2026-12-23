@@ -8,7 +8,7 @@
     "destroy": "alchemy destroy",
     "typecheck": "tsc",
     "test": "vitest run --exclude test/**",
-    "test:stack": "vitest run test/"
+    "test:stack": "ALCHEMY_STATE=local vitest run test/"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",

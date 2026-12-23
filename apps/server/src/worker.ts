@@ -2,6 +2,13 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as SQL from "@alchemy.run/cloudflare/D1/SQL";
 import { Effect, Layer, Path } from "effect";
 import { Etag, HttpPlatform, HttpRouter } from "effect/http";
+import {
+  AgentToken,
+  DashboardAccess,
+  deployment,
+  local,
+  localOwnerEmail,
+} from "./access.ts";
 import { AppLayer } from "./app.ts";
 import { Database } from "./database/database.ts";
 
@@ -27,6 +34,20 @@ export default Cloudflare.Worker(
       runWorkerFirst: ["/api/*"],
     },
     dev: { port: Number(process.env.PORT ?? 3000), strictPort: true },
+    ...(local
+      ? { env: { ACCESS_DEV_EMAIL: localOwnerEmail } }
+      : {
+          domain: deployment.hostname,
+          workersDev: { enabled: false, previewsEnabled: false },
+          env: {
+            ACCESS_TEAM_DOMAIN: deployment.teamDomain,
+            ACCESS_AUD: DashboardAccess.pipe(Effect.map((app) => app.aud)),
+            OWNER_EMAIL: deployment.ownerEmail,
+            AGENT_CLIENT_ID: AgentToken.pipe(
+              Effect.map((token) => token.clientId),
+            ),
+          },
+        }),
   },
   Effect.gen(function* () {
     const database = yield* Cloudflare.D1.QueryDatabase(Database);

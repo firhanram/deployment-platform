@@ -10,6 +10,11 @@ export const DeploymentStatus = Schema.Literals([
 ]);
 export type DeploymentStatus = typeof DeploymentStatus.Type;
 
+// A rollback leaves the deployment superseded until it is live again, so its
+// progress is kept apart from the status.
+export const RollbackStatus = Schema.Literals(["queued", "running", "failed"]);
+export type RollbackStatus = typeof RollbackStatus.Type;
+
 export const DeploymentStep = Schema.Struct({
   name: StepName,
   startedAt: Schema.String,
@@ -28,6 +33,9 @@ export const DeploymentRow = Schema.Struct({
   failureReason: Schema.NullOr(Schema.String),
   createdAt: Schema.String,
   finishedAt: Schema.NullOr(Schema.String),
+  imageRemovedAt: Schema.NullOr(Schema.String),
+  rollbackStatus: Schema.NullOr(RollbackStatus),
+  rollbackFailureReason: Schema.NullOr(Schema.String),
 });
 export type DeploymentRow = typeof DeploymentRow.Type;
 
@@ -47,5 +55,15 @@ export class SiteNotFound extends Schema.TaggedError<SiteNotFound>()(
 
 export class DeploymentInProgress extends Schema.TaggedError<DeploymentInProgress>()(
   "DeploymentInProgress",
+  { message: Schema.String },
+) {}
+
+export class DeploymentNotFound extends Schema.TaggedError<DeploymentNotFound>()(
+  "DeploymentNotFound",
+  { message: Schema.String },
+) {}
+
+export class CannotRollBack extends Schema.TaggedError<CannotRollBack>()(
+  "CannotRollBack",
   { message: Schema.String },
 ) {}

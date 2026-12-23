@@ -22,7 +22,18 @@ export const DeployJob = Schema.Struct({
 });
 export type DeployJob = typeof DeployJob.Type;
 
-export const Job = DeployJob;
+export const RollbackJob = Schema.Struct({
+  type: Schema.Literal("rollback"),
+  id: Schema.String,
+  deploymentId: Schema.String,
+  site: Schema.Struct({
+    id: Schema.String,
+    slug: Schema.String,
+  }),
+});
+export type RollbackJob = typeof RollbackJob.Type;
+
+export const Job = Schema.Union([DeployJob, RollbackJob]);
 export type Job = typeof Job.Type;
 
 export const ClaimResult = Schema.Struct({ job: Schema.NullOr(Job) });
@@ -50,10 +61,17 @@ export const StepReport = Schema.Union([
 ]);
 export type StepReport = typeof StepReport.Type;
 
+// The deployments of the job's site whose images the agent removed, so the
+// dashboard stops offering to roll back to them.
+const removedImages = Schema.optionalKey(
+  Schema.Array(Schema.String).check(Schema.isMaxLength(100)),
+);
+
 export const JobResult = Schema.Union([
-  Schema.Struct({ status: Schema.Literal("succeeded") }),
+  Schema.Struct({ status: Schema.Literal("succeeded"), removedImages }),
   Schema.Struct({
     status: Schema.Literal("failed"),
+    removedImages,
     step: StepName,
     reason: Schema.String.check(
       Schema.isMinLength(1),

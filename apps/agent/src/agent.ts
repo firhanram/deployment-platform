@@ -1,8 +1,15 @@
-import type { DeployJob, JobResult, StepName } from "@dp/agent-api";
+import type {
+  DeployJob,
+  JobResult,
+  RollbackJob,
+  StepName,
+} from "@dp/agent-api";
 import { Effect, Option, Schedule } from "effect";
 import {
   build,
   clone,
+  type DeploymentRef,
+  failure,
   imageName,
   removeWorkspace,
   StepFailed,
@@ -10,9 +17,11 @@ import {
 import { BuildLogs, CurrentBuildLog, writeLog } from "./build-log.ts";
 import { removeContainer, removeImage } from "./containers.ts";
 import { Dashboard } from "./dashboard.ts";
+import { imageExists, pruneImages } from "./images.ts";
 import { parseJob } from "./job.ts";
 import { LiveSites } from "./live-sites.ts";
 import { containerName, startSite, waitUntilHealthy } from "./run.ts";
+import { AgentSettings } from "./settings.ts";
 
 const stepLabels: Record<StepName, string> = {
   clone: "clone",
@@ -29,18 +38,8 @@ const withRetries = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.retry({ times: 5, schedule: Schedule.exponential("1 second") }),
   );
 
-const runStep = <A, R>(
-  step: StepName,
-  jobId: string,
-  work: Effect.Effect<A, StepFailed, R>,
-) =>
-  Effect.gen(function* () {
-    const dashboard = yield* Dashboard;
-    yield* withRetries(
-      dashboard.reportStep(jobId, { step, status: "started" }),
-    );
-    return yield* work;
-  }).pipe(
+const catchDefects = <A, E, R>(step: StepName, work: Effect.Effect<A, E, R>) =>
+  work.pipe(
     Effect.catchDefect((defect) =>
       Effect.fail(
         new StepFailed({
@@ -51,25 +50,65 @@ const runStep = <A, R>(
     ),
   );
 
+const runStep = <A, R>(
+  step: StepName,
+  jobId: string,
+  work: Effect.Effect<A, StepFailed, R>,
+) =>
+  catchDefects(
+    step,
+    Effect.gen(function* () {
+      const dashboard = yield* Dashboard;
+      yield* withRetries(
+        dashboard.reportStep(jobId, { step, status: "started" }),
+      );
+      return yield* work;
+    }),
+  );
+
+interface GoLiveOptions {
+  readonly jobId: string;
+  // A deploy job reports its start and health check steps. A rollback has no
+  // steps of its own, because the deployment already went through them.
+  readonly reportSteps: boolean;
+  // A failed deploy job's image is of no use. A failed rollback keeps it, so
+  // the deployment can still be rolled back to.
+  readonly removeImageOnFailure: boolean;
+}
+
 // Traffic moves to the new container only after it answers. Until then, and
 // whenever a step fails, the previous container keeps serving the site.
-const goLive = (job: DeployJob) =>
+const goLive = (deployment: DeploymentRef, options: GoLiveOptions) =>
   Effect.gen(function* () {
     const dashboard = yield* Dashboard;
     const liveSites = yield* LiveSites;
+    const step = <A, R>(
+      name: StepName,
+      work: Effect.Effect<A, StepFailed, R>,
+    ) =>
+      options.reportSteps
+        ? runStep(name, options.jobId, work)
+        : catchDefects(name, work);
+    const finished = (name: "start" | "healthCheck") =>
+      options.reportSteps
+        ? withRetries(
+            dashboard.reportStep(options.jobId, {
+              step: name,
+              status: "finished",
+            }),
+          )
+        : Effect.void;
     let live = false;
     yield* Effect.gen(function* () {
       yield* writeLog("Starting the site");
-      const started = yield* runStep("start", job.id, startSite(job));
-      yield* withRetries(
-        dashboard.reportStep(job.id, { step: "start", status: "finished" }),
-      );
+      const started = yield* step("start", startSite(deployment));
+      yield* finished("start");
       yield* writeLog("Waiting for the site to answer");
-      yield* runStep("healthCheck", job.id, waitUntilHealthy(started));
+      yield* step("healthCheck", waitUntilHealthy(started));
       const previous = yield* liveSites
-        .switchTo(job.site.slug, {
+        .switchTo(deployment.site.slug, {
           container: started.container,
-          deploymentId: job.deploymentId,
+          deploymentId: deployment.deploymentId,
           port: started.port,
         })
         .pipe(
@@ -84,7 +123,7 @@ const goLive = (job: DeployJob) =>
       live = true;
       yield* writeLog("The site is live");
       yield* Effect.logInfo(
-        `${job.site.slug} is served by ${started.container}`,
+        `${deployment.site.slug} is served by ${started.container}`,
       );
       if (
         Option.isSome(previous) &&
@@ -93,20 +132,50 @@ const goLive = (job: DeployJob) =>
         yield* removeContainer(previous.value.container);
       }
       // The site is live now, so a lost report must not fail the deployment.
-      yield* withRetries(
-        dashboard.reportStep(job.id, {
-          step: "healthCheck",
-          status: "finished",
-        }),
-      ).pipe(Effect.catch((error) => Effect.logWarning(error.message)));
+      yield* finished("healthCheck").pipe(
+        Effect.catch((error) => Effect.logWarning(error.message)),
+      );
     }).pipe(
       Effect.onError(() =>
         live
           ? Effect.void
-          : removeContainer(containerName(job)).pipe(
-              Effect.andThen(removeImage(imageName(job))),
+          : removeContainer(containerName(deployment)).pipe(
+              Effect.andThen(
+                options.removeImageOnFailure
+                  ? removeImage(imageName(deployment))
+                  : Effect.void,
+              ),
             ),
       ),
+    );
+  });
+
+// Removing old images never fails the job, because the site is already live.
+const pruneAfterLive = (deployment: DeploymentRef) =>
+  Effect.gen(function* () {
+    const settings = yield* AgentSettings;
+    return yield* pruneImages(deployment, settings.rollbackImages);
+  }).pipe(
+    Effect.catch((error) =>
+      Effect.as(
+        Effect.logWarning("Could not remove old images", error.message),
+        [],
+      ),
+    ),
+  );
+
+const succeeded = (removedImages: ReadonlyArray<string>): JobResult =>
+  removedImages.length > 0
+    ? { status: "succeeded", removedImages }
+    : { status: "succeeded" };
+
+const keepAlive = (jobId: string) =>
+  Effect.gen(function* () {
+    const dashboard = yield* Dashboard;
+    yield* dashboard.heartbeat(jobId).pipe(
+      Effect.catch((error) => Effect.logWarning(error.message)),
+      Effect.repeat(Schedule.spaced(heartbeatInterval)),
+      Effect.forkScoped,
     );
   });
 
@@ -119,11 +188,7 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
     `Deploying ${job.site.repository}@${job.branch} for ${job.site.slug}`,
   );
 
-  yield* dashboard.heartbeat(job.id).pipe(
-    Effect.catch((error) => Effect.logWarning(error.message)),
-    Effect.repeat(Schedule.spaced(heartbeatInterval)),
-    Effect.forkScoped,
-  );
+  yield* keepAlive(job.id);
 
   const work = Effect.gen(function* () {
     const commit = yield* runStep("clone", job.id, clone(job));
@@ -138,9 +203,12 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
     yield* withRetries(
       dashboard.reportStep(job.id, { step: "build", status: "finished" }),
     );
-    yield* goLive(job);
-    const succeeded: JobResult = { status: "succeeded" };
-    return succeeded;
+    yield* goLive(job, {
+      jobId: job.id,
+      reportSteps: true,
+      removeImageOnFailure: true,
+    });
+    return succeeded(yield* pruneAfterLive(job));
   }).pipe(
     Effect.catchTag("StepFailed", ({ step, reason }) =>
       Effect.succeed<JobResult>({ status: "failed", step, reason }),
@@ -180,6 +248,55 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
   yield* withRetries(dashboard.reportResult(job.id, result));
 }, Effect.scoped);
 
+export const runRollbackJob = Effect.fn("runRollbackJob")(function* (
+  job: RollbackJob,
+) {
+  const dashboard = yield* Dashboard;
+  const liveSites = yield* LiveSites;
+  yield* Effect.logInfo(
+    `Rolling back ${job.site.slug} to deployment ${job.deploymentId}`,
+  );
+  yield* keepAlive(job.id);
+
+  const result: JobResult = yield* Effect.gen(function* () {
+    const live = yield* liveSites.current.pipe(
+      Effect.mapError(
+        (error) => new StepFailed({ step: "start", reason: error.message }),
+      ),
+    );
+    // A retried job may find the deployment already live.
+    if (live[job.site.slug]?.deploymentId === job.deploymentId) {
+      return succeeded([]);
+    }
+    if (!(yield* imageExists(job).pipe(Effect.mapError(failure("start"))))) {
+      return {
+        status: "failed",
+        step: "start",
+        reason:
+          "The image of this deployment was removed, so it cannot go live again. Deploy the site instead.",
+        removedImages: [job.deploymentId],
+      } as const;
+    }
+    yield* goLive(job, {
+      jobId: job.id,
+      reportSteps: false,
+      removeImageOnFailure: false,
+    });
+    return succeeded(yield* pruneAfterLive(job));
+  }).pipe(
+    Effect.catchTag("StepFailed", ({ step, reason }) =>
+      Effect.succeed({ status: "failed", step, reason } as const),
+    ),
+  );
+
+  yield* Effect.logInfo(
+    result.status === "failed"
+      ? `Rollback failed at ${result.step}: ${result.reason}`
+      : "Rollback succeeded",
+  );
+  yield* withRetries(dashboard.reportResult(job.id, result));
+}, Effect.scoped);
+
 // Claims one job and carries it out. Returns whether there was a job.
 export const handleNextJob = Effect.gen(function* () {
   const dashboard = yield* Dashboard;
@@ -188,7 +305,8 @@ export const handleNextJob = Effect.gen(function* () {
 
   const parsed = parseJob(raw);
   if (parsed._tag === "Accepted") {
-    yield* runDeployJob(parsed.job);
+    const job = parsed.job;
+    yield* job.type === "deploy" ? runDeployJob(job) : runRollbackJob(job);
     return true;
   }
 

@@ -56,6 +56,7 @@ const setup = (options: {
             workDirectory,
             buildLimits: { cpus: 1, memory: "2g" },
             caddyAdminSocket: "",
+            rollbackImages: 2,
           }),
         ),
         Layer.succeed(

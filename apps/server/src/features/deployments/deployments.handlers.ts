@@ -12,6 +12,7 @@ export const DeploymentsHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       latest: () => deployments.latestPerSite,
       list: ({ query }) => deployments.listForSite(query.siteId),
+      rollBack: ({ params }) => deployments.rollBack(params.id),
       create: ({ payload }) => deployments.create(payload),
     });
   }),

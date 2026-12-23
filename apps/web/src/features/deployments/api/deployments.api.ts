@@ -12,3 +12,9 @@ export const createDeployment = (siteId: string) =>
     method: "POST",
     body: JSON.stringify({ siteId }),
   });
+
+export const rollBackToDeployment = (deploymentId: string) =>
+  request<Deployment>(
+    `/deployments/${encodeURIComponent(deploymentId)}/rollback`,
+    { method: "POST" },
+  );

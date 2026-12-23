@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useDelayed } from "@/lib/use-delayed";
 import { siteDeploymentsQueryOptions } from "../api/deployments.queries";
-import { isInProgress } from "../model/deployment";
+import { isSiteBusy } from "../model/deployment";
 
 export function useSiteDeployments(siteId: string) {
   const { data, isPending, error } = useQuery(
@@ -11,7 +11,7 @@ export function useSiteDeployments(siteId: string) {
   return {
     deployments,
     live: deployments.find((deployment) => deployment.status === "live"),
-    inProgress: deployments.some(isInProgress),
+    inProgress: isSiteBusy(deployments),
     isPending,
     showPlaceholders: useDelayed(isPending, 300),
     error,

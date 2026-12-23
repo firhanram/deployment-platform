@@ -25,7 +25,13 @@ const siteKinds = {
   NodeServer: "a Node.js server",
 } as const;
 
-export const imageName = (job: DeployJob) =>
+// What names a deployment's image and container, for deploy and rollback jobs.
+export interface DeploymentRef {
+  readonly deploymentId: string;
+  readonly site: { readonly slug: string };
+}
+
+export const imageName = (job: DeploymentRef) =>
   `dp-site-${job.site.slug}:${job.deploymentId}`;
 
 export const builderName = (job: DeployJob) => `${builderPrefix}${job.id}`;

@@ -3,21 +3,18 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  type Deployment,
-  isInProgress,
-  latestBySite,
-} from "../model/deployment";
+import { type Deployment, isSiteBusy, latestBySite } from "../model/deployment";
 import {
   createDeployment,
   fetchLatestDeployments,
   fetchSiteDeployments,
+  rollBackToDeployment,
 } from "./deployments.api";
 
 // Polled quickly only while something is moving, so a finished page costs
 // little but still notices deployments started elsewhere.
 const refreshInterval = (deployments: Deployment[] | undefined) =>
-  deployments?.some(isInProgress) ? 3_000 : 30_000;
+  deployments && isSiteBusy(deployments) ? 3_000 : 30_000;
 
 export const latestDeploymentsQueryOptions = queryOptions({
   queryKey: ["deployments", "latest"],
@@ -32,6 +29,24 @@ export const siteDeploymentsQueryOptions = (siteId: string) =>
     queryFn: () => fetchSiteDeployments(siteId),
     refetchInterval: (query) => refreshInterval(query.state.data),
   });
+
+export function useRollBackMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: rollBackToDeployment,
+    onSuccess: (deployment) =>
+      queryClient.setQueryData<Deployment[]>(
+        siteDeploymentsQueryOptions(deployment.siteId).queryKey,
+        (deployments = []) =>
+          deployments.map((other) =>
+            other.id === deployment.id ? deployment : other,
+          ),
+      ),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["deployments"] }),
+  });
+}
 
 export function useCreateDeploymentMutation() {
   const queryClient = useQueryClient();

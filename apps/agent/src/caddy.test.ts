@@ -61,6 +61,7 @@ const fakeAdmin = (respond: (request: Received) => [number, string]) =>
             workDirectory: directory,
             buildLimits: { cpus: 1, memory: "2g" },
             caddyAdminSocket: socket,
+            rollbackImages: 2,
           }),
         ),
       ),

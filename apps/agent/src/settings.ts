@@ -24,6 +24,8 @@ export class AgentSettings extends Context.Service<
     readonly workDirectory: string;
     readonly buildLimits: BuildLimits;
     readonly caddyAdminSocket: string;
+    // How many images of earlier deployments each site keeps for rollback.
+    readonly rollbackImages: number;
   }
 >()("agent/AgentSettings") {
   // Secrets come from systemd's LoadCredential, never from the environment,
@@ -71,6 +73,9 @@ export class AgentSettings extends Context.Service<
         workDirectory: env.STATE_DIRECTORY ?? process.cwd(),
         buildLimits: yield* parseBuildLimits(env.BUILD_CPUS, env.BUILD_MEMORY),
         caddyAdminSocket: env.CADDY_ADMIN_SOCKET || "/run/caddy/admin.sock",
+        rollbackImages: yield* parseRollbackImages(
+          env.ROLLBACK_IMAGES || undefined,
+        ),
       });
     }),
   );
@@ -111,4 +116,19 @@ export const parseBuildLimits = (
     );
   }
   return Effect.succeed({ cpus: cpuCount, memory });
+};
+
+export const defaultRollbackImages = 2;
+
+export const parseRollbackImages = (
+  value = String(defaultRollbackImages),
+): Effect.Effect<number, InvalidSettings> => {
+  const count = Number(value);
+  return Number.isInteger(count) && count >= 0 && count <= 20
+    ? Effect.succeed(count)
+    : Effect.fail(
+        new InvalidSettings({
+          message: "ROLLBACK_IMAGES must be a whole number from 0 to 20",
+        }),
+      );
 };

@@ -1,3 +1,6 @@
+// "removing" while the agent takes the site offline, "failed" if it could not.
+export type SiteDeletion = "removing" | "failed";
+
 export interface Site {
   id: string;
   name: string;
@@ -5,6 +8,8 @@ export interface Site {
   repository: string;
   productionBranch: string;
   createdAt: string;
+  deletion: SiteDeletion | null;
+  deletionFailure: string | null;
 }
 
 export interface CreateSiteInput {
@@ -100,3 +105,9 @@ export function filterSites(sites: Site[], search: string): Site[] {
       site.repository.toLowerCase().includes(term),
   );
 }
+
+export const confirmsDeletion = (typed: string, site: Pick<Site, "name">) =>
+  typed.trim() === site.name.trim();
+
+export const isBeingDeleted = (sites: Site[] | undefined) =>
+  sites?.some((site) => site.deletion === "removing") ?? false;

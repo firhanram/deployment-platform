@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressDomain,
+  confirmsDeletion,
   filterSites,
   nameFromRepository,
   type Site,
@@ -17,6 +18,8 @@ const site = (name: string, slug: string, repository: string): Site => ({
   repository,
   productionBranch: "main",
   createdAt: "2026-01-01T00:00:00.000Z",
+  deletion: null,
+  deletionFailure: null,
 });
 
 describe("addressDomain", () => {
@@ -113,4 +116,20 @@ describe("filterSites", () => {
   it("matches the repository", () => {
     expect(filterSites(sites, "handbook")).toEqual([sites[1]]);
   });
+});
+
+describe("confirmsDeletion", () => {
+  const portfolio = { name: "My portfolio" };
+
+  it("accepts the site's exact name", () => {
+    expect(confirmsDeletion("My portfolio", portfolio)).toBe(true);
+    expect(confirmsDeletion(" My portfolio ", portfolio)).toBe(true);
+  });
+
+  it.each(["", "my portfolio", "My portfoli", "my-portfolio"])(
+    "refuses %j",
+    (typed) => {
+      expect(confirmsDeletion(typed, portfolio)).toBe(false);
+    },
+  );
 });

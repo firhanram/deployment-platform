@@ -12,16 +12,18 @@ export interface Crumb {
 
 export function TopBar({
   crumbs,
+  context,
   action,
 }: {
   crumbs: Crumb[];
+  context?: ReactNode;
   action?: ReactNode;
 }) {
   const openMenu = useOpenMenu();
 
   return (
     <header className="sticky top-0 z-10 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b bg-canvas px-4 sm:px-8">
-      <div>
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -31,6 +33,9 @@ export function TopBar({
         >
           <MenuIcon />
         </Button>
+        {context && (
+          <span className="truncate font-medium text-sm">{context}</span>
+        )}
       </div>
       <nav aria-label="Breadcrumb">
         <ol className="hidden items-center gap-2 text-sm sm:flex">

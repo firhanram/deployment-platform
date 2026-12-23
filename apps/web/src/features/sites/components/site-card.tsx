@@ -44,7 +44,22 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
         <AddressFailure address={address} siteName={site.name} />
       )}
       <div aria-live="polite" className="text-sm">
-        {latest.deployment ? (
+        {site.deletion === "removing" ? (
+          <p className="text-muted-foreground">
+            Deleting. The site disappears once the agent has removed it.
+          </p>
+        ) : site.deletion === "failed" ? (
+          <p className="text-destructive">
+            The site could not be deleted.{" "}
+            <Link
+              to="/sites/$slug/settings"
+              params={{ slug: site.slug }}
+              className="underline underline-offset-4"
+            >
+              Try again in settings
+            </Link>
+          </p>
+        ) : latest.deployment ? (
           <div className="space-y-1">
             <p className="flex items-center gap-2">
               <GitCommitHorizontalIcon

@@ -45,7 +45,7 @@ git clone https://github.com/firhanram/deployment-platform.git /opt/deployment-p
 
 ## 3. Reach SSH through Tailscale
 
-Do this before the firewall, or you can lock yourself out.
+Do this before the firewall, or you can lock yourself out. Skip it if `tailscale status` already lists the VPS and you can SSH to its Tailscale address.
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
@@ -54,6 +54,13 @@ tailscale ip -4
 ```
 
 From your own computer, on the same tailnet, open a **new** SSH session to the address `tailscale ip -4` printed. Keep the current session open until the new one works.
+
+Then turn off root and password logins. Skip this if `sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication) '` already prints `no` for both. Make sure your admin user can log in with a key first:
+
+```bash
+printf 'PermitRootLogin no\nPasswordAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf
+sudo sshd -t && sudo systemctl reload ssh
+```
 
 ## 4. Open only ports 80 and 443
 
@@ -126,6 +133,22 @@ sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 dp-agent
 Lingering keeps the user's `systemd` instance, and so its Docker daemon, running without a login. Note the UID for step 9.
 
 ## 8. Install rootless Docker
+
+The agent must not use a root Docker daemon, because access to it is equivalent to root ([ADR 0005](./adr/0005-restrict-what-the-agent-can-do.md)). First check whether Docker is already installed:
+
+```bash
+systemctl is-active docker
+dpkg -l docker.io docker-ce 2>/dev/null | grep ^ii
+sudo docker ps -a
+```
+
+- `inactive` and no packages: Docker is not installed. Continue below.
+- `active`: a root daemon is running, and the steps below turn it off. `sudo docker ps -a` lists the containers that will stop. Move anything you need first, or use another VPS ([ADR 0005](./adr/0005-restrict-what-the-agent-can-do.md) asks for one that runs nothing else).
+- `docker.io` is installed: that's Debian's own package. It conflicts with Docker's `docker-ce`, so remove it first. Images and volumes in `/var/lib/docker` stay on disk, but the rootless daemon doesn't use them:
+
+  ```bash
+  sudo apt remove -y docker.io docker-doc docker-compose podman-docker containerd runc
+  ```
 
 Install Docker from Docker's repository, then turn off the root daemon:
 

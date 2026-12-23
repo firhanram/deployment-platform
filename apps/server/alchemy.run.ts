@@ -1,14 +1,8 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import { Effect } from "effect";
-import { deployment, local } from "./src/access.ts";
+import { Config, Effect } from "effect";
+import { local } from "./src/access.ts";
 import Dashboard from "./src/worker.ts";
-
-const required = {
-  DASHBOARD_HOSTNAME: deployment.hostname,
-  ACCESS_TEAM_DOMAIN: deployment.teamDomain,
-  OWNER_EMAIL: deployment.ownerEmail,
-};
 
 // Local mode signs every loopback request in as the owner, so it must never
 // reach Cloudflare, and a real deployment must never run without Access.
@@ -25,9 +19,18 @@ const checkMode = Effect.gen(function* () {
     );
   }
   if (!local) {
-    const missing = Object.entries(required)
-      .filter(([, value]) => value === "")
-      .map(([name]) => name);
+    const missing: Array<string> = [];
+    for (const name of [
+      "DASHBOARD_HOSTNAME",
+      "ACCESS_TEAM_DOMAIN",
+      "OWNER_EMAIL",
+    ]) {
+      const value = yield* Config.option(Config.String(name)).pipe(
+        Effect.orDie,
+      );
+      if (value._tag === "None" || value.value.trim() === "")
+        missing.push(name);
+    }
     if (missing.length > 0) {
       return yield* Effect.die(
         `Set ${missing.join(", ")} in apps/server/.env before deploying.`,

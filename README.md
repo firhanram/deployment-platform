@@ -78,6 +78,31 @@ Deploys keep their state in Cloudflare. `pnpm dev`, `pnpm test:stack` and `pnpm 
 `ALCHEMY_STATE=local`, and need no Cloudflare account. In that mode every request to `localhost` is signed in as the
 owner. A deploy refuses to run with `ALCHEMY_STATE=local`.
 
+## GitHub Actions
+
+`.github/workflows/deploy.yml` runs on every push to `main`. It deploys the Worker with `pnpm run deploy`, then, if the
+push changed the agent (`apps/agent`, `packages/agent-api` or the workspace's dependencies), updates the agent on the
+VPS ([set up the VPS, step 12](docs/vps-setup.md#12-update-the-agent-from-github-actions)).
+
+Add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret                  | Value                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | An API token that can edit Workers, D1, DNS, Access and account API tokens             |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account ID                                                              |
+| `DASHBOARD_HOSTNAME`    | As in `apps/server/.env`                                                               |
+| `ACCESS_TEAM_DOMAIN`    | As in `apps/server/.env`                                                               |
+| `OWNER_EMAIL`           | As in `apps/server/.env`                                                               |
+| `VPS_IPV4`              | As in `apps/server/.env`                                                               |
+| `GH_WEBHOOK_SECRET`     | `GITHUB_WEBHOOK_SECRET` from `apps/server/.env` (GitHub reserves the `GITHUB_` prefix) |
+| `DNS_ZONE`              | Optional, as in `apps/server/.env`                                                     |
+| `TS_OAUTH_CLIENT_ID`    | The Tailscale OAuth client's ID                                                        |
+| `TS_OAUTH_SECRET`       | The Tailscale OAuth client's secret                                                    |
+| `VPS_SSH_HOST`          | The VPS's Tailscale IP address                                                         |
+| `VPS_SSH_USER`          | The admin user that owns `/opt/deployment-platform`                                    |
+| `VPS_SSH_KEY`           | The private key from step 12                                                           |
+| `VPS_SSH_KNOWN_HOSTS`   | The `ssh-keyscan` line from step 12                                                    |
+
 ## VPS
 
 The agent runs on a VPS, as an unprivileged user with rootless Docker and Caddy. [Set up the VPS](docs/vps-setup.md)

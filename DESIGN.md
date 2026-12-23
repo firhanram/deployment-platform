@@ -2,7 +2,7 @@
 
 How the dashboard looks, behaves and speaks. For how the system works, see the [architecture](docs/architecture.md). Terms follow the [glossary](GLOSSARY.md).
 
-This describes the target design. Today the app has one page that creates and lists sites.
+This describes the target design. Today the app has the sidebar, the sites page and a one-step version of adding a site.
 
 The screens are drawn in `design/dashboard.pen`, on the page "Dashboard, Vercel style". The layout follows Vercel's dashboard, without its branding. The page "Dashboard" holds the earlier layout and is kept only for comparison, except for the [states](#states) not yet redrawn.
 

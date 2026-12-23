@@ -21,13 +21,35 @@ export const toSlug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-export function validateSiteName(name: string): string | undefined {
+// Sites share the dashboard's zone: dash.example.com serves the dashboard and
+// garden-journal.example.com a site. Replaced by the stored address once #8
+// creates DNS records.
+export function addressDomain(dashboardHostname: string): string {
+  const dot = dashboardHostname.indexOf(".");
+  return dot === -1 ? dashboardHostname : dashboardHostname.slice(dot + 1);
+}
+
+export const siteAddress = (slug: string, domain: string) =>
+  `${slug}.${domain}`;
+
+export function nameFromRepository(repository: string): string {
+  const name = (repository.split("/").pop() ?? "")
+    .replace(/[-_.]+/g, " ")
+    .trim()
+    .toLowerCase();
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export function validateSiteName(
+  name: string,
+  domain: string,
+): string | undefined {
   const slug = toSlug(name);
   if (slug === "") return "Name must contain at least one letter or number";
   if (slug.length > 63)
     return "Name must make an address of 63 characters or fewer";
   if (reservedSlugs.has(slug))
-    return `"${slug}" is reserved. Choose another name.`;
+    return `${siteAddress(slug, domain)} is reserved. Choose another name.`;
   return undefined;
 }
 

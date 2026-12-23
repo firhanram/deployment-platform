@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  addressDomain,
   filterSites,
+  nameFromRepository,
   type Site,
+  siteAddress,
   validateBranch,
   validateRepository,
   validateSiteName,
@@ -16,17 +19,48 @@ const site = (name: string, slug: string, repository: string): Site => ({
   createdAt: "2026-01-01T00:00:00.000Z",
 });
 
+describe("addressDomain", () => {
+  it("is the dashboard's parent domain", () => {
+    expect(addressDomain("dash.example.com")).toBe("example.com");
+  });
+
+  it("is the hostname itself when it has no parent", () => {
+    expect(addressDomain("localhost")).toBe("localhost");
+  });
+});
+
+describe("siteAddress", () => {
+  it("puts the slug under the domain", () => {
+    expect(siteAddress("garden-journal", "example.com")).toBe(
+      "garden-journal.example.com",
+    );
+  });
+});
+
+describe("nameFromRepository", () => {
+  it.each([
+    ["example/garden-journal", "Garden journal"],
+    ["example/photo_archive.v2", "Photo archive v2"],
+    ["garden-journal", "Garden journal"],
+    ["example/", ""],
+  ])("turns %j into %j", (repository, name) => {
+    expect(nameFromRepository(repository)).toBe(name);
+  });
+});
+
 describe("validateSiteName", () => {
   it("accepts a name with letters or numbers", () => {
-    expect(validateSiteName("My Site")).toBeUndefined();
+    expect(validateSiteName("My Site", "example.com")).toBeUndefined();
   });
 
   it.each(["", "   ", "!!!", "a".repeat(64)])("rejects %j", (name) => {
-    expect(validateSiteName(name)).toBeDefined();
+    expect(validateSiteName(name, "example.com")).toBeDefined();
   });
 
   it.each(["dash", "WWW", "api!"])("rejects the reserved name %j", (name) => {
-    expect(validateSiteName(name)).toContain("reserved");
+    expect(validateSiteName(name, "example.com")).toMatch(
+      /^(dash|www|api)\.example\.com is reserved\. Choose another name\.$/,
+    );
   });
 });
 

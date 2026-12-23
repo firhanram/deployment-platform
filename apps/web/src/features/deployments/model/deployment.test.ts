@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  canRollBack,
   type Deployment,
   deploymentDuration,
   deploymentSource,
   failureTitle,
   isInProgress,
+  isSiteBusy,
   trackSteps,
 } from "./deployment";
 
@@ -20,6 +22,9 @@ const deployment = (overrides: Partial<Deployment>): Deployment => ({
   createdAt: "2026-01-01T00:00:00.000Z",
   finishedAt: null,
   steps: [],
+  imageRemovedAt: null,
+  rollbackStatus: null,
+  rollbackFailureReason: null,
   ...overrides,
 });
 
@@ -157,5 +162,59 @@ describe("failureTitle", () => {
     expect(failureTitle(deployment({ failedStep: "healthCheck" }))).toBe(
       "Health check failed",
     );
+  });
+});
+
+describe("canRollBack", () => {
+  it("allows a superseded deployment whose image is kept", () => {
+    expect(canRollBack(deployment({ status: "superseded" }))).toBe(true);
+  });
+
+  it("refuses a deployment whose image was removed", () => {
+    expect(
+      canRollBack(
+        deployment({
+          status: "superseded",
+          imageRemovedAt: "2026-01-02T00:00:00.000Z",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it.each(["queued", "building", "live", "failed"] as const)(
+    "refuses a %s deployment",
+    (status) => {
+      expect(canRollBack(deployment({ status }))).toBe(false);
+    },
+  );
+
+  it("refuses while a rollback to it is under way, but not after it failed", () => {
+    expect(
+      canRollBack(
+        deployment({ status: "superseded", rollbackStatus: "running" }),
+      ),
+    ).toBe(false);
+    expect(
+      canRollBack(
+        deployment({ status: "superseded", rollbackStatus: "failed" }),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("isSiteBusy", () => {
+  it("is busy while a deployment builds or a rollback runs", () => {
+    expect(isSiteBusy([deployment({ status: "building" })])).toBe(true);
+    expect(
+      isSiteBusy([
+        deployment({ status: "superseded", rollbackStatus: "queued" }),
+      ]),
+    ).toBe(true);
+    expect(
+      isSiteBusy([
+        deployment({ status: "live" }),
+        deployment({ status: "superseded", rollbackStatus: "failed" }),
+      ]),
+    ).toBe(false);
   });
 });

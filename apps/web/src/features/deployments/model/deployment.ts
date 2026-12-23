@@ -8,6 +8,7 @@ export interface DeploymentStep {
   startedAt: string;
   finishedAt: string | null;
 }
+export type RollbackStatus = "queued" | "running" | "failed";
 
 export interface Deployment {
   id: string;
@@ -21,6 +22,9 @@ export interface Deployment {
   createdAt: string;
   finishedAt: string | null;
   steps: DeploymentStep[];
+  imageRemovedAt: string | null;
+  rollbackStatus: RollbackStatus | null;
+  rollbackFailureReason: string | null;
 }
 
 export const statusLabels: Record<DeploymentStatus, string> = {
@@ -42,6 +46,26 @@ export const stepLabels: Record<StepName, string> = {
 
 export const isInProgress = (deployment: Deployment | undefined) =>
   deployment?.status === "queued" || deployment?.status === "building";
+
+export const isRollingBack = (deployment: Deployment) =>
+  deployment.rollbackStatus === "queued" ||
+  deployment.rollbackStatus === "running";
+
+// The dashboard runs one deployment or rollback of a site at a time.
+export const isSiteBusy = (deployments: readonly Deployment[]) =>
+  deployments.some(
+    (deployment) => isInProgress(deployment) || isRollingBack(deployment),
+  );
+
+// Only images of superseded deployments are kept, and the agent removes the
+// oldest of them.
+export const canRollBack = (deployment: Deployment) =>
+  deployment.status === "superseded" &&
+  deployment.imageRemovedAt === null &&
+  !isRollingBack(deployment);
+
+export const commitLabel = (deployment: Deployment) =>
+  deployment.commit.slice(0, 7) || deployment.branch;
 
 // The commit is known only once the agent has cloned the repository.
 export const deploymentSource = (deployment: Deployment) =>

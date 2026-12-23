@@ -173,7 +173,7 @@ My portfolio ⌄                    Overview                          [Deploy]
 ├──────────────────────────────────────────────────────────────────────────┤
 │ ┌──────────────────────┐  Status        Created         Duration         │
 │ │                      │  ✓ Live        2 hours ago     57s              │
-│ │     Site preview     │  Address                                        │
+│ │     Site preview     │  Domains (+)                                    │
 │ │                      │  my-portfolio.example.com ↗                     │
 │ │                      │  Source                                         │
 │ └──────────────────────┘  main, 9edba12 Listen on localhost by default   │
@@ -190,6 +190,7 @@ My portfolio ⌄                    Overview                          [Deploy]
 
 - **Deploy** is the only primary button. While a deployment is queued or building, it is disabled and the track shows why.
 - The first card shows the live deployment. While a newer deployment is queued or building, or after it fails, that deployment appears above it with its status and track. This case is not drawn in the new layout yet.
+- **Domains** lists the site's address, then its custom domains with their state until they are ready. The plus button (v2) opens [Add a custom domain](#add-a-custom-domain). Its accessible name and tooltip are "Add custom domain". Before v2 the group is labelled "Address" and has no button.
 - **Roll back** (v2) appears only on superseded deployments whose image still exists. It asks for confirmation and names the commit.
 
 ### Deployments
@@ -251,13 +252,30 @@ A picture of the site's home page, shown on the site and deployment pages. It is
 - The picture has empty alternative text. Its link is hidden from keyboards and screen readers, because the address beside it goes to the same place.
 - "Live, not ready", "Superseded" and "Capture failed" are not drawn yet.
 
+### Add a custom domain
+
+A dialog (v2), opened from **Domains** on the site page or from the site's settings. It gives a site a second name under the platform's own domain. The dashboard does not search for, sell or connect other domains.
+
+One field, which has focus, takes the name, and `.example.com` is fixed beside it. **Add custom domain** creates the DNS record, closes the dialog and shows the domain in the list.
+
+| State      | Meaning                                                            |
+| ---------- | ------------------------------------------------------------------ |
+| Setting up | The DNS record exists and the agent is adding the domain and HTTPS |
+| Ready      | Visitors can use the domain, and its name is a link                |
+| Failed     | The reason and **Try again**. Not drawn yet.                       |
+| Removing   | The agent is taking the domain offline. Not drawn yet.             |
+
+- The owner never creates or deletes a DNS record.
+- The site's own address keeps working.
+- The [errors](#states) for the name appear under the field, and are not drawn yet.
+
 ### Site settings
 
 Sections on one page, each a card saved separately from its footer:
 
 1. **Source:** repository and production branch. **Change** opens the same repository list as [adding a site](#add-a-site), in a dialog.
 2. **Environment variables:** names with hidden values. A saved value can be replaced or deleted, never shown. After saving: "Saved. Deploy to use the new value."
-3. **Domains:** the site's address, and in v2 custom domains with the DNS record to create and its state
+3. **Domains:** the site's address, and in v2 custom domains with their state. **Add custom domain** opens the [same dialog](#add-a-custom-domain) as the site page. **Remove** appears only on custom domains, in any state, because the site's address always stays. It asks for confirmation, names the domain and says which address keeps working. Each **Remove** button is announced with its domain.
 4. **Delete site:** what will be removed, confirmed by typing the site's name
 
 ## States
@@ -273,6 +291,8 @@ Sections on one page, each a card saved separately from its footer:
 | Loading                | Placeholders shaped like the cards or rows after 300 ms, so quick loads do not flash                                     |
 | Agent offline          | "The agent has not connected for 4 minutes. New deployments will wait until it is back." above the content on every page |
 | DNS record failed      | "The address could not be created: a record with this name already exists." and **Try again**                            |
+| Name already used      | "portfolio.example.com is already used. Choose another name."                                                            |
+| Name reserved          | "dash.example.com is reserved. Choose another name."                                                                     |
 | Access session expired | "Your session has ended." and **Sign in again**, which reloads the page                                                  |
 
 ## Writing
@@ -295,7 +315,8 @@ Sections on one page, each a card saved separately from its footer:
 | -------------------- | --------------- | --------------------------------- |
 | Button, Input, Label | Exists          | Forms and actions                 |
 | Card                 | Exists          | Sites, details, steps, log, forms |
-| Alert dialog         | Add from shadcn | Delete, roll back                 |
+| Alert dialog         | Add from shadcn | Delete, remove, roll back         |
+| Dialog               | Add from shadcn | Custom domain, change repository  |
 | Skeleton, Tooltip    | Add from shadcn | Loading, exact times              |
 | `StatusLabel`        | Build           | Icon and label for a status       |
 | `DeploymentTrack`    | Build           | The track, full and compact       |

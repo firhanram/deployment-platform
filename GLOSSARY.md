@@ -48,4 +48,5 @@ A picture of a site's home page, taken after a deployment goes live.
 _Avoid_: Screenshot, thumbnail, preview deployment
 
 **Custom domain**:
-A hostname for a site that is outside the platform's own domain.
+An extra hostname the owner chooses for a site, under the platform's own domain.
+_Avoid_: Alias, external domain

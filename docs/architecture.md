@@ -180,6 +180,7 @@ erDiagram
     text id PK
     text siteId FK
     text hostname UK
+    text kind
     text dnsRecordId
     text status
   }
@@ -196,6 +197,7 @@ erDiagram
 - `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
+- `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains, each with its own DNS record.
 - Environment variables are encrypted with a key held as a Worker secret.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
 
@@ -267,7 +269,7 @@ sequenceDiagram
 - Each run claims one preview and counts the attempt before capturing, so overlapping runs do not take the same one. After three failed attempts the preview is `failed`. Reaching the browser limit does not count as an attempt.
 - The Worker checks that the deployment is still live before capturing and again before saving. If it is not, the row is deleted, because the address now shows another version.
 - A rollback reuses the picture the deployment already has. If it has none, a new pending row is added.
-- The Worker builds the URL only from the site's hostname in `domains`, never from a request, and sends no cookies or credentials.
+- The Worker builds the URL only from the site's address in `domains`, never from a request, and sends no cookies or credentials.
 - Pictures are served from `GET /api/deployments/:id/preview`, behind the same Access login and owner check as the rest of the API, with a fixed `image/jpeg` type and `nosniff`.
 - `POST /api/deployments/:id/preview` sets a failed preview back to pending, for **Try again**. It is refused unless the deployment is live.
 - Deleting a deployment or its site deletes its pictures.
@@ -276,9 +278,23 @@ sequenceDiagram
 
 1. Creating a site makes the Worker create one DNS record that points its hostname to the VPS. The record ID is saved in `domains`.
 2. The agent adds the hostname to Caddy, which gets the HTTPS certificate.
-3. Deleting the site deletes that exact record.
+3. Deleting the site deletes exactly the records saved for it.
 
 Records are DNS only, not proxied, so Caddy can get certificates without extra setup. The VPS address is therefore public. Names such as `dash`, `www` and `api` are reserved, and existing records are never overwritten.
+
+### Custom domains
+
+The owner can give a site more names under the platform's own domain, such as `portfolio.example.com` beside `my-portfolio.example.com`. They work like the site's address:
+
+1. The owner enters a name. The Worker checks that it is a single valid DNS label, is not reserved and is not used by another site or an existing record.
+2. The Worker creates the DNS record, saves its ID in `domains` with the status `configuring`, and queues a job if the site is live.
+3. The agent adds the hostname to Caddy and reports success when it answers over HTTPS. The Worker then marks it `ready`, or `failed` with a reason.
+
+- Removing a custom domain makes the Worker delete exactly the DNS record saved for it, then mark it `removing` and queue a job for the agent to take the hostname out of Caddy. The row is deleted when the agent reports success, so the name cannot be reused while Caddy still routes it. If a step fails, removal can be tried again.
+- The Worker refuses to remove a site's address this way.
+- The Worker's DNS token covers only this one zone, so domains in other zones are not supported.
+- If the site has nothing live yet, the hostname stays `configuring` until its first deployment succeeds.
+- A deployment or rollback moves the site's address and all its custom domains to the new container together.
 
 ## Security
 

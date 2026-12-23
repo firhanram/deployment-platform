@@ -25693,21 +25693,53 @@
                                 {
                                   "type": "frame",
                                   "id": "WpoO3",
-                                  "name": "Address Group",
+                                  "name": "Domains Group",
                                   "width": "fill_container",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "Z7fM0a",
-                                      "name": "Address Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Address"
+                                      "type": "frame",
+                                      "id": "N5LwsX",
+                                      "name": "Domains Header",
+                                      "height": 20,
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Z7fM0a",
+                                          "name": "Domains Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Domains"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "HIXMW",
+                                          "name": "Add custom domain Button",
+                                          "width": 24,
+                                          "height": 24,
+                                          "cornerRadius": "$radius",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "KIHWw",
+                                              "name": "circle-plus icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "circle-plus",
+                                              "fill": "$foreground"
+                                            }
+                                          ]
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "frame",
@@ -25746,6 +25778,75 @@
                                           "library": "lucide",
                                           "icon": "arrow-up-right",
                                           "fill": "$foreground"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "eznHl",
+                                      "name": "Custom Domain",
+                                      "gap": 16,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "gX68v",
+                                          "name": "Custom Domain Address",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "RfeZQ",
+                                              "name": "globe icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "globe",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "W1S4B",
+                                              "name": "Custom Domain Text",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "portfolio.example.com"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "Ot5ZX",
+                                          "name": "Domain State",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "XRpHt",
+                                              "name": "loader-circle icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "loader-circle",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "yODPU",
+                                              "name": "State Label",
+                                              "fill": "$muted-foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "Setting up"
+                                            }
+                                          ]
                                         }
                                       ]
                                     }
@@ -31923,7 +32024,7 @@
             "mode": "light"
           },
           "width": 1440,
-          "height": 1482,
+          "height": 1391,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -32823,13 +32924,14 @@
                             {
                               "type": "frame",
                               "id": "Y9Hdj1",
-                              "name": "portfolio.example.org Row",
+                              "name": "portfolio.example.com Row",
                               "width": "fill_container",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "top": 1
                               },
                               "strokeAlignment": "inner",
+                              "gap": 16,
                               "padding": [
                                 14,
                                 0,
@@ -32855,7 +32957,7 @@
                                       "fontSize": 14,
                                       "fontWeight": "500",
                                       "lineHeight": 1.43,
-                                      "content": "portfolio.example.org"
+                                      "content": "portfolio.example.com"
                                     },
                                     {
                                       "type": "text",
@@ -32880,11 +32982,11 @@
                                     {
                                       "type": "icon",
                                       "id": "qytcY",
-                                      "name": "clock icon",
+                                      "name": "loader-circle icon",
                                       "width": 16,
                                       "height": 16,
                                       "library": "lucide",
-                                      "icon": "clock-4",
+                                      "icon": "loader-circle",
                                       "fill": "$muted-foreground"
                                     },
                                     {
@@ -32896,116 +32998,23 @@
                                       "fontSize": 14,
                                       "fontWeight": "normal",
                                       "lineHeight": 1.43,
-                                      "content": "Waiting for DNS record"
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "DFtca",
-                              "name": "DNS Record",
-                              "width": "fill_container",
-                              "stroke": "$border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "cornerRadius": 8,
-                              "gap": 48,
-                              "padding": 16,
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "F6HxYN",
-                                  "name": "Type Column",
-                                  "layout": "vertical",
-                                  "gap": 4,
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "I9msp",
-                                      "name": "Type Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Type"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "cNL5f",
-                                      "name": "Type Value",
-                                      "fill": "$foreground",
-                                      "fontFamily": "$font-mono",
-                                      "fontSize": 13,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "CNAME"
+                                      "content": "Setting up"
                                     }
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "lpFm4",
-                                  "name": "Name Column",
-                                  "layout": "vertical",
-                                  "gap": 4,
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "Qe4mm",
-                                      "name": "Name Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Name"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "NEDk5",
-                                      "name": "Name Value",
-                                      "fill": "$foreground",
-                                      "fontFamily": "$font-mono",
-                                      "fontSize": 13,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "portfolio"
+                                  "id": "j6LMQE",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Remove Button",
+                                  "variant": {
+                                    "variant": "destructive"
+                                  },
+                                  "descendants": {
+                                    "QOGzl": {
+                                      "content": "Remove"
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "G0K24i",
-                                  "name": "Target Column",
-                                  "layout": "vertical",
-                                  "gap": 4,
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "FRNcz",
-                                      "name": "Target Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Target"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "Cy6Sl",
-                                      "name": "Target Value",
-                                      "fill": "$foreground",
-                                      "fontFamily": "$font-mono",
-                                      "fontSize": 13,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "my-portfolio.example.com"
-                                    }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -33039,7 +33048,7 @@
                               "fontSize": 14,
                               "fontWeight": "normal",
                               "lineHeight": 1.43,
-                              "content": "Create this record where you manage example.org.",
+                              "content": "DNS records and HTTPS are set up for you.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -35213,21 +35222,53 @@
                                 {
                                   "type": "frame",
                                   "id": "NAwz0",
-                                  "name": "Address Group",
+                                  "name": "Domains Group",
                                   "width": "fill_container",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "tIMpE",
-                                      "name": "Address Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Address"
+                                      "type": "frame",
+                                      "id": "b13MAZ",
+                                      "name": "Domains Header",
+                                      "height": 20,
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "tIMpE",
+                                          "name": "Domains Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Domains"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "rUS87",
+                                          "name": "Add custom domain Button",
+                                          "width": 24,
+                                          "height": 24,
+                                          "cornerRadius": "$radius",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "CLpS3",
+                                              "name": "circle-plus icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "circle-plus",
+                                              "fill": "$foreground"
+                                            }
+                                          ]
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "frame",
@@ -35266,6 +35307,75 @@
                                           "library": "lucide",
                                           "icon": "arrow-up-right",
                                           "fill": "$foreground"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GBigK",
+                                      "name": "Custom Domain",
+                                      "gap": 16,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "tnjWT",
+                                          "name": "Custom Domain Address",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "LwUNt",
+                                              "name": "globe icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "globe",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "i9oEXo",
+                                              "name": "Custom Domain Text",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "portfolio.example.com"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "JNVdp",
+                                          "name": "Domain State",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "c14Pd",
+                                              "name": "loader-circle icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "loader-circle",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "QEFIE",
+                                              "name": "State Label",
+                                              "fill": "$muted-foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "Setting up"
+                                            }
+                                          ]
                                         }
                                       ]
                                     }
@@ -41443,7 +41553,7 @@
             "mode": "dark"
           },
           "width": 1440,
-          "height": 1482,
+          "height": 1391,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -42343,13 +42453,14 @@
                             {
                               "type": "frame",
                               "id": "PZu5j",
-                              "name": "portfolio.example.org Row",
+                              "name": "portfolio.example.com Row",
                               "width": "fill_container",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "top": 1
                               },
                               "strokeAlignment": "inner",
+                              "gap": 16,
                               "padding": [
                                 14,
                                 0,
@@ -42375,7 +42486,7 @@
                                       "fontSize": 14,
                                       "fontWeight": "500",
                                       "lineHeight": 1.43,
-                                      "content": "portfolio.example.org"
+                                      "content": "portfolio.example.com"
                                     },
                                     {
                                       "type": "text",
@@ -42400,11 +42511,11 @@
                                     {
                                       "type": "icon",
                                       "id": "p2UOE",
-                                      "name": "clock icon",
+                                      "name": "loader-circle icon",
                                       "width": 16,
                                       "height": 16,
                                       "library": "lucide",
-                                      "icon": "clock-4",
+                                      "icon": "loader-circle",
                                       "fill": "$muted-foreground"
                                     },
                                     {
@@ -42416,116 +42527,23 @@
                                       "fontSize": 14,
                                       "fontWeight": "normal",
                                       "lineHeight": 1.43,
-                                      "content": "Waiting for DNS record"
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "lnCzp",
-                              "name": "DNS Record",
-                              "width": "fill_container",
-                              "stroke": "$border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "cornerRadius": 8,
-                              "gap": 48,
-                              "padding": 16,
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "d46edV",
-                                  "name": "Type Column",
-                                  "layout": "vertical",
-                                  "gap": 4,
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "zU6qt",
-                                      "name": "Type Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Type"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "g3uHW",
-                                      "name": "Type Value",
-                                      "fill": "$foreground",
-                                      "fontFamily": "$font-mono",
-                                      "fontSize": 13,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "CNAME"
+                                      "content": "Setting up"
                                     }
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "P4dld7",
-                                  "name": "Name Column",
-                                  "layout": "vertical",
-                                  "gap": 4,
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "YkW9O",
-                                      "name": "Name Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Name"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "UN6SN",
-                                      "name": "Name Value",
-                                      "fill": "$foreground",
-                                      "fontFamily": "$font-mono",
-                                      "fontSize": 13,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "portfolio"
+                                  "id": "lBgD6",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Remove Button",
+                                  "variant": {
+                                    "variant": "destructive"
+                                  },
+                                  "descendants": {
+                                    "QOGzl": {
+                                      "content": "Remove"
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "Zexx4",
-                                  "name": "Target Column",
-                                  "layout": "vertical",
-                                  "gap": 4,
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "x6uUx",
-                                      "name": "Target Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Target"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "U6v6s",
-                                      "name": "Target Value",
-                                      "fill": "$foreground",
-                                      "fontFamily": "$font-mono",
-                                      "fontSize": 13,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "my-portfolio.example.com"
-                                    }
-                                  ]
+                                  }
                                 }
                               ]
                             }
@@ -42559,7 +42577,7 @@
                               "fontSize": 14,
                               "fontWeight": "normal",
                               "lineHeight": 1.43,
-                              "content": "Create this record where you manage example.org.",
+                              "content": "DNS records and HTTPS are set up for you.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -43493,21 +43511,53 @@
                                 {
                                   "type": "frame",
                                   "id": "gPriF",
-                                  "name": "Address Group",
+                                  "name": "Domains Group",
                                   "width": "fill_container",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "PbyA8",
-                                      "name": "Address Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Address"
+                                      "type": "frame",
+                                      "id": "L7jT83",
+                                      "name": "Domains Header",
+                                      "height": 20,
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "PbyA8",
+                                          "name": "Domains Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Domains"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "q0SEgg",
+                                          "name": "Add custom domain Button",
+                                          "width": 24,
+                                          "height": 24,
+                                          "cornerRadius": "$radius",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "OYb86",
+                                              "name": "circle-plus icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "circle-plus",
+                                              "fill": "$foreground"
+                                            }
+                                          ]
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "frame",
@@ -43546,6 +43596,75 @@
                                           "library": "lucide",
                                           "icon": "arrow-up-right",
                                           "fill": "$foreground"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "NS3RF",
+                                      "name": "Custom Domain",
+                                      "gap": 16,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "ifQe5",
+                                          "name": "Custom Domain Address",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "ceZVy",
+                                              "name": "globe icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "globe",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "ESuZY",
+                                              "name": "Custom Domain Text",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "portfolio.example.com"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "yOPVU",
+                                          "name": "Domain State",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "RMhnY",
+                                              "name": "loader-circle icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "loader-circle",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "V7g4i9",
+                                              "name": "State Label",
+                                              "fill": "$muted-foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "Setting up"
+                                            }
+                                          ]
                                         }
                                       ]
                                     }
@@ -44575,21 +44694,53 @@
                                 {
                                   "type": "frame",
                                   "id": "L8BfE",
-                                  "name": "Address Group",
+                                  "name": "Domains Group",
                                   "width": "fill_container",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "avHWU",
-                                      "name": "Address Label",
-                                      "fill": "$muted-foreground",
-                                      "fontFamily": "$font-sans",
-                                      "fontSize": 14,
-                                      "fontWeight": "normal",
-                                      "lineHeight": 1.43,
-                                      "content": "Address"
+                                      "type": "frame",
+                                      "id": "Bht6X",
+                                      "name": "Domains Header",
+                                      "height": 20,
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "avHWU",
+                                          "name": "Domains Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Domains"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "ug8eu",
+                                          "name": "Add custom domain Button",
+                                          "width": 24,
+                                          "height": 24,
+                                          "cornerRadius": "$radius",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "UAJzX",
+                                              "name": "circle-plus icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "circle-plus",
+                                              "fill": "$foreground"
+                                            }
+                                          ]
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "frame",
@@ -44628,6 +44779,75 @@
                                           "library": "lucide",
                                           "icon": "arrow-up-right",
                                           "fill": "$foreground"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "SdZu1",
+                                      "name": "Custom Domain",
+                                      "gap": 16,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "W3U8gG",
+                                          "name": "Custom Domain Address",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "DEhI4",
+                                              "name": "globe icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "globe",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "g9kzzC",
+                                              "name": "Custom Domain Text",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "portfolio.example.com"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "ZaTiw",
+                                          "name": "Domain State",
+                                          "gap": 8,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "A4TgjK",
+                                              "name": "loader-circle icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "loader-circle",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "QDsc9",
+                                              "name": "State Label",
+                                              "fill": "$muted-foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "normal",
+                                              "lineHeight": 1.43,
+                                              "content": "Setting up"
+                                            }
+                                          ]
                                         }
                                       ]
                                     }
@@ -47194,21 +47414,52 @@
                         {
                           "type": "frame",
                           "id": "h32Gkl",
-                          "name": "Address Group",
+                          "name": "Domains Group",
                           "width": "fill_container",
                           "layout": "vertical",
                           "gap": 6,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "oqoIc",
-                              "name": "Address Label",
-                              "fill": "$muted-foreground",
-                              "fontFamily": "$font-sans",
-                              "fontSize": 14,
-                              "fontWeight": "normal",
-                              "lineHeight": 1.43,
-                              "content": "Address"
+                              "type": "frame",
+                              "id": "bSrYb",
+                              "name": "Domains Header",
+                              "height": 20,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "oqoIc",
+                                  "name": "Domains Label",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Domains"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "S8VNvs",
+                                  "name": "Add custom domain Button",
+                                  "width": 40,
+                                  "height": 40,
+                                  "cornerRadius": "$radius",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "v0I76",
+                                      "name": "circle-plus icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "circle-plus",
+                                      "fill": "$foreground"
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             {
                               "type": "frame",
@@ -47237,6 +47488,88 @@
                                   "fontWeight": "normal",
                                   "lineHeight": 1.43,
                                   "content": "my-portfolio.example.com"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "l5vKs",
+                              "name": "Custom Domain",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "e1XhsI",
+                                  "name": "Custom Domain Address",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "OoBGq",
+                                      "name": "globe icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "globe",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "akQLk",
+                                      "name": "Custom Domain Text",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "portfolio.example.com"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "dDR3w",
+                                  "name": "State Line",
+                                  "padding": [
+                                    0,
+                                    0,
+                                    0,
+                                    24
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "Y8ja3",
+                                      "name": "Domain State",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "LFVgq",
+                                          "name": "loader-circle icon",
+                                          "width": 16,
+                                          "height": 16,
+                                          "library": "lucide",
+                                          "icon": "loader-circle",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "GWDPP",
+                                          "name": "State Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Setting up"
+                                        }
+                                      ]
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -49474,6 +49807,2552 @@
                               ]
                             }
                           ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "h2MLlM",
+          "x": 6080,
+          "y": 3400,
+          "name": "Vercel Dialog / Add Custom Domain",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1440,
+          "height": 900,
+          "fill": "$canvas",
+          "clip": true,
+          "children": [
+            {
+              "id": "kTiWO",
+              "type": "ref",
+              "ref": "OLyzy",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "variant": {
+                "page": "overview"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "aXp0W",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "EVbkk",
+                  "name": "Top Bar",
+                  "width": "fill_container",
+                  "height": 56,
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "padding": [
+                    0,
+                    32
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "issnM",
+                      "name": "Site Switcher",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "W40Vb",
+                          "name": "Switcher Label",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "My portfolio"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "f6z5o",
+                          "name": "chevrons-up-down icon",
+                          "width": 14,
+                          "height": 14,
+                          "library": "lucide",
+                          "icon": "chevrons-up-down",
+                          "fill": "$muted-foreground"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vQHfd",
+                      "name": "Breadcrumb",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "IZNbc",
+                          "name": "Crumb Overview",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Overview"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ehwMI",
+                      "name": "Top Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "id": "cQQec",
+                          "type": "ref",
+                          "ref": "Rmtc3",
+                          "name": "Deploy Button",
+                          "variant": {
+                            "variant": "primary"
+                          },
+                          "descendants": {
+                            "XCI4I": {
+                              "content": "Deploy"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "IFZRr",
+                  "name": "Content",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 24,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "MJz6Q",
+                      "name": "Live deployment",
+                      "width": "fill_container",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "$card",
+                      "cornerRadius": 8,
+                      "layout": "vertical",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ZRvsP",
+                          "name": "Live deployment Header",
+                          "width": "fill_container",
+                          "height": 56,
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hNhOv",
+                              "name": "Live deployment Title",
+                              "width": "fill_container",
+                              "fill": "$foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 16,
+                              "fontWeight": "500",
+                              "lineHeight": 1.43,
+                              "content": "Live deployment",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "mDIMn",
+                              "type": "ref",
+                              "ref": "Rmtc3",
+                              "name": "View log Button",
+                              "variant": {
+                                "variant": "outline"
+                              },
+                              "descendants": {
+                                "spJrY": {
+                                  "content": "View log"
+                                }
+                              }
+                            },
+                            {
+                              "id": "Yfp8U",
+                              "type": "ref",
+                              "ref": "Rmtc3",
+                              "name": "Visit Button",
+                              "variant": {
+                                "variant": "outline"
+                              },
+                              "descendants": {
+                                "spJrY": {
+                                  "content": "Visit"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "N6cEvU",
+                          "name": "Details Body",
+                          "width": "fill_container",
+                          "gap": 32,
+                          "padding": 20,
+                          "children": [
+                            {
+                              "id": "n48Lcl",
+                              "type": "ref",
+                              "ref": "VPMFl",
+                              "name": "Site Preview"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "kOWnz",
+                              "name": "Facts",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 22,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "J4oDO9",
+                                  "name": "Fact Row",
+                                  "width": "fill_container",
+                                  "gap": 16,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "mQbgR",
+                                      "name": "Status Group",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Ykuwn",
+                                          "name": "Status Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Status"
+                                        },
+                                        {
+                                          "id": "xxZir",
+                                          "type": "ref",
+                                          "ref": "c4iqm",
+                                          "name": "Status",
+                                          "variant": {
+                                            "status": "live"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "JTqc6",
+                                      "name": "Created Group",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "ad8lB",
+                                          "name": "Created Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Created"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "Qr2hp",
+                                          "name": "Created",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "2 hours ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "u8NkI3",
+                                      "name": "Duration Group",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 6,
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "ItLx4",
+                                          "name": "Duration Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Duration"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "oYsYn",
+                                          "name": "Duration",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "57s"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "XIUHw",
+                                  "name": "Domains Group",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "o8NuW",
+                                      "name": "Domains Header",
+                                      "height": 20,
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "mzGjA",
+                                          "name": "Domains Label",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Domains"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "x745OW",
+                                          "name": "Add custom domain Button",
+                                          "width": 24,
+                                          "height": 24,
+                                          "cornerRadius": "$radius",
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "saFhP",
+                                              "name": "circle-plus icon",
+                                              "width": 16,
+                                              "height": 16,
+                                              "library": "lucide",
+                                              "icon": "circle-plus",
+                                              "fill": "$foreground"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "d56y2",
+                                      "name": "Address",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "qLeKt",
+                                          "name": "globe icon",
+                                          "width": 16,
+                                          "height": 16,
+                                          "library": "lucide",
+                                          "icon": "globe",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "s1LYRu",
+                                          "name": "Address Text",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "my-portfolio.example.com"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "j8Dam",
+                                          "name": "arrow-up-right icon",
+                                          "width": 14,
+                                          "height": 14,
+                                          "library": "lucide",
+                                          "icon": "arrow-up-right",
+                                          "fill": "$foreground"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "WE726",
+                                  "name": "Source Group",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "KVFvS",
+                                      "name": "Source Label",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Source"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "IYqAy",
+                                      "name": "Branch",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "xhcdj",
+                                          "name": "git-branch icon",
+                                          "width": 16,
+                                          "height": 16,
+                                          "library": "lucide",
+                                          "icon": "git-branch",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "fbqvX",
+                                          "name": "Branch Name",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 13,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "main"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GZOjs",
+                                      "name": "Commit",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "FlFfm",
+                                          "name": "git-commit-horizontal icon",
+                                          "width": 16,
+                                          "height": 16,
+                                          "library": "lucide",
+                                          "icon": "git-commit-horizontal",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "hWZW9",
+                                          "name": "Commit Hash",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 13,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "9edba12"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "YC8je",
+                                          "name": "Commit Message",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Listen on localhost by default"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "j978g",
+                          "name": "Track Body",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": 20,
+                          "children": [
+                            {
+                              "id": "nBBPJ",
+                              "type": "ref",
+                              "ref": "CoLhS",
+                              "name": "Deployment Track",
+                              "width": "fill_container",
+                              "height": 60,
+                              "inputs": {
+                                "size": "full",
+                                "status": "live",
+                                "current": 4,
+                                "progress": 1,
+                                "clone": 2,
+                                "build": 48,
+                                "start": 3,
+                                "health": 4
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "B9iDc",
+                      "name": "Earlier Deployments",
+                      "width": "fill_container",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "$card",
+                      "cornerRadius": 8,
+                      "layout": "vertical",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "p6buI",
+                          "name": "Earlier deployments Header",
+                          "width": "fill_container",
+                          "height": 56,
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "x0zQJZ",
+                              "name": "Earlier deployments Title",
+                              "width": "fill_container",
+                              "fill": "$foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 16,
+                              "fontWeight": "500",
+                              "lineHeight": 1.43,
+                              "content": "Earlier deployments",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "tG3zX",
+                          "name": "1d85d52 Row",
+                          "width": "fill_container",
+                          "height": 56,
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "gap": 16,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "X0QiC1",
+                              "name": "Status Cell",
+                              "width": 120,
+                              "children": [
+                                {
+                                  "id": "n4t1Og",
+                                  "type": "ref",
+                                  "ref": "c4iqm",
+                                  "name": "Status",
+                                  "variant": {
+                                    "status": "failed"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "wuc89",
+                              "name": "Commit",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "bMi2f",
+                                  "name": "Commit Hash",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "1d85d52"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "e23Gv",
+                                  "name": "Commit Message",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Add playwright tests"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "CIj9A",
+                              "type": "ref",
+                              "ref": "CoLhS",
+                              "name": "Deployment Track",
+                              "width": 200,
+                              "height": 8,
+                              "inputs": {
+                                "size": "compact",
+                                "status": "failed",
+                                "current": 2,
+                                "progress": 0.6,
+                                "clone": 2,
+                                "build": 22,
+                                "start": 3,
+                                "health": 4
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "zFLuG",
+                              "name": "Action Cell",
+                              "width": 96,
+                              "height": 32,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wpWsM",
+                                  "name": "Note",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Build failed"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "UWpJ9",
+                              "name": "Time Cell",
+                              "width": 96,
+                              "justifyContent": "end",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "gGF0o",
+                                  "name": "Deployment Time",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "3 hours ago"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GMUDp",
+                          "name": "35031c4 Row",
+                          "width": "fill_container",
+                          "height": 56,
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "gap": 16,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "rgJhV",
+                              "name": "Status Cell",
+                              "width": 120,
+                              "children": [
+                                {
+                                  "id": "sUHSA",
+                                  "type": "ref",
+                                  "ref": "c4iqm",
+                                  "name": "Status",
+                                  "variant": {
+                                    "status": "superseded"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "beDUz",
+                              "name": "Commit",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Q8k7z1",
+                                  "name": "Commit Hash",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "35031c4"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "YUs3z",
+                                  "name": "Commit Message",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Add react app"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "gslBI",
+                              "type": "ref",
+                              "ref": "CoLhS",
+                              "name": "Deployment Track",
+                              "width": 200,
+                              "height": 8,
+                              "inputs": {
+                                "size": "compact",
+                                "status": "superseded",
+                                "current": 4,
+                                "progress": 1,
+                                "clone": 2,
+                                "build": 39,
+                                "start": 3,
+                                "health": 4
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "goT92",
+                              "name": "Action Cell",
+                              "width": 96,
+                              "height": 32,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "Rbgc1",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Roll back Button",
+                                  "variant": {
+                                    "variant": "outline"
+                                  },
+                                  "descendants": {
+                                    "spJrY": {
+                                      "content": "Roll back"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lhYCs",
+                              "name": "Time Cell",
+                              "width": 96,
+                              "justifyContent": "end",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "SdUP4",
+                                  "name": "Deployment Time",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Yesterday"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "K1NMu",
+                          "name": "7625207 Row",
+                          "width": "fill_container",
+                          "height": 56,
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "bottom": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "gap": 16,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "HRjtd",
+                              "name": "Status Cell",
+                              "width": 120,
+                              "children": [
+                                {
+                                  "id": "jDpei",
+                                  "type": "ref",
+                                  "ref": "c4iqm",
+                                  "name": "Status",
+                                  "variant": {
+                                    "status": "superseded"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "bkSQ3",
+                              "name": "Commit",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "WllMW",
+                                  "name": "Commit Hash",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "7625207"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "MbfzA",
+                                  "name": "Commit Message",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Add architecture notes"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "x4ohP",
+                              "type": "ref",
+                              "ref": "CoLhS",
+                              "name": "Deployment Track",
+                              "width": 200,
+                              "height": 8,
+                              "inputs": {
+                                "size": "compact",
+                                "status": "superseded",
+                                "current": 4,
+                                "progress": 1,
+                                "clone": 2,
+                                "build": 12,
+                                "start": 2,
+                                "health": 3
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dJt4N",
+                              "name": "Action Cell",
+                              "width": 96,
+                              "height": 32,
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "E7Xstq",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Roll back Button",
+                                  "variant": {
+                                    "variant": "outline"
+                                  },
+                                  "descendants": {
+                                    "spJrY": {
+                                      "content": "Roll back"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "tYFmB",
+                              "name": "Time Cell",
+                              "width": 96,
+                              "justifyContent": "end",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "L4RFN",
+                                  "name": "Deployment Time",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "4 days ago"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "FiiX9",
+                          "name": "b60c1f8 Row",
+                          "width": "fill_container",
+                          "height": 56,
+                          "gap": 16,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "u6KKaT",
+                              "name": "Status Cell",
+                              "width": 120,
+                              "children": [
+                                {
+                                  "id": "Eiuz1",
+                                  "type": "ref",
+                                  "ref": "c4iqm",
+                                  "name": "Status",
+                                  "variant": {
+                                    "status": "superseded"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IjxgR",
+                              "name": "Commit",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "S3N01",
+                                  "name": "Commit Hash",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "b60c1f8"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "WqHS2",
+                                  "name": "Commit Message",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "Set up the first page"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "EhZnd",
+                              "type": "ref",
+                              "ref": "CoLhS",
+                              "name": "Deployment Track",
+                              "width": 200,
+                              "height": 8,
+                              "inputs": {
+                                "size": "compact",
+                                "status": "superseded",
+                                "current": 4,
+                                "progress": 1,
+                                "clone": 1,
+                                "build": 9,
+                                "start": 2,
+                                "health": 3
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "T8fXL",
+                              "name": "Action Cell",
+                              "width": 96,
+                              "height": 32,
+                              "justifyContent": "end",
+                              "alignItems": "center"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "E022k",
+                              "name": "Time Cell",
+                              "width": 96,
+                              "justifyContent": "end",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "B3Bss",
+                                  "name": "Deployment Time",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "2 weeks ago"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "iWCtw",
+              "x": 0,
+              "y": 0,
+              "name": "Overlay",
+              "layoutPosition": "absolute",
+              "width": 1440,
+              "height": 900,
+              "fill": "$overlay",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "gNq5p",
+                  "name": "Dialog",
+                  "width": 480,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$popover",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 20,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "kgHpm",
+                      "name": "Dialog Text",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "cGpGJ",
+                          "name": "Dialog Title",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Add a custom domain"
+                        },
+                        {
+                          "type": "text",
+                          "id": "eogpe",
+                          "name": "Dialog Body",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "Choose a name under example.com. The DNS record and HTTPS are set up for you.",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "g4AWX",
+                      "type": "ref",
+                      "ref": "gT7Un",
+                      "name": "Domain Field",
+                      "width": "fill_container",
+                      "descendants": {
+                        "RuNcy": {
+                          "content": "Domain"
+                        },
+                        "tp12T": {
+                          "type": "frame",
+                          "id": "FTfR1",
+                          "name": "Input",
+                          "width": "fill_container",
+                          "height": 36,
+                          "stroke": "$ring",
+                          "strokeWidth": 2,
+                          "strokeAlignment": "inner",
+                          "cornerRadius": "$radius",
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "C2KRIa",
+                              "name": "Value",
+                              "width": "fill_container",
+                              "fill": "$foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.43,
+                              "content": "portfolio",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "ZC6UV",
+                              "name": "Suffix",
+                              "fill": "$muted-foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.43,
+                              "content": ".example.com"
+                            }
+                          ]
+                        },
+                        "CFXtg": {
+                          "content": "my-portfolio.example.com keeps working too."
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ypk8N",
+                      "name": "Dialog Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "id": "s7M0A",
+                          "type": "ref",
+                          "ref": "Rmtc3",
+                          "name": "Cancel Button",
+                          "variant": {
+                            "variant": "outline"
+                          },
+                          "descendants": {
+                            "spJrY": {
+                              "content": "Cancel"
+                            }
+                          }
+                        },
+                        {
+                          "id": "zIA3O",
+                          "type": "ref",
+                          "ref": "Rmtc3",
+                          "name": "Add custom domain Button",
+                          "variant": {
+                            "variant": "primary"
+                          },
+                          "descendants": {
+                            "XCI4I": {
+                              "content": "Add custom domain"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "zZhxN",
+          "x": 7600,
+          "y": 3400,
+          "name": "Vercel Dialog / Remove Custom Domain",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1440,
+          "height": 1391,
+          "fill": "$canvas",
+          "clip": true,
+          "children": [
+            {
+              "id": "ZKXhB",
+              "type": "ref",
+              "ref": "OLyzy",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "variant": {
+                "page": "settings"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "Nw4q7",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "R3q3ry",
+                  "name": "Top Bar",
+                  "width": "fill_container",
+                  "height": 56,
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "padding": [
+                    0,
+                    32
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "TMKva",
+                      "name": "Site Switcher",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "rK1s2",
+                          "name": "Switcher Label",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "My portfolio"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "fiAeq",
+                          "name": "chevrons-up-down icon",
+                          "width": 14,
+                          "height": 14,
+                          "library": "lucide",
+                          "icon": "chevrons-up-down",
+                          "fill": "$muted-foreground"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "a4xXxI",
+                      "name": "Breadcrumb",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lQmAz",
+                          "name": "Crumb Settings",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Settings"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "AC7o4",
+                      "name": "Top Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "i948hq",
+                          "name": "Empty",
+                          "width": 1,
+                          "height": 1,
+                          "layout": "none"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "xrM17",
+                  "name": "Content",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 24,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "p8DAD9",
+                      "name": "Page Title",
+                      "fill": "$foreground",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 24,
+                      "fontWeight": "600",
+                      "lineHeight": 1.33,
+                      "content": "Settings"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KmGGp",
+                      "name": "Source Section",
+                      "width": "fill_container",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "$card",
+                      "cornerRadius": 8,
+                      "layout": "vertical",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "txBA0",
+                          "name": "Source Body",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "padding": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "PMO19",
+                              "name": "Source Intro",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "dTKCH",
+                                  "name": "Source Title",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 16,
+                                  "fontWeight": "500",
+                                  "lineHeight": 1.43,
+                                  "content": "Source"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "jgcAB",
+                                  "name": "Source Description",
+                                  "width": "fill_container",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "The repository and branch this site deploys from.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "ZeOKe",
+                              "type": "ref",
+                              "ref": "gT7Un",
+                              "name": "Repository Field",
+                              "width": 480,
+                              "descendants": {
+                                "RuNcy": {
+                                  "content": "Repository"
+                                },
+                                "tp12T": {
+                                  "height": 48,
+                                  "padding": [
+                                    0,
+                                    8,
+                                    0,
+                                    12
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "Kyp7L",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "pZovi",
+                                      "name": "Repository Name",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "example/my-portfolio"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "wzMcF",
+                                      "name": "Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "id": "o11Wk7",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Change Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Change"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                "CFXtg": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "aa69w",
+                              "type": "ref",
+                              "ref": "gT7Un",
+                              "name": "Production branch Field",
+                              "width": 480,
+                              "descendants": {
+                                "RuNcy": {
+                                  "content": "Production branch"
+                                },
+                                "JrYYh": {
+                                  "content": "main"
+                                },
+                                "CFXtg": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "X2ILb",
+                          "name": "Card Footer",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "fill": "$canvas",
+                          "gap": 8,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "V8HMx",
+                              "name": "Footer Note",
+                              "width": "fill_container",
+                              "fill": "$muted-foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.43,
+                              "content": "Changes apply from the next deployment.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "EMwXB",
+                              "type": "ref",
+                              "ref": "Rmtc3",
+                              "name": "Save source Button",
+                              "variant": {
+                                "variant": "outline"
+                              },
+                              "descendants": {
+                                "spJrY": {
+                                  "content": "Save source"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ChQkj",
+                      "name": "Environment variables Section",
+                      "width": "fill_container",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "$card",
+                      "cornerRadius": 8,
+                      "layout": "vertical",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "yan1j",
+                          "name": "Environment variables Body",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "padding": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "yQJ2e",
+                              "name": "Environment variables Intro",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "SVdVW",
+                                  "name": "Environment variables Title",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 16,
+                                  "fontWeight": "500",
+                                  "lineHeight": 1.43,
+                                  "content": "Environment variables"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "R8CfQ",
+                                  "name": "Environment variables Description",
+                                  "width": "fill_container",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "A saved value can be replaced or deleted, never shown.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "jNLpk",
+                              "name": "Variable List",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "E9GD5",
+                                  "name": "CONTACT_EMAIL Row",
+                                  "width": "fill_container",
+                                  "height": 52,
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "cvoWV",
+                                      "name": "Variable Name",
+                                      "width": 260,
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "CONTACT_EMAIL",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "wNkfY",
+                                      "name": "Hidden Value",
+                                      "width": "fill_container",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "••••••••",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "id": "tglNU",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Replace Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Replace"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "iPQWs",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Delete Button",
+                                      "variant": {
+                                        "variant": "destructive"
+                                      },
+                                      "descendants": {
+                                        "QOGzl": {
+                                          "content": "Delete"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "cOEFf",
+                                  "name": "GITHUB_TOKEN Row",
+                                  "width": "fill_container",
+                                  "height": 52,
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "m1CSFh",
+                                      "name": "Variable Name",
+                                      "width": 260,
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "GITHUB_TOKEN",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "SoYmM",
+                                      "name": "Hidden Value",
+                                      "width": "fill_container",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "••••••••",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "id": "d4Est",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Replace Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Replace"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "P511l3",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Delete Button",
+                                      "variant": {
+                                        "variant": "destructive"
+                                      },
+                                      "descendants": {
+                                        "QOGzl": {
+                                          "content": "Delete"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "pGz0s",
+                                  "name": "SITE_URL Row",
+                                  "width": "fill_container",
+                                  "height": 52,
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Zz5xK",
+                                      "name": "Variable Name",
+                                      "width": 260,
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "SITE_URL",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "z0KmUB",
+                                      "name": "Hidden Value",
+                                      "width": "fill_container",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "••••••••",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "id": "Ka82Q",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Replace Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Replace"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "ilhUU",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Delete Button",
+                                      "variant": {
+                                        "variant": "destructive"
+                                      },
+                                      "descendants": {
+                                        "QOGzl": {
+                                          "content": "Delete"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iYjJJ",
+                              "name": "New Variable",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "lncS1",
+                                  "name": "Variable name Field",
+                                  "width": 260,
+                                  "layout": "vertical",
+                                  "gap": 8,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "k0EVCN",
+                                      "name": "Variable name Label",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "Variable name"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "dv2h3",
+                                      "name": "Variable name Input",
+                                      "width": "fill_container",
+                                      "height": 36,
+                                      "stroke": "$input",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "fill": "$card",
+                                      "cornerRadius": 8,
+                                      "padding": [
+                                        0,
+                                        12
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "D8BFc",
+                                          "name": "Placeholder",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-mono",
+                                          "fontSize": 13,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "API_KEY"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "sbgjm",
+                                  "name": "Value Field",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 8,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "UniIM",
+                                      "name": "Value Label",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "Value"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "gRZ8R",
+                                      "name": "Value Input",
+                                      "width": "fill_container",
+                                      "height": 36,
+                                      "stroke": "$input",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "fill": "$card",
+                                      "cornerRadius": 8,
+                                      "padding": [
+                                        0,
+                                        12
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "yhtsq",
+                                          "name": "Placeholder",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Value"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "VLIsp",
+                          "name": "Card Footer",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "fill": "$canvas",
+                          "gap": 8,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "qtznC",
+                              "name": "Footer Note",
+                              "width": "fill_container",
+                              "fill": "$muted-foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.43,
+                              "content": "Saved. Deploy to use the new value.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "W94NpO",
+                              "type": "ref",
+                              "ref": "Rmtc3",
+                              "name": "Add variable Button",
+                              "variant": {
+                                "variant": "outline"
+                              },
+                              "descendants": {
+                                "spJrY": {
+                                  "content": "Add variable"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Z7kKx",
+                      "name": "Domains Section",
+                      "width": "fill_container",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "$card",
+                      "cornerRadius": 8,
+                      "layout": "vertical",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Ow9yB",
+                          "name": "Domains Body",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "padding": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "XWaRG",
+                              "name": "Domains Intro",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "v9Rlz",
+                                  "name": "Domains Title",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 16,
+                                  "fontWeight": "500",
+                                  "lineHeight": 1.43,
+                                  "content": "Domains"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "cCqNV",
+                                  "name": "Domains Description",
+                                  "width": "fill_container",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "The site's address, and any custom domains that point to it.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IsByL",
+                              "name": "my-portfolio.example.com Row",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                14,
+                                0,
+                                0,
+                                0
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "p8Zfb",
+                                  "name": "Domain",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "qyeyS",
+                                      "name": "Domain Name",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "my-portfolio.example.com"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "yUDsb",
+                                      "name": "Domain Kind",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Site address"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "C3z94",
+                                  "name": "Domain State",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "SQmfj",
+                                      "name": "check icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "check",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "PANtz",
+                                      "name": "State Label",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Ready"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "P5d52",
+                              "name": "portfolio.example.com Row",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "gap": 16,
+                              "padding": [
+                                14,
+                                0,
+                                0,
+                                0
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "ca8mb",
+                                  "name": "Domain",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "uB0wH",
+                                      "name": "Domain Name",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "portfolio.example.com"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "c0S0c7",
+                                      "name": "Domain Kind",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Custom domain"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "GY736",
+                                  "name": "Domain State",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "EN8Xg",
+                                      "name": "loader-circle icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "loader-circle",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "C7rH3v",
+                                      "name": "State Label",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Setting up"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "CYsR8",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Remove Button",
+                                  "variant": {
+                                    "variant": "destructive"
+                                  },
+                                  "descendants": {
+                                    "QOGzl": {
+                                      "content": "Remove"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ciLBZ",
+                          "name": "Card Footer",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "fill": "$canvas",
+                          "gap": 8,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "K7jzRo",
+                              "name": "Footer Note",
+                              "width": "fill_container",
+                              "fill": "$muted-foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.43,
+                              "content": "DNS records and HTTPS are set up for you.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "oIyQo",
+                              "type": "ref",
+                              "ref": "Rmtc3",
+                              "name": "Add custom domain Button",
+                              "variant": {
+                                "variant": "outline"
+                              },
+                              "descendants": {
+                                "spJrY": {
+                                  "content": "Add custom domain"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "T5qRf",
+                      "name": "Delete site Section",
+                      "width": "fill_container",
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "$card",
+                      "cornerRadius": 8,
+                      "layout": "vertical",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "j3VvdQ",
+                          "name": "Delete site Body",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "padding": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "GQXdM",
+                              "name": "Delete site Intro",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "iz8U8",
+                                  "name": "Delete site Title",
+                                  "fill": "$foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 16,
+                                  "fontWeight": "500",
+                                  "lineHeight": 1.43,
+                                  "content": "Delete site"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "WiYvn",
+                                  "name": "Delete site Description",
+                                  "width": "fill_container",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "This removes the site, its address, environment variables and all deployments. The GitHub repository is not affected.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "QMofh",
+                          "name": "Card Footer",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": {
+                            "top": 1
+                          },
+                          "strokeAlignment": "inner",
+                          "fill": "$canvas",
+                          "gap": 8,
+                          "padding": [
+                            12,
+                            20
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Ubftu",
+                              "name": "Footer Note",
+                              "width": "fill_container",
+                              "fill": "$muted-foreground",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.43,
+                              "content": "This cannot be undone.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "uvY3V",
+                              "type": "ref",
+                              "ref": "Rmtc3",
+                              "name": "Delete site Button",
+                              "variant": {
+                                "variant": "destructive"
+                              },
+                              "descendants": {
+                                "QOGzl": {
+                                  "content": "Delete site"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "I7GvFJ",
+              "x": 0,
+              "y": 0,
+              "name": "Overlay",
+              "layoutPosition": "absolute",
+              "width": 1440,
+              "height": 1391,
+              "fill": "$overlay",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "c0xQM",
+                  "name": "Dialog",
+                  "width": 440,
+                  "stroke": "$border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "$popover",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "jRDS4",
+                      "name": "Dialog Text",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "b2c6j",
+                          "name": "Dialog Title",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Remove portfolio.example.com?"
+                        },
+                        {
+                          "type": "text",
+                          "id": "erXDh",
+                          "name": "Dialog Body",
+                          "width": "fill_container",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "Links to it will stop working, and its DNS record is deleted. My portfolio stays online at my-portfolio.example.com.",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "x8dpqn",
+                      "name": "Dialog Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "id": "A67gqX",
+                          "type": "ref",
+                          "ref": "Rmtc3",
+                          "name": "Cancel Button",
+                          "variant": {
+                            "variant": "outline"
+                          },
+                          "descendants": {
+                            "spJrY": {
+                              "content": "Cancel"
+                            }
+                          }
+                        },
+                        {
+                          "id": "uVVVw",
+                          "type": "ref",
+                          "ref": "Rmtc3",
+                          "name": "Remove Button",
+                          "variant": {
+                            "variant": "destructive"
+                          },
+                          "descendants": {
+                            "QOGzl": {
+                              "content": "Remove"
+                            }
+                          }
                         }
                       ]
                     }

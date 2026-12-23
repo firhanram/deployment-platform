@@ -63,7 +63,6 @@ const addDomainError = (siteId: string, name: string) =>
 layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
   it.effect("adds a custom domain under the sites' zone and lists it", () =>
     Effect.gen(function* () {
-      const client = yield* makeClient;
       const site = yield* createSite("My Portfolio");
 
       const domain = yield* addDomain(site.id, " Portfolio ");

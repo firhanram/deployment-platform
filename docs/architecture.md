@@ -111,13 +111,13 @@ stateDiagram-v2
 
 A deployment fails when:
 
-| Step         | Condition                                                          |
-| ------------ | ------------------------------------------------------------------ |
-| Clone        | Git exits with an error                                            |
-| Build        | The build exits with a non-zero code or exceeds 15 minutes         |
-| Start        | `docker run` fails, or the container stops or restarts             |
-| Health check | No response below 500 within 60 seconds, or Caddy refuses routes   |
-| Any          | No heartbeat for a few minutes; a Cron Trigger checks every minute |
+| Step         | Condition                                                        |
+| ------------ | ---------------------------------------------------------------- |
+| Clone        | Git exits with an error                                          |
+| Build        | The build exits with a non-zero code or exceeds 15 minutes       |
+| Start        | `docker run` fails, or the container stops or restarts           |
+| Health check | No response below 500 within 60 seconds, or Caddy refuses routes |
+| Any          | No heartbeat for 3 minutes; a Cron Trigger checks every minute   |
 
 ## Building sites
 
@@ -240,6 +240,7 @@ erDiagram
 | Path                             | Caller          | Protection                                         |
 | -------------------------------- | --------------- | -------------------------------------------------- |
 | `/api/sites`, `/api/deployments` | Owner's browser | Access login; Worker checks the owner's email      |
+| `/api/agent-status`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/repositories`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/agent/*`                   | Agent           | Access service token; Worker checks its Client ID  |
 | `/api/webhooks/github`           | GitHub          | Access bypass; Worker checks the webhook signature |

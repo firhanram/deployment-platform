@@ -22,8 +22,7 @@ export const toSlug = (name: string) =>
     .replace(/^-+|-+$/g, "");
 
 // Sites share the dashboard's zone: dash.example.com serves the dashboard and
-// garden-journal.example.com a site. Replaced by the stored address once #8
-// creates DNS records.
+// garden-journal.example.com a site. Used before the stored address is known.
 export function addressDomain(dashboardHostname: string): string {
   const dot = dashboardHostname.indexOf(".");
   return dot === -1 ? dashboardHostname : dashboardHostname.slice(dot + 1);

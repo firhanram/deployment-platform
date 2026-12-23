@@ -5,12 +5,15 @@ import { DeploymentTrack } from "@/features/deployments/components/deployment-tr
 import { StatusLabel } from "@/features/deployments/components/status-label";
 import { useLatestDeployment } from "@/features/deployments/hooks/use-latest-deployment";
 import { deploymentSource } from "@/features/deployments/model/deployment";
+import { AddressFailure } from "@/features/domains/components/address-failure";
+import { useSiteAddress } from "@/features/domains/hooks/use-site-address";
 import { useNow } from "@/lib/use-now";
 import { type Site, siteAddress } from "../model/site";
 
 export function SiteCard({ site, domain }: { site: Site; domain: string }) {
   const latest = useLatestDeployment(site.id);
   const now = useNow();
+  const address = useSiteAddress(site.id);
 
   return (
     <article className="flex h-full flex-col gap-3.5 rounded-lg border bg-card p-5">
@@ -32,11 +35,14 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
             </Link>
           </h3>
           <p className="truncate text-muted-foreground">
-            {siteAddress(site.slug, domain)}
+            {address?.hostname ?? siteAddress(site.slug, domain)}
           </p>
         </div>
         {latest.deployment && <StatusLabel status={latest.deployment.status} />}
       </div>
+      {address?.status === "failed" && (
+        <AddressFailure address={address} siteName={site.name} />
+      )}
       <div aria-live="polite" className="text-sm">
         {latest.deployment ? (
           <div className="space-y-1">

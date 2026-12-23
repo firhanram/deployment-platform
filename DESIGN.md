@@ -98,7 +98,7 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 
 - The product name, then **Find a site**, which `F` focuses.
 - On the sites pages: Sites, then every site with its status icon. The icon has a text equivalent for screen readers.
-- On a site's pages: All sites, Overview, Deployments, Environment variables, Domains and Settings. Environment variables and Domains link to their sections of the settings page.
+- On a site's pages: All sites, Overview, Deployments, Domains and Settings. Domains links to its section of the settings page.
 - The agent's connection state stays at the bottom.
 - Below 1024 px the sidebar is hidden, and a menu button in the top bar opens it.
 
@@ -274,9 +274,10 @@ One field, which has focus, takes the name, and `.example.com` is fixed beside i
 Sections on one page, each a card saved separately from its footer:
 
 1. **Source:** repository and production branch. **Change** opens the same repository list as [adding a site](#add-a-site), in a dialog.
-2. **Environment variables:** names with hidden values. A saved value can be replaced or deleted, never shown. After saving: "Saved. Deploy to use the new value."
-3. **Domains:** the site's address, and in v2 custom domains with their state. **Add custom domain** opens the [same dialog](#add-a-custom-domain) as the site page. **Remove** appears only on custom domains, in any state, because the site's address always stays. It asks for confirmation, names the domain and says which address keeps working. Each **Remove** button is announced with its domain.
-4. **Delete site:** what will be removed, confirmed by typing the site's name
+2. **Domains:** the site's address, and in v2 custom domains with their state. **Add custom domain** opens the [same dialog](#add-a-custom-domain) as the site page. **Remove** appears only on custom domains, in any state, because the site's address always stays. It asks for confirmation, names the domain and says which address keeps working. Each **Remove** button is announced with its domain.
+3. **Delete site:** what will be removed, confirmed by typing the site's name
+
+Environment variables are postponed. `design/dashboard.pen` still draws their section, their sidebar link and their mention in the delete confirmation. Leave all three out until the feature is planned again.
 
 ## States
 

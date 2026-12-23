@@ -56,7 +56,7 @@ The agent opens every connection between the two sides. Nothing connects to the 
 | `apps/server`        | API, job queue, DNS records                                        | Worker               |
 | `packages/agent-api` | API definition shared by server and agent                          | Library              |
 | `apps/agent`         | Clones, builds, runs and routes sites                              | VPS, under `systemd` |
-| D1                   | Sites, deployments, jobs, domains, environment variables, previews | Cloudflare           |
+| D1                   | Sites, deployments, jobs, domains, previews                        | Cloudflare           |
 | Durable Object       | Live and stored logs, one per deployment                           | Cloudflare           |
 | Browser Run          | Takes pictures of live sites                                       | Cloudflare           |
 | Caddy                | Hostname routing and HTTPS certificates                            | VPS                  |
@@ -125,7 +125,6 @@ A deployment fails when:
 erDiagram
   sites ||--o{ deployments : has
   sites ||--o{ domains : has
-  sites ||--o{ env_vars : has
   sites ||--o{ jobs : has
   deployments |o--o{ jobs : "is carried out by"
   deployments ||--o{ deployment_steps : "goes through"
@@ -184,11 +183,6 @@ erDiagram
     text dnsRecordId
     text status
   }
-  env_vars {
-    text siteId PK, FK
-    text name PK
-    text encryptedValue
-  }
 ```
 
 - `jobs` is separate from `deployments` because removing a site or setting a domain is work for the agent but not a deployment.
@@ -198,7 +192,6 @@ erDiagram
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains, each with its own DNS record.
-- Environment variables are encrypted with a key held as a Worker secret.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
 
 ## API
@@ -310,7 +303,6 @@ The owner can give a site more names under the platform's own domain, such as `p
 
 | Secret                                                | Stored in                      |
 | ----------------------------------------------------- | ------------------------------ |
-| Environment variable encryption key                   | Worker secret                  |
 | DNS API token, limited to DNS edits on one zone       | Worker secret                  |
 | GitHub webhook secret                                 | Worker secret                  |
 | GitHub App private key                                | Worker secret                  |
@@ -324,9 +316,10 @@ Decide these before building the feature they affect.
 | Question                                                                                        | Affects               |
 | ----------------------------------------------------------------------------------------------- | --------------------- |
 | Does a site need its own Dockerfile, or does the agent supply one for static and Node.js sites? | Building sites        |
-| Are a site's environment variables available during its build, or only when it runs?            | Environment variables |
 | How many old images are kept for rollback?                                                      | Rollback              |
 
 ## Later ideas
 
 Failure notifications, gVisor for builds, preview deployments per branch, and CPU and memory usage per site.
+
+**Environment variables per site** are postponed, so sites that need them cannot be configured from the dashboard yet. The plan so far is to store them in D1, encrypted with a key held as a Worker secret. Still to decide: are they available during a site's build, or only when it runs?

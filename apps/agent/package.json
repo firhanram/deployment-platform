@@ -1,0 +1,22 @@
+{
+  "name": "@dp/agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/main.js --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dp/agent-api": "workspace:*",
+    "@effect/platform-node": "^4.2.1",
+    "effect": "^4.2.1"
+  },
+  "devDependencies": {
+    "@effect/vitest": "^4.2.1",
+    "@types/node": "24",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

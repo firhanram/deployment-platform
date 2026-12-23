@@ -39,6 +39,7 @@ flowchart LR
   Browser -->|HTTPS| Caddy
   Agent -->|claim jobs, report status, send logs| Access
   GitHub -->|signed push webhook| Worker
+  Worker -->|list repositories| GitHub
   Agent -->|clone| GitHub
   Agent --> Docker
   Agent -->|set routes| Caddy
@@ -203,6 +204,7 @@ erDiagram
 | Path                             | Caller          | Protection                                         |
 | -------------------------------- | --------------- | -------------------------------------------------- |
 | `/api/sites`, `/api/deployments` | Owner's browser | Access login; Worker checks the owner's email      |
+| `/api/repositories`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/agent/*`                   | Agent           | Access service token; Worker checks its Client ID  |
 | `/api/webhooks/github`           | GitHub          | Access bypass; Worker checks the webhook signature |
 
@@ -215,6 +217,15 @@ Agent endpoints:
 | `POST /api/agent/jobs/:id/steps`      | Report that a step started or finished, with the commit after cloning |
 | `POST /api/agent/jobs/:id/result`     | Report success, or the failed step and reason                         |
 | `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                    |
+
+## Repositories
+
+The owner chooses a site's repository from a list instead of typing its URL. The list comes from a private GitHub App installed on the owner's account. The reasons are in [ADR 0008](./adr/0008-connect-to-github-with-a-github-app.md).
+
+- `GET /api/repositories` asks GitHub for the repositories the app is installed on, reading every page of results and sorting them by last push. It returns each one's full name, default branch, whether it is private and when it was last pushed to. Nothing is stored in D1.
+- The Worker signs a short-lived request with the app's private key and exchanges it for an installation token, limited to reading metadata. Neither is ever sent to the browser.
+- `sites.repository` holds the full name, such as `example/garden-journal`. When a site is created or its source changes, the Worker checks that the app can access that repository.
+- Appearing in the list does not let the agent deploy a repository. The agent still checks its own list on the VPS, so a new repository must be allowed there too.
 
 ## Live logs
 
@@ -286,6 +297,7 @@ Records are DNS only, not proxied, so Caddy can get certificates without extra s
 | Environment variable encryption key                   | Worker secret                  |
 | DNS API token, limited to DNS edits on one zone       | Worker secret                  |
 | GitHub webhook secret                                 | Worker secret                  |
+| GitHub App private key                                | Worker secret                  |
 | Access service token                                  | Agent settings file on the VPS |
 | GitHub read-only token, only for private repositories | Agent settings file on the VPS |
 

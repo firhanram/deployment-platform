@@ -31229,7 +31229,7 @@
                         {
                           "type": "frame",
                           "id": "e09Sa",
-                          "name": "Add Site Form",
+                          "name": "Repository Picker",
                           "width": "fill_container",
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -31241,119 +31241,665 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "v0TAny",
-                              "name": "Form Body",
+                              "id": "R2j3N",
+                              "name": "Picker Header",
                               "width": "fill_container",
                               "layout": "vertical",
-                              "gap": 20,
-                              "padding": 24,
+                              "gap": 16,
+                              "padding": [
+                                20,
+                                24
+                              ],
                               "children": [
                                 {
-                                  "id": "GxRbw",
-                                  "type": "ref",
-                                  "ref": "gT7Un",
-                                  "name": "Name Field",
+                                  "type": "frame",
+                                  "id": "aqdXw",
+                                  "name": "Picker Intro",
                                   "width": "fill_container",
-                                  "descendants": {
-                                    "RuNcy": {
-                                      "content": "Name"
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "z4HKqo",
+                                      "name": "Picker Title",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 16,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "Choose a repository"
                                     },
-                                    "tp12T": {
-                                      "stroke": "$ring",
-                                      "strokeWidth": 2
-                                    },
-                                    "JrYYh": {
-                                      "content": "Garden journal"
-                                    },
-                                    "CFXtg": {
-                                      "content": "Address: garden-journal.example.com"
+                                    {
+                                      "type": "text",
+                                      "id": "d2viO",
+                                      "name": "Picker Description",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "From your GitHub account, most recently updated first."
                                     }
-                                  }
-                                },
-                                {
-                                  "id": "tUupq",
-                                  "type": "ref",
-                                  "ref": "gT7Un",
-                                  "name": "Repository Field",
-                                  "width": "fill_container",
-                                  "descendants": {
-                                    "RuNcy": {
-                                      "content": "Repository"
-                                    },
-                                    "JrYYh": {
-                                      "content": "github.com/example/garden-journal"
-                                    },
-                                    "CFXtg": {
-                                      "content": "The GitHub repository to deploy from.",
-                                      "enabled": false
-                                    }
-                                  }
-                                },
-                                {
-                                  "id": "U5DDHd",
-                                  "type": "ref",
-                                  "ref": "gT7Un",
-                                  "name": "Production branch Field",
-                                  "width": "fill_container",
-                                  "descendants": {
-                                    "RuNcy": {
-                                      "content": "Production branch"
-                                    },
-                                    "JrYYh": {
-                                      "content": "main"
-                                    },
-                                    "CFXtg": {
-                                      "enabled": false
-                                    }
-                                  }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
-                                  "id": "l54Px",
-                                  "name": "Form Actions",
+                                  "id": "XqZ6f",
+                                  "name": "Repository Search",
                                   "width": "fill_container",
-                                  "stroke": "$border",
+                                  "height": 36,
+                                  "stroke": "$ring",
+                                  "strokeWidth": 2,
                                   "strokeAlignment": "inner",
-                                  "fill": "#00000000",
-                                  "gap": 8,
+                                  "cornerRadius": "$radius",
+                                  "gap": 10,
                                   "padding": [
-                                    4,
                                     0,
-                                    0,
-                                    0
+                                    12
                                   ],
-                                  "justifyContent": "end",
                                   "alignItems": "center",
                                   "children": [
                                     {
-                                      "id": "Rmb6V",
+                                      "type": "icon",
+                                      "id": "UItrm",
+                                      "name": "search icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "search",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "w6bH5",
+                                      "name": "Search Placeholder",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Search repositories"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "yT9DZ",
+                              "name": "Repository List",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "ZZkM4",
+                                  "name": "garden-journal Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "u0poEb",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "vHQEc",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "FTX7e",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Vkwjq",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "garden-journal"
+                                            },
+                                            {
+                                              "type": "icon",
+                                              "id": "H7I00N",
+                                              "name": "lock icon",
+                                              "width": 14,
+                                              "height": 14,
+                                              "library": "lucide",
+                                              "icon": "lock",
+                                              "fill": "$muted-foreground"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "zB8L3",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 2 hours ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "kIOxI",
                                       "type": "ref",
                                       "ref": "Rmtc3",
-                                      "name": "Cancel Button",
+                                      "name": "Choose Button",
                                       "variant": {
                                         "variant": "outline"
                                       },
                                       "descendants": {
                                         "spJrY": {
-                                          "content": "Cancel"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "URome",
-                                      "type": "ref",
-                                      "ref": "Rmtc3",
-                                      "name": "Add site Button",
-                                      "variant": {
-                                        "variant": "primary"
-                                      },
-                                      "descendants": {
-                                        "XCI4I": {
-                                          "content": "Add site"
+                                          "content": "Choose"
                                         }
                                       }
                                     }
                                   ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "LiHqT",
+                                  "name": "recipes Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "ReFeD",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GvXcV",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "Gvb9d",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "rXe3o",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "recipes"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "aXcMJ",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated yesterday"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "t2amI5",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "m3AgE",
+                                  "name": "my-portfolio Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "s2U39",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GuCzX",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "Y7Imtn",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "RMNWX",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "my-portfolio"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "lSzU2",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 3 days ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "xMkZa",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "e9g1DG",
+                                  "name": "notes Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "DJ8MB",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "vlwu3",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "AISpK",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "XhY5G",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "notes"
+                                            },
+                                            {
+                                              "type": "icon",
+                                              "id": "IXGVT",
+                                              "name": "lock icon",
+                                              "width": 14,
+                                              "height": 14,
+                                              "library": "lucide",
+                                              "icon": "lock",
+                                              "fill": "$muted-foreground"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "DX9SG",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 5 days ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "o8RKx",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "rnpe0",
+                                  "name": "photo-archive Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "qfpfi",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "NckNs",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "J3jms",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "VrMmm",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "photo-archive"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "d10cO",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 2 weeks ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "M7sbtH",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "yqepN",
+                                  "name": "reading-list Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "h7nzW6",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "beGGH",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "QpiOs",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "zqOer",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "reading-list"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "tMIGn",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated last month"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "u7nkqX",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "qxxPy",
+                              "name": "Card Footer",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "fill": "$canvas",
+                              "padding": [
+                                12,
+                                24
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "q7F58m",
+                                  "name": "Repository Count",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "6 repositories"
+                                },
+                                {
+                                  "id": "F8TPw",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Cancel Button",
+                                  "variant": {
+                                    "variant": "outline"
+                                  },
+                                  "descendants": {
+                                    "spJrY": {
+                                      "content": "Cancel"
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -31377,7 +31923,7 @@
             "mode": "light"
           },
           "width": 1440,
-          "height": 1470,
+          "height": 1482,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -31572,8 +32118,58 @@
                                 "RuNcy": {
                                   "content": "Repository"
                                 },
-                                "JrYYh": {
-                                  "content": "github.com/example/my-portfolio"
+                                "tp12T": {
+                                  "height": 48,
+                                  "padding": [
+                                    0,
+                                    8,
+                                    0,
+                                    12
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "r3E5om",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "WtU8c",
+                                      "name": "Repository Name",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "example/my-portfolio"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "ARPHR",
+                                      "name": "Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "id": "osdkj",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Change Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Change"
+                                        }
+                                      }
+                                    }
+                                  ]
                                 },
                                 "CFXtg": {
                                   "enabled": false
@@ -40153,7 +40749,7 @@
                         {
                           "type": "frame",
                           "id": "ywkWr",
-                          "name": "Add Site Form",
+                          "name": "Repository Picker",
                           "width": "fill_container",
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -40165,119 +40761,665 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "iSMSD",
-                              "name": "Form Body",
+                              "id": "f3MSGK",
+                              "name": "Picker Header",
                               "width": "fill_container",
                               "layout": "vertical",
-                              "gap": 20,
-                              "padding": 24,
+                              "gap": 16,
+                              "padding": [
+                                20,
+                                24
+                              ],
                               "children": [
                                 {
-                                  "id": "C0RRUj",
-                                  "type": "ref",
-                                  "ref": "gT7Un",
-                                  "name": "Name Field",
+                                  "type": "frame",
+                                  "id": "t2AIQz",
+                                  "name": "Picker Intro",
                                   "width": "fill_container",
-                                  "descendants": {
-                                    "RuNcy": {
-                                      "content": "Name"
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "mxLyG",
+                                      "name": "Picker Title",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 16,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "Choose a repository"
                                     },
-                                    "tp12T": {
-                                      "stroke": "$ring",
-                                      "strokeWidth": 2
-                                    },
-                                    "JrYYh": {
-                                      "content": "Garden journal"
-                                    },
-                                    "CFXtg": {
-                                      "content": "Address: garden-journal.example.com"
+                                    {
+                                      "type": "text",
+                                      "id": "CNpxB",
+                                      "name": "Picker Description",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "From your GitHub account, most recently updated first."
                                     }
-                                  }
-                                },
-                                {
-                                  "id": "JFfzM",
-                                  "type": "ref",
-                                  "ref": "gT7Un",
-                                  "name": "Repository Field",
-                                  "width": "fill_container",
-                                  "descendants": {
-                                    "RuNcy": {
-                                      "content": "Repository"
-                                    },
-                                    "JrYYh": {
-                                      "content": "github.com/example/garden-journal"
-                                    },
-                                    "CFXtg": {
-                                      "content": "The GitHub repository to deploy from.",
-                                      "enabled": false
-                                    }
-                                  }
-                                },
-                                {
-                                  "id": "Si5mw",
-                                  "type": "ref",
-                                  "ref": "gT7Un",
-                                  "name": "Production branch Field",
-                                  "width": "fill_container",
-                                  "descendants": {
-                                    "RuNcy": {
-                                      "content": "Production branch"
-                                    },
-                                    "JrYYh": {
-                                      "content": "main"
-                                    },
-                                    "CFXtg": {
-                                      "enabled": false
-                                    }
-                                  }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
-                                  "id": "qTFqR",
-                                  "name": "Form Actions",
+                                  "id": "tkh7y",
+                                  "name": "Repository Search",
                                   "width": "fill_container",
-                                  "stroke": "$border",
+                                  "height": 36,
+                                  "stroke": "$ring",
+                                  "strokeWidth": 2,
                                   "strokeAlignment": "inner",
-                                  "fill": "#00000000",
-                                  "gap": 8,
+                                  "cornerRadius": "$radius",
+                                  "gap": 10,
                                   "padding": [
-                                    4,
                                     0,
-                                    0,
-                                    0
+                                    12
                                   ],
-                                  "justifyContent": "end",
                                   "alignItems": "center",
                                   "children": [
                                     {
-                                      "id": "YPsAB",
+                                      "type": "icon",
+                                      "id": "qrSlX",
+                                      "name": "search icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "search",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "yvpcf",
+                                      "name": "Search Placeholder",
+                                      "fill": "$muted-foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.43,
+                                      "content": "Search repositories"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "drAso",
+                              "name": "Repository List",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "pAaqu",
+                                  "name": "garden-journal Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "ufuud",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "iuZC3",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "i02B0",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "ErQ0N",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "garden-journal"
+                                            },
+                                            {
+                                              "type": "icon",
+                                              "id": "OnYjJ",
+                                              "name": "lock icon",
+                                              "width": 14,
+                                              "height": 14,
+                                              "library": "lucide",
+                                              "icon": "lock",
+                                              "fill": "$muted-foreground"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "vAtZt",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 2 hours ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "wLEXC",
                                       "type": "ref",
                                       "ref": "Rmtc3",
-                                      "name": "Cancel Button",
+                                      "name": "Choose Button",
                                       "variant": {
                                         "variant": "outline"
                                       },
                                       "descendants": {
                                         "spJrY": {
-                                          "content": "Cancel"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "cONv4",
-                                      "type": "ref",
-                                      "ref": "Rmtc3",
-                                      "name": "Add site Button",
-                                      "variant": {
-                                        "variant": "primary"
-                                      },
-                                      "descendants": {
-                                        "XCI4I": {
-                                          "content": "Add site"
+                                          "content": "Choose"
                                         }
                                       }
                                     }
                                   ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "W4QDT",
+                                  "name": "recipes Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "tjZeD",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "c0qzVh",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "nHKWe",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "rKgbz",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "recipes"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "I2mbf",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated yesterday"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "xfimy",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "spMlE",
+                                  "name": "my-portfolio Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "AeJHi",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "xskXp",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "S78NGX",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "CNW1C",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "my-portfolio"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "O15acX",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 3 days ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "jpWXN",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "rkGaS",
+                                  "name": "notes Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "NjCoW",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "RA5I6",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "yX1c3",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "BCoen",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "notes"
+                                            },
+                                            {
+                                              "type": "icon",
+                                              "id": "W5oFeL",
+                                              "name": "lock icon",
+                                              "width": 14,
+                                              "height": 14,
+                                              "library": "lucide",
+                                              "icon": "lock",
+                                              "fill": "$muted-foreground"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "dUQCn",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 5 days ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "DYstu",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "XeoqZ",
+                                  "name": "photo-archive Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "iSuob",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "FnL6b",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "jv5kF",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "oPK8x",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "photo-archive"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "WNlUk",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated 2 weeks ago"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "cWLFi",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "fOC34",
+                                  "name": "reading-list Row",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeWidth": {
+                                    "top": 1
+                                  },
+                                  "strokeAlignment": "inner",
+                                  "gap": 12,
+                                  "padding": [
+                                    12,
+                                    24
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "MysH0",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "i0Qexr",
+                                      "name": "Repository Details",
+                                      "width": "fill_container",
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "R6Lgf",
+                                          "name": "Repository Name Row",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "voJsM",
+                                              "name": "Repository Name",
+                                              "fill": "$foreground",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 14,
+                                              "fontWeight": "500",
+                                              "lineHeight": 1.43,
+                                              "content": "reading-list"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "RNk5f",
+                                          "name": "Updated",
+                                          "fill": "$muted-foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "normal",
+                                          "lineHeight": 1.43,
+                                          "content": "Updated last month"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "hlkaE",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Choose Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Choose"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "s3Ngwq",
+                              "name": "Card Footer",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "fill": "$canvas",
+                              "padding": [
+                                12,
+                                24
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Nzgig",
+                                  "name": "Repository Count",
+                                  "fill": "$muted-foreground",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 14,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.43,
+                                  "content": "6 repositories"
+                                },
+                                {
+                                  "id": "BuJkC",
+                                  "type": "ref",
+                                  "ref": "Rmtc3",
+                                  "name": "Cancel Button",
+                                  "variant": {
+                                    "variant": "outline"
+                                  },
+                                  "descendants": {
+                                    "spJrY": {
+                                      "content": "Cancel"
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -40301,7 +41443,7 @@
             "mode": "dark"
           },
           "width": 1440,
-          "height": 1470,
+          "height": 1482,
           "fill": "$canvas",
           "clip": true,
           "children": [
@@ -40496,8 +41638,58 @@
                                 "RuNcy": {
                                   "content": "Repository"
                                 },
-                                "JrYYh": {
-                                  "content": "github.com/example/my-portfolio"
+                                "tp12T": {
+                                  "height": 48,
+                                  "padding": [
+                                    0,
+                                    8,
+                                    0,
+                                    12
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "oShQI",
+                                      "name": "folder-git-2 icon",
+                                      "width": 16,
+                                      "height": 16,
+                                      "library": "lucide",
+                                      "icon": "folder-git-2",
+                                      "fill": "$muted-foreground"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "MujBP",
+                                      "name": "Repository Name",
+                                      "fill": "$foreground",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 14,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.43,
+                                      "content": "example/my-portfolio"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Fw3s4",
+                                      "name": "Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "id": "XOHqO",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Change Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Change"
+                                        }
+                                      }
+                                    }
+                                  ]
                                 },
                                 "CFXtg": {
                                   "enabled": false
@@ -47518,6 +48710,768 @@
                               "fontWeight": "normal",
                               "lineHeight": 1.43,
                               "content": "npm run build exited with code 1"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "sNNwu",
+          "x": 12160,
+          "y": 0,
+          "name": "Vercel / Add a Site, Repository Chosen",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1440,
+          "height": 900,
+          "fill": "$canvas",
+          "clip": true,
+          "children": [
+            {
+              "id": "cDoGo",
+              "type": "ref",
+              "ref": "OLyzy",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "variant": {
+                "page": "sites"
+              },
+              "descendants": {
+                "kqkV9": {
+                  "enabled": false
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "pIJcA",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "TJWsE",
+                  "name": "Top Bar",
+                  "width": "fill_container",
+                  "height": 56,
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "padding": [
+                    0,
+                    32
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "dkz9j",
+                      "name": "Site Switcher",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "iTBIE",
+                          "name": "Switcher Label",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "All sites"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "sVCAr",
+                          "name": "chevrons-up-down icon",
+                          "width": 14,
+                          "height": 14,
+                          "library": "lucide",
+                          "icon": "chevrons-up-down",
+                          "fill": "$muted-foreground"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "GZn6t",
+                      "name": "Breadcrumb",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "CuA4H",
+                          "name": "Crumb Sites",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "Sites"
+                        },
+                        {
+                          "type": "text",
+                          "id": "cGgEA",
+                          "name": "Slash",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "/"
+                        },
+                        {
+                          "type": "text",
+                          "id": "oSSBb",
+                          "name": "Crumb Add a site",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Add a site"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "w2hUPJ",
+                      "name": "Top Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "tJ5Zx",
+                          "name": "Empty",
+                          "width": 1,
+                          "height": 1,
+                          "layout": "none"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "P2HsO",
+                  "name": "Content",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 24,
+                  "padding": [
+                    64,
+                    32,
+                    32,
+                    32
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "E4jnN",
+                      "name": "Form Column",
+                      "width": 520,
+                      "layout": "vertical",
+                      "gap": 24,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "PFRFC",
+                          "name": "Page Title",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 24,
+                          "fontWeight": "600",
+                          "lineHeight": 1.33,
+                          "content": "Add a site"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nks7o",
+                          "name": "Add Site Form",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "fill": "$card",
+                          "cornerRadius": 8,
+                          "layout": "vertical",
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Vk7t0",
+                              "name": "Form Body",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 20,
+                              "padding": 24,
+                              "children": [
+                                {
+                                  "id": "EMb0B",
+                                  "type": "ref",
+                                  "ref": "gT7Un",
+                                  "name": "Repository Field",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "RuNcy": {
+                                      "content": "Repository"
+                                    },
+                                    "tp12T": {
+                                      "height": 48,
+                                      "padding": [
+                                        0,
+                                        8,
+                                        0,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "ONnIi",
+                                          "name": "folder-git-2 icon",
+                                          "width": 16,
+                                          "height": 16,
+                                          "library": "lucide",
+                                          "icon": "folder-git-2",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "pGdZL",
+                                          "name": "Repository Name",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.43,
+                                          "content": "example/garden-journal"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "LINCP",
+                                          "name": "lock icon",
+                                          "width": 14,
+                                          "height": 14,
+                                          "library": "lucide",
+                                          "icon": "lock",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "wN8MD",
+                                          "name": "Spacer",
+                                          "width": "fill_container",
+                                          "height": 1
+                                        },
+                                        {
+                                          "id": "TCDfl",
+                                          "type": "ref",
+                                          "ref": "Rmtc3",
+                                          "name": "Change Button",
+                                          "variant": {
+                                            "variant": "outline"
+                                          },
+                                          "descendants": {
+                                            "spJrY": {
+                                              "content": "Change"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "CFXtg": {
+                                      "enabled": false,
+                                      "content": "The GitHub repository to deploy from."
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "aF9OT",
+                                  "type": "ref",
+                                  "ref": "gT7Un",
+                                  "name": "Name Field",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "RuNcy": {
+                                      "content": "Name"
+                                    },
+                                    "tp12T": {
+                                      "stroke": "$ring",
+                                      "strokeWidth": 2
+                                    },
+                                    "JrYYh": {
+                                      "content": "Garden journal"
+                                    },
+                                    "CFXtg": {
+                                      "content": "Address: garden-journal.example.com"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "J1tJp",
+                                  "type": "ref",
+                                  "ref": "gT7Un",
+                                  "name": "Production branch Field",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "RuNcy": {
+                                      "content": "Production branch"
+                                    },
+                                    "JrYYh": {
+                                      "content": "main"
+                                    },
+                                    "CFXtg": {
+                                      "enabled": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "WcdQb",
+                                  "name": "Form Actions",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeAlignment": "inner",
+                                  "fill": "#00000000",
+                                  "gap": 8,
+                                  "padding": [
+                                    4,
+                                    0,
+                                    0,
+                                    0
+                                  ],
+                                  "justifyContent": "end",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "id": "fl2wK",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Cancel Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Cancel"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "Mvqis",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Add site Button",
+                                      "variant": {
+                                        "variant": "primary"
+                                      },
+                                      "descendants": {
+                                        "XCI4I": {
+                                          "content": "Add site"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "rjUbK",
+          "x": 12160,
+          "y": 1700,
+          "name": "Vercel Dark / Add a Site, Repository Chosen",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1440,
+          "height": 900,
+          "fill": "$canvas",
+          "clip": true,
+          "children": [
+            {
+              "id": "gmltE",
+              "type": "ref",
+              "ref": "OLyzy",
+              "name": "Sidebar",
+              "height": "fill_container",
+              "variant": {
+                "page": "sites"
+              },
+              "descendants": {
+                "kqkV9": {
+                  "enabled": false
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "y8vSX",
+              "name": "Main",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "a78Wk",
+                  "name": "Top Bar",
+                  "width": "fill_container",
+                  "height": 56,
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "padding": [
+                    0,
+                    32
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "LzGzJ",
+                      "name": "Site Switcher",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "E3gCy",
+                          "name": "Switcher Label",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "All sites"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "h7Pua",
+                          "name": "chevrons-up-down icon",
+                          "width": 14,
+                          "height": 14,
+                          "library": "lucide",
+                          "icon": "chevrons-up-down",
+                          "fill": "$muted-foreground"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "p05h7",
+                      "name": "Breadcrumb",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Dh1XY",
+                          "name": "Crumb Sites",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "Sites"
+                        },
+                        {
+                          "type": "text",
+                          "id": "YSVxR",
+                          "name": "Slash",
+                          "fill": "$muted-foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.43,
+                          "content": "/"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Ne24X",
+                          "name": "Crumb Add a site",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "lineHeight": 1.43,
+                          "content": "Add a site"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "iATc5",
+                      "name": "Top Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "I6buN7",
+                          "name": "Empty",
+                          "width": 1,
+                          "height": 1,
+                          "layout": "none"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "CKk9p",
+                  "name": "Content",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 24,
+                  "padding": [
+                    64,
+                    32,
+                    32,
+                    32
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "jCYjw",
+                      "name": "Form Column",
+                      "width": 520,
+                      "layout": "vertical",
+                      "gap": 24,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "PLs3u",
+                          "name": "Page Title",
+                          "fill": "$foreground",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 24,
+                          "fontWeight": "600",
+                          "lineHeight": 1.33,
+                          "content": "Add a site"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ayN2a",
+                          "name": "Add Site Form",
+                          "width": "fill_container",
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "fill": "$card",
+                          "cornerRadius": 8,
+                          "layout": "vertical",
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "L4ggUM",
+                              "name": "Form Body",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 20,
+                              "padding": 24,
+                              "children": [
+                                {
+                                  "id": "A0ImM4",
+                                  "type": "ref",
+                                  "ref": "gT7Un",
+                                  "name": "Repository Field",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "RuNcy": {
+                                      "content": "Repository"
+                                    },
+                                    "tp12T": {
+                                      "height": 48,
+                                      "padding": [
+                                        0,
+                                        8,
+                                        0,
+                                        12
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "Mdzao",
+                                          "name": "folder-git-2 icon",
+                                          "width": 16,
+                                          "height": 16,
+                                          "library": "lucide",
+                                          "icon": "folder-git-2",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "eKaqO",
+                                          "name": "Repository Name",
+                                          "fill": "$foreground",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 14,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.43,
+                                          "content": "example/garden-journal"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "dPQLZ",
+                                          "name": "lock icon",
+                                          "width": 14,
+                                          "height": 14,
+                                          "library": "lucide",
+                                          "icon": "lock",
+                                          "fill": "$muted-foreground"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "L0NLU",
+                                          "name": "Spacer",
+                                          "width": "fill_container",
+                                          "height": 1
+                                        },
+                                        {
+                                          "id": "cxqGw",
+                                          "type": "ref",
+                                          "ref": "Rmtc3",
+                                          "name": "Change Button",
+                                          "variant": {
+                                            "variant": "outline"
+                                          },
+                                          "descendants": {
+                                            "spJrY": {
+                                              "content": "Change"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "CFXtg": {
+                                      "enabled": false,
+                                      "content": "The GitHub repository to deploy from."
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "UHukV",
+                                  "type": "ref",
+                                  "ref": "gT7Un",
+                                  "name": "Name Field",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "RuNcy": {
+                                      "content": "Name"
+                                    },
+                                    "tp12T": {
+                                      "stroke": "$ring",
+                                      "strokeWidth": 2
+                                    },
+                                    "JrYYh": {
+                                      "content": "Garden journal"
+                                    },
+                                    "CFXtg": {
+                                      "content": "Address: garden-journal.example.com"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "zS0Gm",
+                                  "type": "ref",
+                                  "ref": "gT7Un",
+                                  "name": "Production branch Field",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "RuNcy": {
+                                      "content": "Production branch"
+                                    },
+                                    "JrYYh": {
+                                      "content": "main"
+                                    },
+                                    "CFXtg": {
+                                      "enabled": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "owyXu",
+                                  "name": "Form Actions",
+                                  "width": "fill_container",
+                                  "stroke": "$border",
+                                  "strokeAlignment": "inner",
+                                  "fill": "#00000000",
+                                  "gap": 8,
+                                  "padding": [
+                                    4,
+                                    0,
+                                    0,
+                                    0
+                                  ],
+                                  "justifyContent": "end",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "id": "r1rbT",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Cancel Button",
+                                      "variant": {
+                                        "variant": "outline"
+                                      },
+                                      "descendants": {
+                                        "spJrY": {
+                                          "content": "Cancel"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "O1dhDB",
+                                      "type": "ref",
+                                      "ref": "Rmtc3",
+                                      "name": "Add site Button",
+                                      "variant": {
+                                        "variant": "primary"
+                                      },
+                                      "descendants": {
+                                        "XCI4I": {
+                                          "content": "Add site"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         }

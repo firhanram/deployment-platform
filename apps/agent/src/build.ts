@@ -29,19 +29,18 @@ export const workspaceFor = (workDirectory: string, job: DeployJob) => ({
   dockerfile: join(workDirectory, "builds", job.id, "Dockerfile"),
 });
 
-const failure =
+export const withOutput = (message: string, output: string) => {
+  const tail = output.trim().split("\n").slice(-20).join("\n");
+  const reason = tail ? `${message}\n${tail}` : message;
+  return reason.length > reasonLimit
+    ? `${reason.slice(0, reasonLimit - 1)}…`
+    : reason;
+};
+
+export const failure =
   (step: StepName) =>
-  (error: CommandFailed): StepFailed => {
-    const tail = error.output.trim().split("\n").slice(-20).join("\n");
-    const reason = tail ? `${error.message}\n${tail}` : error.message;
-    return new StepFailed({
-      step,
-      reason:
-        reason.length > reasonLimit
-          ? `${reason.slice(0, reasonLimit - 1)}…`
-          : reason,
-    });
-  };
+  (error: CommandFailed): StepFailed =>
+    new StepFailed({ step, reason: withOutput(error.message, error.output) });
 
 const fileSystem = <A>(step: StepName, run: () => Promise<A>) =>
   Effect.tryPromise({

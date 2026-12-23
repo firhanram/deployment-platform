@@ -15,11 +15,15 @@ export class AgentSettings extends Context.Service<
   AgentSettings,
   {
     readonly dashboardUrl: URL;
+    // Sites share the dashboard's zone: dash.example.com serves the dashboard
+    // and garden-journal.example.com a site.
+    readonly siteDomain: string;
     readonly accessClientId: Redacted.Redacted<string>;
     readonly accessClientSecret: Redacted.Redacted<string>;
     readonly githubToken: Option.Option<Redacted.Redacted<string>>;
     readonly workDirectory: string;
     readonly buildLimits: BuildLimits;
+    readonly caddyAdminSocket: string;
   }
 >()("agent/AgentSettings") {
   // Secrets come from systemd's LoadCredential, never from the environment,
@@ -58,6 +62,7 @@ export class AgentSettings extends Context.Service<
 
       return AgentSettings.of({
         dashboardUrl,
+        siteDomain: siteDomainOf(dashboardUrl),
         accessClientId: Redacted.make(accessClientId),
         accessClientSecret: Redacted.make(accessClientSecret),
         githubToken: githubToken
@@ -65,10 +70,17 @@ export class AgentSettings extends Context.Service<
           : Option.none(),
         workDirectory: env.STATE_DIRECTORY ?? process.cwd(),
         buildLimits: yield* parseBuildLimits(env.BUILD_CPUS, env.BUILD_MEMORY),
+        caddyAdminSocket: env.CADDY_ADMIN_SOCKET || "/run/caddy/admin.sock",
       });
     }),
   );
 }
+
+export const siteDomainOf = (dashboardUrl: URL) => {
+  const hostname = dashboardUrl.hostname;
+  const dot = hostname.indexOf(".");
+  return dot === -1 ? hostname : hostname.slice(dot + 1);
+};
 
 const parseDashboardUrl = (value: string | undefined) => {
   const url = URL.canParse(value ?? "") ? new URL(value ?? "") : undefined;

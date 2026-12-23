@@ -99,3 +99,4 @@ export class AgentApi extends HttpApiGroup.make("agent")
     }),
   )
   .prefix("/agent") {}
+export * from "./logs.ts";

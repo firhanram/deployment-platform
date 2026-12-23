@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
 import { Config, Effect } from "effect";
-import { local } from "./src/access.ts";
+import { GithubWebhookAccess, local } from "./src/access.ts";
 import Dashboard from "./src/worker.ts";
 
 // Local mode signs every loopback request in as the owner, so it must never
@@ -25,6 +25,7 @@ const checkMode = Effect.gen(function* () {
       "ACCESS_TEAM_DOMAIN",
       "OWNER_EMAIL",
       "VPS_IPV4",
+      "GITHUB_WEBHOOK_SECRET",
     ]) {
       const value = yield* Config.option(Config.String(name)).pipe(
         Effect.orDie,
@@ -49,6 +50,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     yield* checkMode;
     const dashboard = yield* Dashboard;
+    if (!local) yield* GithubWebhookAccess;
     return { url: dashboard.url.as<string>() };
   }),
 );

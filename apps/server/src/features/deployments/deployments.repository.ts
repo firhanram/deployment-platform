@@ -32,6 +32,17 @@ export class DeploymentsRepository extends Context.Service<
       readonly jobId: string;
       readonly createdAt: string;
     }): Effect.Effect<Option.Option<Deployment>>;
+    sitesDeployedFrom(push: {
+      readonly repository: string;
+      readonly branch: string;
+    }): Effect.Effect<ReadonlyArray<string>>;
+    queuePush(deployment: {
+      readonly id: string;
+      readonly jobId: string;
+      readonly siteId: string;
+      readonly deliveryId: string;
+      readonly createdAt: string;
+    }): Effect.Effect<Option.Option<Deployment>>;
   }
 >()("deployments/DeploymentsRepository") {
   static readonly layer = Layer.effect(
@@ -137,23 +148,87 @@ export class DeploymentsRepository extends Context.Service<
         readonly createdAt: string;
       }) {
         const deployment = yield* insertDeployment(input);
-        if (Option.isSome(deployment)) {
-          yield* sql`
-            INSERT INTO jobs ${sql.insert({
-              id: input.jobId,
-              siteId: input.siteId,
-              deploymentId: input.id,
-              type: "deploy",
-              status: "queued",
-              createdAt: input.createdAt,
-            })}
-          `;
-        }
+        if (Option.isSome(deployment)) yield* insertJob(input);
         return Option.map(
           deployment,
           (row): Deployment => ({ ...row, steps: [] }),
         );
       }, Effect.orDie);
+
+      // A push while a deployment is building is queued after it, so the
+      // newest commit still goes out. A queued one clones the branch when it
+      // starts, so it already includes the push. The unique index on
+      // (siteId, deliveryId) drops a delivery GitHub sends again.
+      const insertPushDeployment = SqlSchema.findOneOption({
+        Request: Schema.Struct({
+          id: Schema.String,
+          siteId: Schema.String,
+          deliveryId: Schema.String,
+          createdAt: Schema.String,
+        }),
+        Result: DeploymentRow,
+        execute: ({ id, siteId, deliveryId, createdAt }) => sql`
+          INSERT INTO deployments (id, siteId, branch, status, createdAt, deliveryId)
+          SELECT ${id}, id, productionBranch, 'queued', ${createdAt}, ${deliveryId}
+          FROM sites
+          WHERE id = ${siteId}
+            AND NOT EXISTS (
+              SELECT 1 FROM deployments
+              WHERE siteId = ${siteId} AND status = 'queued'
+            )
+          ON CONFLICT DO NOTHING
+          RETURNING *
+        `,
+      });
+
+      const insertJob = (input: {
+        readonly id: string;
+        readonly jobId: string;
+        readonly siteId: string;
+        readonly createdAt: string;
+      }) => sql`
+        INSERT INTO jobs ${sql.insert({
+          id: input.jobId,
+          siteId: input.siteId,
+          deploymentId: input.id,
+          type: "deploy",
+          status: "queued",
+          createdAt: input.createdAt,
+        })}
+      `;
+
+      const queuePush = Effect.fn("DeploymentsRepository.queuePush")(
+        function* (input: {
+          readonly id: string;
+          readonly jobId: string;
+          readonly siteId: string;
+          readonly deliveryId: string;
+          readonly createdAt: string;
+        }) {
+          const deployment = yield* insertPushDeployment(input);
+          if (Option.isSome(deployment)) yield* insertJob(input);
+          return Option.map(
+            deployment,
+            (row): Deployment => ({ ...row, steps: [] }),
+          );
+        },
+        Effect.orDie,
+      );
+
+      // GitHub treats owner and repository names case-insensitively.
+      const sitesDeployedFrom = (push: {
+        readonly repository: string;
+        readonly branch: string;
+      }) =>
+        sql<{ readonly id: string }>`
+          SELECT id FROM sites
+          WHERE repository = ${push.repository} COLLATE NOCASE
+            AND productionBranch = ${push.branch}
+          ORDER BY createdAt, rowid
+        `.pipe(
+          Effect.map((rows) => rows.map((row) => row.id)),
+          Effect.orDie,
+        );
 
       const siteExists = (siteId: string) =>
         sql`SELECT 1 FROM sites WHERE id = ${siteId}`.pipe(
@@ -223,6 +298,8 @@ export class DeploymentsRepository extends Context.Service<
         siteExists,
         find: (id) => find(id).pipe(Effect.flatMap(withStepsOne), Effect.orDie),
         queueRollback,
+        sitesDeployedFrom,
+        queuePush,
       });
     }),
   );

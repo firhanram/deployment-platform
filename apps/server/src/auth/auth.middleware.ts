@@ -5,6 +5,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
+import { githubWebhookPath } from "../features/webhooks/github-webhook-path.ts";
 import {
   type AccessSigningKeys,
   makeAccessSigningKeys,
@@ -88,6 +89,10 @@ const forbidden = HttpServerResponse.jsonUnsafe(
 // unknown callers. The path check is a first filter only: the router accepts
 // spellings it does not recognise, so each API group checks the caller again
 // on the matched route (require-caller.ts).
+//
+// GitHub cannot pass Access, so the webhook relies on its signature instead.
+// Only the exact path skips the check: other spellings that the router would
+// also send to the webhook still need an Access token.
 export const AuthMiddleware = HttpRouter.middleware(
   Effect.gen(function* () {
     const authenticator = yield* Authenticator;
@@ -95,9 +100,10 @@ export const AuthMiddleware = HttpRouter.middleware(
     return (httpEffect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
+        const path = new URL(request.url, "http://localhost").pathname;
+        if (path === githubWebhookPath) return yield* httpEffect;
         const caller = yield* authenticator.authenticate(request);
         if (Option.isNone(caller)) return forbidden;
-        const path = new URL(request.url, "http://localhost").pathname;
         if (!isAllowed(caller.value, path)) return forbidden;
         return yield* httpEffect.pipe(
           Effect.provideService(CurrentCaller, caller),

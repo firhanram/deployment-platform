@@ -27,6 +27,11 @@ export class DeploymentsService extends Context.Service<
       Deployment,
       DeploymentNotFound | CannotRollBack | DeploymentInProgress
     >;
+    queuePush(push: {
+      readonly repository: string;
+      readonly branch: string;
+      readonly deliveryId: string;
+    }): Effect.Effect<ReadonlyArray<Deployment>>;
   }
 >()("deployments/DeploymentsService") {
   static readonly layer = Layer.effect(
@@ -95,11 +100,35 @@ export class DeploymentsService extends Context.Service<
         },
       );
 
+      const queuePush = Effect.fn("DeploymentsService.queuePush")(
+        function* (push: {
+          readonly repository: string;
+          readonly branch: string;
+          readonly deliveryId: string;
+        }) {
+          const siteIds = yield* deployments.sitesDeployedFrom(push);
+          const createdAt = DateTime.formatIso(yield* DateTime.now);
+          const queued: Array<Deployment> = [];
+          for (const siteId of siteIds) {
+            const deployment = yield* deployments.queuePush({
+              id: crypto.randomUUID(),
+              jobId: crypto.randomUUID(),
+              siteId,
+              deliveryId: push.deliveryId,
+              createdAt,
+            });
+            if (Option.isSome(deployment)) queued.push(deployment.value);
+          }
+          return queued;
+        },
+      );
+
       return DeploymentsService.of({
         latestPerSite: deployments.latestPerSite,
         listForSite,
         create,
         rollBack,
+        queuePush,
       });
     }),
   );

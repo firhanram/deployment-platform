@@ -4,6 +4,8 @@ How the dashboard looks, behaves and speaks. For how the system works, see the [
 
 This describes the target design. Today the app has one page that creates and lists sites.
 
+The screens are drawn in `design/dashboard.pen`, on the page "Dashboard, Vercel style". The layout follows Vercel's dashboard, without its branding. The page "Dashboard" holds the earlier layout and is kept only for comparison, except for the [states](#states) not yet redrawn.
+
 ## Purpose
 
 The owner opens the dashboard with one of three questions, and each screen answers one first:
@@ -39,7 +41,7 @@ Failed       Clone ━━ Build ━━━━━━━✕         Start ┄┄┄
 - Finished steps take width in proportion to their time, with a minimum width so that short steps stay readable. A slow build is visible at a glance.
 - The current step fills with a slow moving stripe. This is the only looping animation.
 - A failed step ends in a cross. Later steps stay empty.
-- **Full** size, with names and times, is for the deployment page. **Compact** size, bars only, is for lists.
+- **Full** size, with names and times, is for the site and deployment pages. **Compact** size, bars only, is for site cards and deployment rows.
 - Below 640 px the full track becomes a vertical list of steps.
 - Screen readers get an ordered list, such as "Build, failed after 22 seconds". The current step has `aria-current="step"`.
 
@@ -47,16 +49,18 @@ Failed       Clone ━━ Build ━━━━━━━✕         Start ┄┄┄
 
 ### Colour
 
-Keep the neutral tokens in `apps/web/src/styles.css` and add status colours:
+Keep the neutral tokens in `apps/web/src/styles.css`. Add these surface and status colours:
 
 | Token                         | Light                       | Dark                        | Used for                    |
 | ----------------------------- | --------------------------- | --------------------------- | --------------------------- |
+| `--canvas`                    | `oklch(0.985 0 0)`          | `oklch(0.145 0 0)`          | Page and sidebar background |
+| `--nav-active`                | `oklch(0.94 0 0)`           | `oklch(0.269 0 0)`          | Current sidebar item        |
 | `--status-live`               | `oklch(0.5 0.11 165)`       | `oklch(0.78 0.13 165)`      | Live                        |
 | `--status-building`           | `oklch(0.5 0.16 255)`       | `oklch(0.75 0.12 250)`      | Building                    |
 | `--destructive` (exists)      | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` | Failed, destructive actions |
 | `--muted-foreground` (exists) | `oklch(0.556 0 0)`          | `oklch(0.708 0 0)`          | Queued, superseded          |
 
-In the light theme, red and muted text fall just below 4.5:1 on the `--muted` background. Use them on `--background` only, and use `--foreground` for text on `--muted`.
+In the light theme, red and muted text fall just below 4.5:1 on the `--muted` background. Use them on `--card`, `--background` or `--canvas`, and use `--foreground` for text on `--muted` and `--nav-active`.
 
 Status is never shown by colour alone:
 
@@ -84,10 +88,25 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 
 ### Layout
 
-- One left-aligned column, 960 px at most. The log may use the full window width.
-- 4 px spacing scale: 8 within a group, 16 between groups, 32 between sections.
-- Lists are rows separated by a line, not a card for each item. A bordered panel marks something separate, such as the log.
-- No sidebar. The header holds the product name, linking to sites, and the agent's connection state.
+- A 240 px sidebar on the left, a 56 px top bar, and the content below it. The page and sidebar use `--canvas`, and content sits on `--card`.
+- Content fills the width beside the sidebar, with 32 px of padding, or 16 px below 640 px.
+- Cards group related content: 8 px corners, a 1 px border and no shadow. A card can have a header with a title and actions, and a footer with a note and a button.
+- Sites are cards in a grid. Deployments are rows inside one card, separated by lines.
+- 4 px spacing scale: 8 within a group, 16 between groups, 24 between cards.
+
+**Sidebar**
+
+- The product name, then **Find a site**, which `F` focuses.
+- On the sites pages: Sites, then every site with its status icon. The icon has a text equivalent for screen readers.
+- On a site's pages: All sites, Overview, Deployments, Environment variables, Domains and Settings. Environment variables and Domains link to their sections of the settings page.
+- The agent's connection state stays at the bottom.
+- Below 1024 px the sidebar is hidden, and a menu button in the top bar opens it.
+
+**Top bar**
+
+- Left: the current site, which opens a list to switch sites.
+- Centre: breadcrumbs, hidden below 640 px.
+- Right: the page's main action, if it has one.
 
 ### Motion
 
@@ -102,81 +121,131 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 | `/`                            | Sites         | v1                       |
 | `/sites/new`                   | Add a site    | v1                       |
 | `/sites/$slug`                 | Site          | v1                       |
+| `/sites/$slug/deployments`     | Deployments   | v1                       |
 | `/sites/$slug/deployments/$id` | Deployment    | v1, live log in v2       |
 | `/sites/$slug/settings`        | Site settings | v1, custom domains in v2 |
 
 ### Sites
 
 ```text
-Deployment Platform                                   Agent connected
-─────────────────────────────────────────────────────────────────────
-Sites                                                      [Add site]
-
-[Search sites                        ]
-─────────────────────────────────────────────────────────────────────
-My portfolio                     ✓ Live         ━━ ━━━━━━━━ ━━ ━━
-my-portfolio.example.com         2 hours ago
-─────────────────────────────────────────────────────────────────────
-Notes                            ✕ Failed       ━━ ━━━✕
-notes.example.com                5 minutes ago, previous version online
-─────────────────────────────────────────────────────────────────────
+Deployment Platform │ All sites ⌄              Sites
+[Find a site     F] │────────────────────────────────────────────────────────
+                    │ [Search sites                              ] [Add site]
+▪ Sites             │
+                    │ Status               Sites
+Go to site          │ ┌──────────────────┐ ┌────────────────┐ ┌────────────────┐
+◌ Recipes           │ │ ✓ Online  6 of 7 │ │ Recipes        │ │ Notes          │
+✕ Notes             │ │ ◌ Building     1 │ │     ◌ Building │ │       ✕ Failed │
+✓ My portfolio      │ │ ✕ Failed       1 │ │ ━━ ━━━━╌╌╌ ┄ ┄ │ │ ━━ ━━━✕    ┄ ┄ │
+                    │ └──────────────────┘ └────────────────┘ └────────────────┘
+                    │ Needs attention      ┌────────────────┐ ┌────────────────┐
+                    │ ┌──────────────────┐ │ My portfolio   │ │ Photo archive  │
+Agent connected     │ │ ✕ Notes          │ │         ✓ Live │ │         ✓ Live │
+Seen 20 seconds ago │ └──────────────────┘ └────────────────┘ └────────────────┘
 ```
 
-Sites with a building or failed latest deployment come first, then the most recently deployed. Search appears once there are more than five sites.
+- **Status** counts the sites that are online, building, failed and not deployed. A site can count twice: one whose latest deployment failed is still online if an earlier version is.
+- **Needs attention** lists failed deployments with the reason, whether the previous version is online, and **View log**. It is hidden when nothing has failed.
+- Each card shows the site's name, address, status, latest commit message, time and compact track. A site without deployments shows **Deploy**.
+- Sites with a building or failed latest deployment come first, then the most recently deployed. The sidebar uses the same order.
+- Search appears once there are more than five sites.
+- The grid has two columns, and one below 1024 px. Below 640 px **Needs attention** is hidden, because failed sites already come near the top.
 
 ### Add a site
 
-One form: name, repository, production branch (`main` by default). The address appears under the name as it is typed. **Add site** creates the site and opens its page, ready for the first deployment.
+One form in a card: name, repository, production branch (`main` by default). The address appears under the name as it is typed. **Add site** creates the site and opens its page, ready for the first deployment.
 
 ### Site
 
 ```text
-Sites / My portfolio
-My portfolio                                      [Settings] [Deploy]
-my-portfolio.example.com ↗
-
-Latest deployment
-✓ Live      9edba12  Listen on localhost by default       2 hours ago
-Clone ━━ Build ━━━━━━━━━━━━━━━━━━━━━━ Start ━━━ Health check ━━
-2s       48s                          3s        4s
-
-Earlier deployments
-─────────────────────────────────────────────────────────────────────
-✕ Failed      1d85d52  Add playwright tests    Build failed   3 hours ago
-↺ Superseded  35031c4  Add react app           [Roll back]    Yesterday
+My portfolio ⌄                    Overview                          [Deploy]
+────────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Live deployment                                      [View log] [Visit]  │
+├──────────────────────────────────────────────────────────────────────────┤
+│ ┌──────────────────────┐  Status        Created         Duration         │
+│ │                      │  ✓ Live        2 hours ago     57s              │
+│ │     Site preview     │  Address                                        │
+│ │                      │  my-portfolio.example.com ↗                     │
+│ │                      │  Source                                         │
+│ └──────────────────────┘  main, 9edba12 Listen on localhost by default   │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Clone ━━ Build ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Start ━━━ Health check ━━━━   │
+└──────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Earlier deployments                                                      │
+├──────────────────────────────────────────────────────────────────────────┤
+│ ✕ Failed      1d85d52  Add playwright tests   ━━ ━━✕   Build failed   3h │
+│ ↺ Superseded  35031c4  Add react app          ━━ ━━━━  [Roll back]    1d │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **Deploy** is the only primary button. While a deployment is queued or building, it is disabled and the track shows why.
+- The first card shows the live deployment. While a newer deployment is queued or building, or after it fails, that deployment appears above it with its status and track. This case is not drawn in the new layout yet.
 - **Roll back** (v2) appears only on superseded deployments whose image still exists. It asks for confirmation and names the commit.
+
+### Deployments
+
+Every deployment of the site, newest first, in the same rows as **Earlier deployments**. The live one is marked "Current".
 
 ### Deployment
 
 ```text
-Sites / My portfolio / 1d85d52
-✕ Build failed                                         [Deploy again]
-npm run build exited with code 1. The previous version is still online.
-
-Clone ━━ Build ━━━━━━━━━━━✕     Start ┄┄┄ Health check ┄┄
-2s       22s
-
-Log                                                [Copy] [Follow log]
-┌───────────────────────────────────────────────────────────────────┐
-│ 41  > vite build                                                  │
-│ 42  src/main.tsx(4,10): error TS2305: Module has no export        │
-│ 43  npm run build exited with code 1                              │
-└───────────────────────────────────────────────────────────────────┘
+Notes ⌄                   Deployments / 4be81c7
+────────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Deployment details                                       [Deploy again]  │
+├──────────────────────────────────────────────────────────────────────────┤
+│ ┌──────────────────────┐  Build failed                                   │
+│ │     No preview.      │  npm run build exited with code 1.              │
+│ │    The build did     │  The previous version is still online.          │
+│ │     not finish.      │  Status        Created         Duration         │
+│ └──────────────────────┘  ✕ Failed      5 minutes ago   24s              │
+└──────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ⌄ Steps                                                             24s  │
+│ Clone ━━ Build ━━━━━━━━━━━━━✕              Start ┄┄┄ Health check ┄┄┄┄   │
+└──────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ⌄ Log                                                             24s ✕  │
+│ [Copy] [Follow log] 11 lines                          [Find in log   ⌘F] │
+│ 09:47:33  src/main.tsx(4,10): error TS2305: Module has no export         │
+│ 09:47:34  npm run build exited with code 1                               │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
 - The outcome and reason come before the log, so reading the log is optional.
+- On a live deployment, **Visit** is the primary button and **Deploy again** is secondary.
+- **Steps** and **Log** can be collapsed. Both start open.
+- Each log line starts with its time. **Find in log** searches the whole log, and `⌘F` or `Ctrl+F` focuses it only while focus is inside the log.
 - The log follows new output while scrolled to the end. Scrolling up stops it, and **Follow log** starts it again.
 - A failed deployment opens with the end of the log in view.
-- Before v2 there is no log panel. The failed step and reason still appear.
+- Before v2 there is no log card, and **View log** is labelled **View deployment**. The failed step and reason still appear.
 - Lost connection: "Connection lost. Reconnecting…" appears above the log, and existing lines stay.
 - Log lines are not announced to screen readers one by one. Step changes are, politely.
 
+### Site preview
+
+A picture of the site's home page, shown on the site and deployment pages. It is taken about a minute after a deployment goes live and shows the site at that moment. The [architecture](docs/architecture.md#site-previews) describes how. Until that is built, leave the preview out and let the details use the full width.
+
+| Situation         | What appears                                                  |
+| ----------------- | ------------------------------------------------------------- |
+| Queued, building  | "The preview appears once this is live."                      |
+| Live, not ready   | "Taking a picture of the site…"                               |
+| Live, ready       | The picture, linking to the site                              |
+| Superseded        | The picture from when it was live, without a link             |
+| Superseded, none  | "No picture was taken while this was live."                   |
+| Capture failed    | "The preview could not be captured." and **Try again**        |
+| Deployment failed | "No preview. The build did not finish." Name the failed step. |
+
+- A missing preview never changes the deployment's status and is never shown in red.
+- The box keeps the picture's 16:10 shape in every situation, so the page does not jump.
+- The picture has empty alternative text. Its link is hidden from keyboards and screen readers, because the address beside it goes to the same place.
+- "Live, not ready", "Superseded" and "Capture failed" are not drawn yet.
+
 ### Site settings
 
-Sections on one page, each saved separately:
+Sections on one page, each a card saved separately from its footer:
 
 1. **Source:** repository and production branch
 2. **Environment variables:** names with hidden values. A saved value can be replaced or deleted, never shown. After saving: "Saved. Deploy to use the new value."
@@ -190,7 +259,7 @@ Sections on one page, each saved separately:
 | No sites               | "No sites yet. Add a GitHub repository to deploy your first site." and **Add site**                                      |
 | No deployments         | "Not deployed yet." and **Deploy**                                                                                       |
 | No search results      | "No sites match "blog"." and **Clear search**                                                                            |
-| Loading                | Row-shaped placeholders after 300 ms, so quick loads do not flash                                                        |
+| Loading                | Placeholders shaped like the cards or rows after 300 ms, so quick loads do not flash                                     |
 | Agent offline          | "The agent has not connected for 4 minutes. New deployments will wait until it is back." above the content on every page |
 | DNS record failed      | "The address could not be created: a record with this name already exists." and **Try again**                            |
 | Access session expired | "Your session has ended." and **Sign in again**, which reloads the page                                                  |
@@ -214,19 +283,25 @@ Sections on one page, each saved separately:
 | Component            | Status          | Used for                          |
 | -------------------- | --------------- | --------------------------------- |
 | Button, Input, Label | Exists          | Forms and actions                 |
-| Card                 | Exists          | Replaced by rows in the site list |
+| Card                 | Exists          | Sites, details, steps, log, forms |
 | Alert dialog         | Add from shadcn | Delete, roll back                 |
 | Skeleton, Tooltip    | Add from shadcn | Loading, exact times              |
 | `StatusLabel`        | Build           | Icon and label for a status       |
 | `DeploymentTrack`    | Build           | The track, full and compact       |
 | `LogViewer`          | Build, v2       | Live and stored logs              |
-| `AgentStatus`        | Build           | Header state and offline message  |
+| `AgentStatus`        | Build           | Sidebar state and offline message |
+| `AppSidebar`         | Build           | Navigation, on every page         |
+| `SiteSwitcher`       | Build           | Changing site from the top bar    |
+| `SiteCard`           | Build           | A site in the grid                |
+| `SitePreview`        | Build, later    | Picture of the live site          |
 
 ## Accessibility
 
 - Text has at least 4.5:1 contrast, and icons and track segments at least 3:1, in both themes.
 - Everything works by keyboard, with visible focus. Dialogs return focus to the button that opened them.
-- Pages work at 320 px wide. Site rows stack, and only the log scrolls sideways.
+- Pages work at 320 px wide. Cards and rows stack, and only the log scrolls sideways.
+- A "Skip to content" link comes before the sidebar. The current sidebar item has `aria-current="page"`.
+- The `F` shortcut does nothing while typing in a field.
 - Touch targets are at least 24 px, and primary actions at least 40 px on touch screens.
 
 ## Data behind the design
@@ -235,4 +310,10 @@ The [architecture](docs/architecture.md#data-model) defines these:
 
 - **Deployment track:** `deployment_steps`, with the start and end time of each step
 - **Agent connection:** `agent_status`, shown as offline after 3 minutes
+- **Site status counts:** the latest deployment of each site, and whether it has a live one
 - **Commit and message:** saved with the deployment once the repository is cloned. Until then, show the branch name.
+- **Site preview:** `previews`, with its status and image
+
+One part needs an addition to the architecture first:
+
+- **Log times:** log chunks are numbered but have no time yet. The agent should add one to each line.

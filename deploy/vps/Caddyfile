@@ -1,0 +1,5 @@
+# The agent sets every site's route through the admin API. Only the caddy
+# group, which the agent's service joins, can use the socket.
+{
+	admin unix//run/caddy/admin.sock|0660
+}

@@ -1,0 +1,55 @@
+[Unit]
+Description=Deployment platform agent
+Documentation=https://github.com/firhanram/deployment-platform/blob/main/docs/vps-setup.md
+Wants=network-online.target
+After=network-online.target caddy.service
+
+[Service]
+Type=simple
+User=dp-agent
+Group=dp-agent
+SupplementaryGroups=caddy
+ExecStart=/usr/bin/node /opt/deployment-platform/apps/agent/dist/main.js
+Restart=on-failure
+RestartSec=5s
+
+EnvironmentFile=/etc/dp-agent/agent.env
+Environment=CADDY_ADMIN_SOCKET=/run/caddy/admin.sock
+Environment=DOCKER_CONFIG=%S/dp-agent/docker
+LoadCredential=access-client-id:/etc/dp-agent/credentials/access-client-id
+LoadCredential=access-client-secret:/etc/dp-agent/credentials/access-client-secret
+LoadCredential=github-token:/etc/dp-agent/credentials/github-token
+
+StateDirectory=dp-agent
+StateDirectoryMode=0700
+WorkingDirectory=%S/dp-agent
+UMask=0077
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+# read-only rather than yes: the rootless Docker socket is in /run/user, which yes would hide.
+ProtectHome=read-only
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+# MemoryDenyWriteExecute is left off because Node's JIT needs writable, executable memory.
+
+[Install]
+WantedBy=multi-user.target

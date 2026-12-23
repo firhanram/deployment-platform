@@ -59,6 +59,11 @@ Deploys keep their state in Cloudflare. `pnpm dev`, `pnpm test:stack` and `pnpm 
 `ALCHEMY_STATE=local`, and need no Cloudflare account. In that mode every request to `localhost` is signed in as the
 owner. A deploy refuses to run with `ALCHEMY_STATE=local`.
 
+## VPS
+
+The agent runs on a VPS, as an unprivileged user with rootless Docker and Caddy. [Set up the VPS](docs/vps-setup.md)
+covers installing them, the agent's `systemd` service and its secrets. The files it installs are in `deploy/vps`.
+
 ## Structure
 
 Code is grouped by feature, and each feature is split by responsibility.

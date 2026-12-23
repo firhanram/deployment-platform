@@ -13,5 +13,5 @@ The agent accepts only a closed set of jobs that carry data, never commands, and
 ## Consequences
 
 - Every new capability needs a new job type in both the server and the agent.
-- The allowed repositories are configured on the VPS, separately from the dashboard.
+- ~~The allowed repositories are configured on the VPS, separately from the dashboard.~~ Replaced by [ADR 0010](./0010-deploy-any-repository-the-dashboard-sends.md): the agent deploys any repository the dashboard sends.
 - A compromised agent could still affect deployed sites and their environment variables, so nothing else important should run on the VPS.

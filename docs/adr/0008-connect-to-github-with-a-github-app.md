@@ -16,4 +16,4 @@ The dashboard connects to GitHub through a private GitHub App that the owner ins
 - The app's private key is a Worker secret. Anyone who has it can read the contents of every repository the app can see, so install the app only on repositories meant for deployment.
 - GitHub issues the key in PKCS#1 format, but Web Crypto in Workers imports PKCS#8, so it must be converted once.
 - One webhook address and secret cover every repository. Pushes to repositories without a site are ignored.
-- The agent does not use the app. It keeps its own read-only token and list of allowed repositories, so a compromised dashboard cannot widen what it deploys.
+- The agent does not use the app. It keeps its own read-only token for cloning private repositories. It has no list of allowed repositories ([ADR 0010](./0010-deploy-any-repository-the-dashboard-sends.md)).

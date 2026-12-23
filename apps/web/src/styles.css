@@ -140,3 +140,29 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  .track-stripe {
+    background-color: var(--status-building);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 6px,
+      color-mix(in oklch, var(--card) 45%, transparent) 6px 12px
+    );
+    background-size: 16.97px 16.97px;
+    animation: track-stripe 1.5s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track-stripe {
+      background-image: none;
+      animation: none;
+    }
+  }
+}
+
+@keyframes track-stripe {
+  to {
+    background-position: 16.97px 0;
+  }
+}

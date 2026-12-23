@@ -1,12 +1,16 @@
+import { Link } from "@tanstack/react-router";
 import { GitCommitHorizontalIcon } from "lucide-react";
 import { DeployButton } from "@/features/deployments/components/deploy-button";
+import { DeploymentTrack } from "@/features/deployments/components/deployment-track";
 import { StatusLabel } from "@/features/deployments/components/status-label";
 import { useLatestDeployment } from "@/features/deployments/hooks/use-latest-deployment";
 import { deploymentSource } from "@/features/deployments/model/deployment";
+import { useNow } from "@/lib/use-now";
 import { type Site, siteAddress } from "../model/site";
 
 export function SiteCard({ site, domain }: { site: Site; domain: string }) {
   const latest = useLatestDeployment(site.id);
+  const now = useNow();
 
   return (
     <article className="flex h-full flex-col gap-3.5 rounded-lg border bg-card p-5">
@@ -18,7 +22,15 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
           {site.name.trim().charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1 text-sm">
-          <h3 className="truncate font-medium">{site.name}</h3>
+          <h3 className="truncate font-medium">
+            <Link
+              to="/sites/$slug"
+              params={{ slug: site.slug }}
+              className="hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {site.name}
+            </Link>
+          </h3>
           <p className="truncate text-muted-foreground">
             {siteAddress(site.slug, domain)}
           </p>
@@ -52,6 +64,13 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
           </div>
         )}
       </div>
+      {latest.deployment && (
+        <DeploymentTrack
+          deployment={latest.deployment}
+          now={now}
+          size="compact"
+        />
+      )}
     </article>
   );
 }

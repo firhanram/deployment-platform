@@ -10,7 +10,14 @@ export const DeploymentStatus = Schema.Literals([
 ]);
 export type DeploymentStatus = typeof DeploymentStatus.Type;
 
-export const Deployment = Schema.Struct({
+export const DeploymentStep = Schema.Struct({
+  name: StepName,
+  startedAt: Schema.String,
+  finishedAt: Schema.NullOr(Schema.String),
+});
+export type DeploymentStep = typeof DeploymentStep.Type;
+
+export const DeploymentRow = Schema.Struct({
   id: Schema.String,
   siteId: Schema.String,
   branch: Schema.String,
@@ -21,6 +28,12 @@ export const Deployment = Schema.Struct({
   failureReason: Schema.NullOr(Schema.String),
   createdAt: Schema.String,
   finishedAt: Schema.NullOr(Schema.String),
+});
+export type DeploymentRow = typeof DeploymentRow.Type;
+
+export const Deployment = Schema.Struct({
+  ...DeploymentRow.fields,
+  steps: Schema.Array(DeploymentStep),
 });
 export type Deployment = typeof Deployment.Type;
 

@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LayersIcon, LayoutGridIcon } from "lucide-react";
+import { AgentStatusCard } from "@/features/agent/components/agent-status";
 import { SiteNav } from "@/features/sites/components/site-nav";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,10 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <LayoutGridIcon aria-hidden className="size-4" />
         Sites
       </Link>
-      <SiteNav />
+      <SiteNav onNavigate={onNavigate} />
+      <div className="mt-auto pt-4">
+        <AgentStatusCard />
+      </div>
     </nav>
   );
 }

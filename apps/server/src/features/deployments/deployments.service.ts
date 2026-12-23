@@ -7,10 +7,15 @@ import {
 } from "./deployment.model.ts";
 import { DeploymentsRepository } from "./deployments.repository.ts";
 
+const siteNotFound = new SiteNotFound({ message: "The site does not exist" });
+
 export class DeploymentsService extends Context.Service<
   DeploymentsService,
   {
     readonly latestPerSite: Effect.Effect<ReadonlyArray<Deployment>>;
+    listForSite(
+      siteId: string,
+    ): Effect.Effect<ReadonlyArray<Deployment>, SiteNotFound>;
     create(
       input: CreateDeploymentInput,
     ): Effect.Effect<Deployment, SiteNotFound | DeploymentInProgress>;
@@ -33,9 +38,7 @@ export class DeploymentsService extends Context.Service<
         if (Option.isSome(queued)) return queued.value;
 
         if (!(yield* deployments.siteExists(input.siteId))) {
-          return yield* new SiteNotFound({
-            message: "The site does not exist",
-          });
+          return yield* siteNotFound;
         }
         return yield* new DeploymentInProgress({
           message:
@@ -43,8 +46,18 @@ export class DeploymentsService extends Context.Service<
         });
       });
 
+      const listForSite = Effect.fn("DeploymentsService.listForSite")(
+        function* (siteId: string) {
+          if (!(yield* deployments.siteExists(siteId))) {
+            return yield* siteNotFound;
+          }
+          return yield* deployments.listForSite(siteId);
+        },
+      );
+
       return DeploymentsService.of({
         latestPerSite: deployments.latestPerSite,
+        listForSite,
         create,
       });
     }),

@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SitesNewRouteImport } from './routes/sites.new'
+import { Route as SitesSlugIndexRouteImport } from './routes/sites.$slug.index'
+import { Route as SitesSlugDeploymentsIdRouteImport } from './routes/sites.$slug.deployments.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +24,55 @@ const SitesNewRoute = SitesNewRouteImport.update({
   path: '/sites/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitesSlugIndexRoute = SitesSlugIndexRouteImport.update({
+  id: '/sites/$slug/',
+  path: '/sites/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitesSlugDeploymentsIdRoute = SitesSlugDeploymentsIdRouteImport.update({
+  id: '/sites/$slug/deployments/$id',
+  path: '/sites/$slug/deployments/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sites/new': typeof SitesNewRoute
+  '/sites/$slug/': typeof SitesSlugIndexRoute
+  '/sites/$slug/deployments/$id': typeof SitesSlugDeploymentsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sites/new': typeof SitesNewRoute
+  '/sites/$slug': typeof SitesSlugIndexRoute
+  '/sites/$slug/deployments/$id': typeof SitesSlugDeploymentsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/sites/new': typeof SitesNewRoute
+  '/sites/$slug/': typeof SitesSlugIndexRoute
+  '/sites/$slug/deployments/$id': typeof SitesSlugDeploymentsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sites/new'
+  fullPaths:
+    '/' | '/sites/new' | '/sites/$slug/' | '/sites/$slug/deployments/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sites/new'
-  id: '__root__' | '/' | '/sites/new'
+  to: '/' | '/sites/new' | '/sites/$slug' | '/sites/$slug/deployments/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/sites/new'
+    | '/sites/$slug/'
+    | '/sites/$slug/deployments/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SitesNewRoute: typeof SitesNewRoute
+  SitesSlugIndexRoute: typeof SitesSlugIndexRoute
+  SitesSlugDeploymentsIdRoute: typeof SitesSlugDeploymentsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +91,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitesNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sites/$slug/': {
+      id: '/sites/$slug/'
+      path: '/sites/$slug'
+      fullPath: '/sites/$slug/'
+      preLoaderRoute: typeof SitesSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sites/$slug/deployments/$id': {
+      id: '/sites/$slug/deployments/$id'
+      path: '/sites/$slug/deployments/$id'
+      fullPath: '/sites/$slug/deployments/$id'
+      preLoaderRoute: typeof SitesSlugDeploymentsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SitesNewRoute: SitesNewRoute,
+  SitesSlugIndexRoute: SitesSlugIndexRoute,
+  SitesSlugDeploymentsIdRoute: SitesSlugDeploymentsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

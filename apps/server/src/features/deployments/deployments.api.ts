@@ -12,6 +12,11 @@ export class DeploymentsApi extends HttpApiGroup.make("deployments")
     HttpApiEndpoint.get("latest", "/latest", {
       success: Schema.Array(Deployment),
     }),
+    HttpApiEndpoint.get("list", "/", {
+      query: { siteId: Schema.String },
+      success: Schema.Array(Deployment),
+      error: SiteNotFound.pipe(HttpApiSchema.status(404)),
+    }),
     HttpApiEndpoint.post("create", "/", {
       payload: CreateDeploymentInput,
       success: Deployment.pipe(HttpApiSchema.status(201)),

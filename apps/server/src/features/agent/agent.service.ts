@@ -10,6 +10,13 @@ import { AgentRepository } from "./agent.repository.ts";
 
 const seenInterval = Duration.minutes(1);
 
+// The agent sends a heartbeat every 30 seconds, so this allows for several
+// lost requests before a job counts as abandoned.
+const stalledAfter = Duration.minutes(3);
+
+export const stalledReason =
+  "The agent stopped responding. Deploy again once it is back.";
+
 const jobNotFound = (jobId: string) =>
   new JobNotFound({ message: `No claimed job has the id "${jobId}"` });
 
@@ -26,6 +33,7 @@ export class AgentService extends Context.Service<
       jobId: string,
       result: JobResult,
     ): Effect.Effect<void, JobNotFound>;
+    readonly failStalledJobs: Effect.Effect<void>;
   }
 >()("agent/AgentService") {
   static readonly layer = Layer.effect(
@@ -100,7 +108,22 @@ export class AgentService extends Context.Service<
         yield* agent.finishJob(jobId, result.status, at);
       });
 
-      return AgentService.of({ claim, heartbeat, reportStep, reportResult });
+      const failStalledJobs = Effect.gen(function* () {
+        const current = yield* DateTime.now;
+        yield* agent.failStalled(
+          stalledReason,
+          DateTime.formatIso(current),
+          DateTime.formatIso(DateTime.subtractDuration(current, stalledAfter)),
+        );
+      }).pipe(Effect.withSpan("AgentService.failStalledJobs"));
+
+      return AgentService.of({
+        claim,
+        heartbeat,
+        reportStep,
+        reportResult,
+        failStalledJobs,
+      });
     }),
   );
 }

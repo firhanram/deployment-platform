@@ -3,6 +3,12 @@ export type DeploymentStatus =
 
 export type StepName = "clone" | "build" | "start" | "healthCheck";
 
+export interface DeploymentStep {
+  name: StepName;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
 export interface Deployment {
   id: string;
   siteId: string;
@@ -14,6 +20,7 @@ export interface Deployment {
   failureReason: string | null;
   createdAt: string;
   finishedAt: string | null;
+  steps: DeploymentStep[];
 }
 
 export const statusLabels: Record<DeploymentStatus, string> = {
@@ -24,6 +31,15 @@ export const statusLabels: Record<DeploymentStatus, string> = {
   superseded: "Superseded",
 };
 
+export const stepNames: StepName[] = ["clone", "build", "start", "healthCheck"];
+
+export const stepLabels: Record<StepName, string> = {
+  clone: "Clone",
+  build: "Build",
+  start: "Start",
+  healthCheck: "Health check",
+};
+
 export const isInProgress = (deployment: Deployment | undefined) =>
   deployment?.status === "queued" || deployment?.status === "building";
 
@@ -31,10 +47,89 @@ export const isInProgress = (deployment: Deployment | undefined) =>
 export const deploymentSource = (deployment: Deployment) =>
   deployment.commitMessage.split("\n")[0]?.trim() || deployment.branch;
 
+export const shortCommit = (commit: string) => commit.slice(0, 7);
+
+export const failureTitle = (deployment: Deployment) =>
+  deployment.failedStep
+    ? `${stepLabels[deployment.failedStep]} failed`
+    : "Deployment failed";
+
 export function latestBySite(
   deployments: Deployment[],
 ): Map<string, Deployment> {
   return new Map(
     deployments.map((deployment) => [deployment.siteId, deployment]),
   );
+}
+
+export type TrackStepState = "done" | "current" | "failed" | "pending";
+
+export interface TrackStep {
+  name: StepName;
+  label: string;
+  state: TrackStepState;
+  durationMs: number | null;
+}
+
+const elapsed = (from: string, to: string | number) =>
+  Math.max(0, new Date(to).getTime() - new Date(from).getTime());
+
+export function trackSteps(deployment: Deployment, now: number): TrackStep[] {
+  let failedReached = false;
+
+  return stepNames.map((name): TrackStep => {
+    const step = deployment.steps.find((reported) => reported.name === name);
+    const label = stepLabels[name];
+
+    if (failedReached)
+      return { name, label, state: "pending", durationMs: null };
+
+    if (deployment.status === "failed" && deployment.failedStep === name) {
+      failedReached = true;
+      const end = step?.finishedAt ?? deployment.finishedAt;
+      return {
+        name,
+        label,
+        state: "failed",
+        durationMs: step && end ? elapsed(step.startedAt, end) : null,
+      };
+    }
+    if (step?.finishedAt) {
+      return {
+        name,
+        label,
+        state: "done",
+        durationMs: elapsed(step.startedAt, step.finishedAt),
+      };
+    }
+    if (step && deployment.status === "building") {
+      return {
+        name,
+        label,
+        state: "current",
+        durationMs: elapsed(step.startedAt, now),
+      };
+    }
+    return { name, label, state: "pending", durationMs: null };
+  });
+}
+
+export function deploymentDuration(
+  deployment: Deployment,
+  now: number,
+): number | null {
+  const starts = deployment.steps.map((step) =>
+    new Date(step.startedAt).getTime(),
+  );
+  if (starts.length === 0) return null;
+  const end = deployment.finishedAt
+    ? new Date(deployment.finishedAt).getTime()
+    : isInProgress(deployment)
+      ? now
+      : Math.max(
+          ...deployment.steps.map((step) =>
+            new Date(step.finishedAt ?? step.startedAt).getTime(),
+          ),
+        );
+  return Math.max(0, end - Math.min(...starts));
 }

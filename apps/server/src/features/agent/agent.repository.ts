@@ -46,6 +46,11 @@ export class AgentRepository extends Context.Service<
       status: "succeeded" | "failed",
       now: string,
     ): Effect.Effect<void>;
+    failStalled(
+      reason: string,
+      now: string,
+      lastHeartbeatBefore: string,
+    ): Effect.Effect<void>;
   }
 >()("agent/AgentRepository") {
   static readonly layer = Layer.effect(
@@ -192,6 +197,36 @@ export class AgentRepository extends Context.Service<
           WHERE id = ${jobId} AND status = 'claimed'
         `.pipe(Effect.asVoid, Effect.orDie);
 
+      // The deployments are failed before their jobs, so a check that is
+      // interrupted part way finds the same jobs again on its next run. The
+      // failed step is the last one the agent reported starting.
+      const failStalled = Effect.fn("AgentRepository.failStalled")(function* (
+        reason: string,
+        now: string,
+        lastHeartbeatBefore: string,
+      ) {
+        yield* sql`
+          UPDATE deployments
+          SET status = 'failed',
+            failedStep = COALESCE((
+              SELECT name FROM deployment_steps
+              WHERE deploymentId = deployments.id
+              ORDER BY startedAt DESC, rowid DESC
+              LIMIT 1
+            ), 'clone'),
+            failureReason = ${reason},
+            finishedAt = ${now}
+          WHERE status = 'building' AND id IN (
+            SELECT deploymentId FROM jobs
+            WHERE status = 'claimed' AND heartbeatAt < ${lastHeartbeatBefore}
+          )
+        `;
+        yield* sql`
+          UPDATE jobs SET status = 'failed'
+          WHERE status = 'claimed' AND heartbeatAt < ${lastHeartbeatBefore}
+        `;
+      }, Effect.orDie);
+
       return AgentRepository.of({
         markSeen,
         claimNext,
@@ -203,6 +238,7 @@ export class AgentRepository extends Context.Service<
         markLive,
         markFailed,
         finishJob,
+        failStalled,
       });
     }),
   );

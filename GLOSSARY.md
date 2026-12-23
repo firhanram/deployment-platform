@@ -1,0 +1,47 @@
+# Deployment Platform
+
+A private platform that one person uses to build and host their own sites.
+
+## Language
+
+**Owner**:
+The one person allowed to use the dashboard.
+_Avoid_: User, admin, account
+
+**Dashboard**:
+The private web app and API where the owner manages sites.
+_Avoid_: Platform, control panel
+
+**Agent**:
+The program on the VPS that carries out jobs for the dashboard. It is not an AI agent.
+_Avoid_: Runner, worker
+
+**Site**:
+A project the owner hosts, linked to one repository.
+_Avoid_: App, project
+
+**Deployment**:
+One attempt to put a specific commit of a site online.
+_Avoid_: Build, release
+
+**Job**:
+One piece of work the dashboard asks the agent to do, such as deploying or removing a site.
+_Avoid_: Task, command
+
+**Build**:
+The part of a deployment that turns a site's code into something that can run.
+
+**Live**:
+The state of the one deployment currently serving a site's visitors.
+_Avoid_: Active, deployed
+
+**Superseded**:
+The state of a deployment that was live until a newer one replaced it.
+_Avoid_: Old, inactive
+
+**Rollback**:
+Making a superseded deployment live again without a new build.
+_Avoid_: Revert, redeploy
+
+**Custom domain**:
+A hostname for a site that is outside the platform's own domain.

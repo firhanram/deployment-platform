@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images. Its DNS record is not removed yet. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -168,6 +168,33 @@ A rollback makes a superseded deployment live again from its kept image, without
 
 A rollback does not change the deployment's steps, commit or times: they describe its original build. Its progress is kept in `rollbackStatus` (`queued`, `running` or `failed`) beside the status, which stays `superseded` until the switch.
 
+## Deleting a site
+
+```mermaid
+sequenceDiagram
+  actor Owner
+  participant Dashboard
+  participant Agent
+
+  Owner->>Dashboard: Delete, after typing the site's name
+  Dashboard->>Dashboard: Mark the site removing, queue a remove job
+  Agent->>Dashboard: Claim the remove job
+  Agent->>Agent: Remove the route, then every container and image of the site
+  alt Every part removed
+    Agent->>Dashboard: Report success
+    Dashboard->>Dashboard: Delete the site, its deployments and jobs
+  else A part could not be removed
+    Agent->>Dashboard: Report failed, with the reason
+    Dashboard->>Dashboard: Mark the deletion failed
+  end
+```
+
+- Deleting is refused while a deployment of the site is queued or building, and no deployment can be queued once deleting has started, so nothing can put the site back online.
+- The agent takes the route out first, so visitors stop reaching the site even if removing a container or image then fails.
+- Each part is looked up again every time, and parts already gone are skipped. A failed deletion is retried by deleting again, which queues a new remove job.
+- Deleting again while the removal is queued or running does nothing.
+- The site's DNS record and custom domains are not deleted yet.
+
 ## Data model
 
 ```mermaid
@@ -186,6 +213,8 @@ erDiagram
     text repository
     text productionBranch
     text createdAt
+    text deletion
+    text deletionFailure
   }
   deployments {
     text id PK
@@ -241,7 +270,8 @@ erDiagram
   }
 ```
 
-- `jobs` is separate from `deployments` because removing a site or setting a domain is work for the agent but not a deployment.
+- `jobs` is separate from `deployments` because removing a site or setting a domain is work for the agent but not a deployment. `type` is `deploy` or `remove`.
+- `sites.deletion` is empty, `removing` or `failed`, and `deletionFailure` holds the agent's reason.
 - A job is claimed with one `UPDATE ... RETURNING` statement, so it cannot be handed out twice. D1 has no interactive transactions.
 - `deployment_steps` has one row for each step a deployment reaches: clone, build, start and health check.
 - `commit` and `commitMessage` are empty until the agent has cloned the repository, because the Deploy button only knows the branch. `branch` is copied from the site when the deployment is queued, so changing the production branch later does not change what an earlier deployment built.
@@ -266,13 +296,13 @@ erDiagram
 
 Agent endpoints:
 
-| Endpoint                              | Purpose                                                               |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| `POST /api/agent/jobs/claim`          | Take the next job, if any                                             |
-| `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on                            |
-| `POST /api/agent/jobs/:id/steps`      | Report that a step started or finished, with the commit after cloning |
-| `POST /api/agent/jobs/:id/result`     | Report success, or the failed step and reason, and removed images     |
-| `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                    |
+| Endpoint                              | Purpose                                                            |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `POST /api/agent/jobs/claim`          | Take the next job, if any                                          |
+| `POST /api/agent/jobs/:id/heartbeat`  | Show that the job is still being worked on                         |
+| `POST /api/agent/jobs/:id/steps`      | Report that a deployment step started or finished, with the commit |
+| `POST /api/agent/jobs/:id/result`     | Report success, or the reason, the failed step and removed images  |
+| `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                 |
 
 ## Repositories
 

@@ -53,6 +53,11 @@ export class SiteNotFound extends Schema.TaggedError<SiteNotFound>()(
   { message: Schema.String },
 ) {}
 
+export class SiteBeingDeleted extends Schema.TaggedError<SiteBeingDeleted>()(
+  "SiteBeingDeleted",
+  { message: Schema.String },
+) {}
+
 export class DeploymentInProgress extends Schema.TaggedError<DeploymentInProgress>()(
   "DeploymentInProgress",
   { message: Schema.String },

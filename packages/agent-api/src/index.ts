@@ -33,7 +33,19 @@ export const RollbackJob = Schema.Struct({
 });
 export type RollbackJob = typeof RollbackJob.Type;
 
-export const Job = Schema.Union([DeployJob, RollbackJob]);
+// Takes a site offline and removes its containers and images. The dashboard
+// deletes the site's records once the agent reports success.
+export const RemoveJob = Schema.Struct({
+  type: Schema.Literal("remove"),
+  id: Schema.String,
+  site: Schema.Struct({
+    id: Schema.String,
+    slug: Schema.String,
+  }),
+});
+export type RemoveJob = typeof RemoveJob.Type;
+
+export const Job = Schema.Union([DeployJob, RollbackJob, RemoveJob]);
 export type Job = typeof Job.Type;
 
 export const ClaimResult = Schema.Struct({ job: Schema.NullOr(Job) });
@@ -67,12 +79,13 @@ const removedImages = Schema.optionalKey(
   Schema.Array(Schema.String).check(Schema.isMaxLength(100)),
 );
 
+// A remove job has no steps, so its failure names none.
 export const JobResult = Schema.Union([
   Schema.Struct({ status: Schema.Literal("succeeded"), removedImages }),
   Schema.Struct({
     status: Schema.Literal("failed"),
     removedImages,
-    step: StepName,
+    step: Schema.optionalKey(StepName),
     reason: Schema.String.check(
       Schema.isMinLength(1),
       Schema.isMaxLength(2000),

@@ -12,6 +12,7 @@ export const SitesHandlers = HttpApiBuilder.group(
     return handlers.handleAll({
       list: () => sites.list,
       create: ({ payload }) => sites.create(payload),
+      delete: ({ params }) => sites.requestDeletion(params.id),
     });
   }),
 );

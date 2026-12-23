@@ -1,6 +1,7 @@
 import type {
   DeployJob,
   JobResult,
+  RemoveJob,
   RollbackJob,
   StepName,
 } from "@dp/agent-api";
@@ -20,6 +21,7 @@ import { Dashboard } from "./dashboard.ts";
 import { imageExists, pruneImages } from "./images.ts";
 import { parseJob } from "./job.ts";
 import { LiveSites } from "./live-sites.ts";
+import { removeSite } from "./remove.ts";
 import { containerName, startSite, waitUntilHealthy } from "./run.ts";
 import { AgentSettings } from "./settings.ts";
 
@@ -232,9 +234,8 @@ export const runDeployJob = Effect.fn("runDeployJob")(function* (
         Effect.provideService(CurrentBuildLog, log),
       );
       if (result.status === "failed") {
-        log.line(
-          `Failed at ${stepLabels[result.step]}: ${result.reason.split("\n")[0]}`,
-        );
+        const where = result.step ? ` at ${stepLabels[result.step]}` : "";
+        log.line(`Failed${where}: ${result.reason.split("\n")[0]}`);
       }
       return result;
     }),
@@ -297,6 +298,37 @@ export const runRollbackJob = Effect.fn("runRollbackJob")(function* (
   yield* withRetries(dashboard.reportResult(job.id, result));
 }, Effect.scoped);
 
+export const runRemoveJob = Effect.fn("runRemoveJob")(function* (
+  job: RemoveJob,
+) {
+  const dashboard = yield* Dashboard;
+  yield* Effect.logInfo(`Removing ${job.site.slug}`);
+  yield* keepAlive(job.id);
+
+  const result: JobResult = yield* removeSite(job).pipe(
+    Effect.as({ status: "succeeded" } as const),
+    Effect.catchTag("RemoveFailed", ({ reason }) =>
+      Effect.succeed({ status: "failed", reason } as const),
+    ),
+    Effect.catchDefect((defect) =>
+      Effect.succeed({
+        status: "failed",
+        reason: `The agent hit an unexpected error: ${String(defect)}`.slice(
+          0,
+          2000,
+        ),
+      } as const),
+    ),
+  );
+
+  yield* Effect.logInfo(
+    result.status === "failed"
+      ? `Removing ${job.site.slug} failed: ${result.reason}`
+      : `Removed ${job.site.slug}`,
+  );
+  yield* withRetries(dashboard.reportResult(job.id, result));
+}, Effect.scoped);
+
 // Claims one job and carries it out. Returns whether there was a job.
 export const handleNextJob = Effect.gen(function* () {
   const dashboard = yield* Dashboard;
@@ -305,8 +337,12 @@ export const handleNextJob = Effect.gen(function* () {
 
   const parsed = parseJob(raw);
   if (parsed._tag === "Accepted") {
-    const job = parsed.job;
-    yield* job.type === "deploy" ? runDeployJob(job) : runRollbackJob(job);
+    const { job } = parsed;
+    yield* job.type === "deploy"
+      ? runDeployJob(job)
+      : job.type === "rollback"
+        ? runRollbackJob(job)
+        : runRemoveJob(job);
     return true;
   }
 

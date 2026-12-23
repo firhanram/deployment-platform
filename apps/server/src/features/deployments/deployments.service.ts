@@ -5,6 +5,7 @@ import {
   type Deployment,
   DeploymentInProgress,
   DeploymentNotFound,
+  SiteBeingDeleted,
   SiteNotFound,
 } from "./deployment.model.ts";
 import { DeploymentsRepository } from "./deployments.repository.ts";
@@ -20,7 +21,10 @@ export class DeploymentsService extends Context.Service<
     ): Effect.Effect<ReadonlyArray<Deployment>, SiteNotFound>;
     create(
       input: CreateDeploymentInput,
-    ): Effect.Effect<Deployment, SiteNotFound | DeploymentInProgress>;
+    ): Effect.Effect<
+      Deployment,
+      SiteNotFound | DeploymentInProgress | SiteBeingDeleted
+    >;
     rollBack(
       deploymentId: string,
     ): Effect.Effect<
@@ -50,8 +54,16 @@ export class DeploymentsService extends Context.Service<
         });
         if (Option.isSome(queued)) return queued.value;
 
-        if (!(yield* deployments.siteExists(input.siteId))) {
-          return yield* siteNotFound;
+        const beingDeleted = yield* deployments.isBeingDeleted(input.siteId);
+        if (Option.isNone(beingDeleted)) {
+          return yield* new SiteNotFound({
+            message: "The site does not exist",
+          });
+        }
+        if (beingDeleted.value) {
+          return yield* new SiteBeingDeleted({
+            message: "The site is being deleted, so it cannot be deployed.",
+          });
         }
         return yield* new DeploymentInProgress({
           message:

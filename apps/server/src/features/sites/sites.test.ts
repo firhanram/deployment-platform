@@ -82,6 +82,17 @@ layer(TestLayer)("sites", (it) => {
     }),
   );
 
+  it.effect("refuses to delete a site that does not exist", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const error = yield* client.sites
+        .delete({ params: { id: "missing" } })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "SiteNotFound");
+    }),
+  );
+
   for (const name of ["dash", "WWW", "api!"]) {
     it.effect(`rejects the reserved name ${JSON.stringify(name)}`, () =>
       Effect.gen(function* () {

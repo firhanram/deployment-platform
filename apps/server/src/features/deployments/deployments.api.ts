@@ -6,6 +6,7 @@ import {
   Deployment,
   DeploymentInProgress,
   DeploymentNotFound,
+  SiteBeingDeleted,
   SiteNotFound,
 } from "./deployment.model.ts";
 
@@ -34,6 +35,7 @@ export class DeploymentsApi extends HttpApiGroup.make("deployments")
       error: [
         SiteNotFound.pipe(HttpApiSchema.status(404)),
         DeploymentInProgress.pipe(HttpApiSchema.status(409)),
+        SiteBeingDeleted.pipe(HttpApiSchema.status(409)),
       ],
     }),
   )

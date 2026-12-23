@@ -5,10 +5,15 @@ import { SqlClient, SqlSchema } from "effect/sql";
 const ClaimedJob = Schema.Struct({
   id: Schema.String,
   siteId: Schema.String,
-  deploymentId: Schema.String,
-  type: Schema.Literals(["deploy", "rollback"]),
+  deploymentId: Schema.NullOr(Schema.String),
+  type: Schema.Literals(["deploy", "rollback", "remove"]),
 });
-type ClaimedJob = typeof ClaimedJob.Type;
+export type ClaimedJob = typeof ClaimedJob.Type;
+
+const RemoveJobRow = Schema.Struct({
+  siteId: Schema.String,
+  slug: Schema.String,
+});
 
 const DeployJobRow = Schema.Struct({
   deploymentId: Schema.String,
@@ -36,8 +41,14 @@ export class AgentRepository extends Context.Service<
       now: string,
     ): Effect.Effect<boolean>;
     saveCommit(deploymentId: string, commit: Commit): Effect.Effect<void>;
-    markLive(job: ClaimedJob, now: string): Effect.Effect<void>;
-    markRolledBack(job: ClaimedJob): Effect.Effect<void>;
+    markLive(
+      job: { readonly siteId: string; readonly deploymentId: string },
+      now: string,
+    ): Effect.Effect<void>;
+    markRolledBack(job: {
+      readonly siteId: string;
+      readonly deploymentId: string;
+    }): Effect.Effect<void>;
     markRollbackFailed(
       deploymentId: string,
       reason: string,
@@ -49,9 +60,11 @@ export class AgentRepository extends Context.Service<
     ): Effect.Effect<void>;
     markFailed(
       deploymentId: string,
-      failure: { readonly step: StepName; readonly reason: string },
+      failure: { readonly step?: StepName; readonly reason: string },
       now: string,
     ): Effect.Effect<void>;
+    deleteSite(siteId: string): Effect.Effect<void>;
+    markDeletionFailed(siteId: string, reason: string): Effect.Effect<void>;
     finishJob(
       jobId: string,
       status: "succeeded" | "failed",
@@ -105,12 +118,35 @@ export class AgentRepository extends Context.Service<
         `,
       });
 
+      const findRemoveJob = SqlSchema.findOneOption({
+        Request: Schema.String,
+        Result: RemoveJobRow,
+        execute: (siteId) =>
+          sql`SELECT id AS siteId, slug FROM sites WHERE id = ${siteId}`,
+      });
+
       const claimNext = Effect.fn("AgentRepository.claimNext")(function* (
         now: string,
       ) {
         const claimed = yield* claim(now);
         if (Option.isNone(claimed)) return Option.none<Job>();
         const job = claimed.value;
+        if (job.type === "remove") {
+          const row = yield* findRemoveJob(job.siteId);
+          // A second removal of a site that is already gone has nothing to do.
+          if (Option.isNone(row)) {
+            yield* finishJob(job.id, "succeeded", now);
+            return Option.none<Job>();
+          }
+          return Option.some<Job>({
+            type: "remove",
+            id: job.id,
+            site: { id: row.value.siteId, slug: row.value.slug },
+          });
+        }
+        if (job.deploymentId === null) {
+          return yield* Effect.die(`Deploy job ${job.id} has no deployment`);
+        }
         if (job.type === "rollback") {
           yield* sql`
             UPDATE deployments SET rollbackStatus = 'running'
@@ -144,7 +180,6 @@ export class AgentRepository extends Context.Service<
         execute: (jobId) => sql`
           SELECT id, siteId, deploymentId, type FROM jobs
           WHERE id = ${jobId} AND status = 'claimed'
-            AND type IN ('deploy', 'rollback')
         `,
       });
 
@@ -187,7 +222,7 @@ export class AgentRepository extends Context.Service<
       // Marked live before the previous one is superseded, so an interruption
       // between the two never leaves the site without a live deployment.
       const markLive = Effect.fn("AgentRepository.markLive")(function* (
-        job: ClaimedJob,
+        job: { readonly siteId: string; readonly deploymentId: string },
         now: string,
       ) {
         yield* sql`
@@ -203,7 +238,10 @@ export class AgentRepository extends Context.Service<
       // Like markLive, the deployment goes live before the current one is
       // superseded.
       const markRolledBack = Effect.fn("AgentRepository.markRolledBack")(
-        function* (job: ClaimedJob) {
+        function* (job: {
+          readonly siteId: string;
+          readonly deploymentId: string;
+        }) {
           yield* sql`
             UPDATE deployments SET status = 'live', rollbackStatus = NULL
             WHERE id = ${job.deploymentId} AND status = 'superseded'
@@ -238,12 +276,12 @@ export class AgentRepository extends Context.Service<
 
       const markFailed = (
         deploymentId: string,
-        failure: { readonly step: StepName; readonly reason: string },
+        failure: { readonly step?: StepName; readonly reason: string },
         now: string,
       ) =>
         sql`
           UPDATE deployments
-          SET status = 'failed', failedStep = ${failure.step},
+          SET status = 'failed', failedStep = ${failure.step ?? null},
             failureReason = ${failure.reason}, finishedAt = ${now}
           WHERE id = ${deploymentId} AND status = 'building'
         `.pipe(Effect.asVoid, Effect.orDie);
@@ -283,10 +321,50 @@ export class AgentRepository extends Context.Service<
           )
         `;
         yield* sql`
+          UPDATE deployments
+          SET rollbackStatus = 'failed', rollbackFailureReason = ${reason}
+          WHERE rollbackStatus = 'running' AND id IN (
+            SELECT deploymentId FROM jobs
+            WHERE type = 'rollback' AND status = 'claimed'
+              AND heartbeatAt < ${lastHeartbeatBefore}
+          )
+        `;
+        yield* sql`
+          UPDATE sites SET deletion = 'failed', deletionFailure = ${reason}
+          WHERE deletion = 'removing' AND id IN (
+            SELECT siteId FROM jobs
+            WHERE type = 'remove' AND status = 'claimed'
+              AND heartbeatAt < ${lastHeartbeatBefore}
+          )
+        `;
+        yield* sql`
           UPDATE jobs SET status = 'failed'
           WHERE status = 'claimed' AND heartbeatAt < ${lastHeartbeatBefore}
         `;
       }, Effect.orDie);
+
+      // Foreign keys would cascade from the site, but each table is cleared
+      // explicitly so nothing is left where they are not enforced. The jobs
+      // go last, so a report interrupted part way finds its job and can be
+      // sent again.
+      const deleteSite = Effect.fn("AgentRepository.deleteSite")(function* (
+        siteId: string,
+      ) {
+        yield* sql`
+          DELETE FROM deployment_steps WHERE deploymentId IN (
+            SELECT id FROM deployments WHERE siteId = ${siteId}
+          )
+        `;
+        yield* sql`DELETE FROM deployments WHERE siteId = ${siteId}`;
+        yield* sql`DELETE FROM sites WHERE id = ${siteId}`;
+        yield* sql`DELETE FROM jobs WHERE siteId = ${siteId}`;
+      }, Effect.orDie);
+
+      const markDeletionFailed = (siteId: string, reason: string) =>
+        sql`
+          UPDATE sites SET deletion = 'failed', deletionFailure = ${reason}
+          WHERE id = ${siteId}
+        `.pipe(Effect.asVoid, Effect.orDie);
 
       return AgentRepository.of({
         markSeen,
@@ -303,6 +381,8 @@ export class AgentRepository extends Context.Service<
         markFailed,
         finishJob,
         failStalled,
+        deleteSite,
+        markDeletionFailed,
       });
     }),
   );

@@ -71,7 +71,11 @@ export class AgentService extends Context.Service<
         report: StepReport,
       ) {
         const job = yield* agent.findClaimed(jobId);
-        if (Option.isNone(job) || job.value.type !== "deploy") {
+        if (
+          Option.isNone(job) ||
+          job.value.type !== "deploy" ||
+          job.value.deploymentId === null
+        ) {
           return yield* jobNotFound(jobId);
         }
         const { deploymentId } = job.value;
@@ -100,26 +104,31 @@ export class AgentService extends Context.Service<
       ) {
         const job = yield* agent.findClaimed(jobId);
         if (Option.isNone(job)) return yield* jobNotFound(jobId);
+        const { siteId, deploymentId, type } = job.value;
         const at = yield* now;
 
-        yield* agent.markImagesRemoved(
-          job.value.siteId,
-          result.removedImages ?? [],
-          at,
-        );
-        if (job.value.type === "rollback") {
+        if (type === "remove") {
           if (result.status === "succeeded") {
-            yield* agent.markRolledBack(job.value);
-          } else {
-            yield* agent.markRollbackFailed(
-              job.value.deploymentId,
-              result.reason,
-            );
+            return yield* agent.deleteSite(siteId);
           }
-        } else if (result.status === "succeeded") {
-          yield* agent.markLive(job.value, at);
-        } else {
-          yield* agent.markFailed(job.value.deploymentId, result, at);
+          yield* agent.markDeletionFailed(siteId, result.reason);
+        } else if (deploymentId !== null) {
+          yield* agent.markImagesRemoved(
+            siteId,
+            result.removedImages ?? [],
+            at,
+          );
+          if (type === "rollback") {
+            if (result.status === "succeeded") {
+              yield* agent.markRolledBack({ siteId, deploymentId });
+            } else {
+              yield* agent.markRollbackFailed(deploymentId, result.reason);
+            }
+          } else if (result.status === "succeeded") {
+            yield* agent.markLive({ siteId, deploymentId }, at);
+          } else {
+            yield* agent.markFailed(deploymentId, result, at);
+          }
         }
         yield* agent.finishJob(jobId, result.status, at);
       });

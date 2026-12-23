@@ -50,6 +50,25 @@ describe("parseJob", () => {
     },
   );
 
+  it("accepts a valid remove job", () => {
+    const remove = {
+      type: "remove",
+      id: job.id,
+      site: { id: job.site.id, slug: job.site.slug },
+    };
+    expect(parseJob(remove)).toEqual({ _tag: "Accepted", job: remove });
+  });
+
+  it("rejects a remove job with an invalid address", () => {
+    expect(
+      parseJob({
+        type: "remove",
+        id: job.id,
+        site: { id: job.site.id, slug: "../etc" },
+      }),
+    ).toMatchObject({ _tag: "Rejected", jobId: Option.some(job.id) });
+  });
+
   it("rejects an unknown job type and keeps its ID to report it", () => {
     expect(parseJob({ ...job, type: "runCommand" })).toEqual({
       _tag: "Rejected",

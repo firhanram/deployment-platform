@@ -123,7 +123,7 @@ sudo ls -l /run/caddy/admin.sock
 
 The socket should be `srw-rw----` and owned by `caddy caddy`.
 
-The agent adds sites through the socket, and they are not written to the Caddyfile. Do not run `systemctl reload caddy` once the agent has set routes, because it loads the Caddyfile and drops them.
+The agent adds sites through the socket, and they are not written to the Caddyfile. Restarting or reloading Caddy loads only the Caddyfile and drops them, until the agent sets them again within 30 seconds. Don't add sites to the Caddyfile: the agent's own server listens on port 443, and a second one there stops Caddy from loading the routes.
 
 ## 7. Create the agent's user
 

@@ -56,7 +56,7 @@ export class Dashboard extends Context.Service<
         (action: string) =>
         (error: unknown): DashboardError =>
           new DashboardError({
-            message: `Could not ${action}: ${error instanceof Error ? error.message : String(error)}`,
+            message: `Could not ${action}: ${describe(error)}`,
           });
 
       const claim = http.post(claimUrl).pipe(
@@ -84,3 +84,33 @@ export class Dashboard extends Context.Service<
     }),
   );
 }
+
+// Network failures arrive wrapped several times, and the useful part, such
+// as ENOTFOUND or a certificate error, is in the innermost cause.
+const describe = (error: unknown): string => {
+  const messages: Array<string> = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current !== undefined; depth++) {
+    if (
+      current instanceof Error ||
+      (typeof current === "object" && current !== null)
+    ) {
+      const { message, code } = current as {
+        message?: unknown;
+        code?: unknown;
+      };
+      const text = [
+        typeof code === "string" ? code : undefined,
+        typeof message === "string" ? message : undefined,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      if (text && !messages.includes(text)) messages.push(text);
+      current = (current as { cause?: unknown }).cause;
+    } else {
+      messages.push(String(current));
+      break;
+    }
+  }
+  return messages.join(": ");
+};

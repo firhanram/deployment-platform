@@ -8,6 +8,9 @@ Turborepo monorepo. Requires Node.js 24.11.1+ and pnpm.
 | `apps/server` | Effect, Cloudflare Worker and D1, deployed with Alchemy            |
 | `apps/e2e`    | Playwright                                                         |
 
+`packages/agent-api` defines the agent endpoints with Effect's `HttpApi`. The server implements them, and the agent
+will call them with a client built from the same definition.
+
 See the [architecture](docs/architecture.md), [dashboard design](DESIGN.md), [decision records](docs/adr) and [glossary](GLOSSARY.md) for the planned design.
 
 ## Commands

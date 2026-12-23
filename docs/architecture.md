@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. Sites get no DNS record yet, so the address resolves only once one is added by hand. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -235,6 +235,8 @@ erDiagram
     text kind
     text dnsRecordId
     text status
+    text failureReason
+    text updatedAt
   }
 ```
 
@@ -256,6 +258,7 @@ erDiagram
 | `/api/sites`, `/api/deployments` | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/agent-status`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/repositories`              | Owner's browser | Access login; Worker checks the owner's email      |
+| `/api/domains`                   | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/agent/*`                   | Agent           | Access service token; Worker checks its Client ID  |
 | `/api/webhooks/github`           | GitHub          | Access bypass; Worker checks the webhook signature |
 
@@ -334,6 +337,15 @@ sequenceDiagram
 
 Records are DNS only, not proxied, so Caddy can get certificates without extra setup. The VPS address is therefore public. Names such as `dash`, `www` and `api` are reserved, and existing records are never overwritten.
 
+### The site's address
+
+- The address is `<slug>.<domain>`, where the domain is the dashboard's hostname without its first label. The record is an `A` record to `VPS_IPV4`, in the zone `DNS_ZONE`, which defaults to that domain.
+- Before creating it, the Worker lists the records with that name. If one exists, the address fails with "a record with this name already exists" and nothing is written.
+- Each record carries the comment `deployment-platform domain <domain ID>`. A record with its own comment is taken back instead of refused, so a request that stopped after creating the record but before saving its ID can be retried.
+- The address row is `configuring` while the record is created, then `ready` with the record ID, or `failed` with the reason. The site is kept either way.
+- `POST /api/domains/address` with a site ID creates the address again, for **Try again**. It is refused while another request is creating it, unless that request started more than 2 minutes ago. It also creates the address of a site added before DNS records existed.
+- Alchemy creates the Worker's API token with only `DNS Read` and `DNS Write`, on that one zone. Locally, with `ALCHEMY_STATE=local`, no record is created and the address is under `localhost`.
+
 ### Custom domains
 
 The owner can give a site more names under the platform's own domain, such as `portfolio.example.com` beside `my-portfolio.example.com`. They work like the site's address:
@@ -362,7 +374,7 @@ The owner can give a site more names under the platform's own domain, such as `p
 
 | Secret                                                | Stored in                      |
 | ----------------------------------------------------- | ------------------------------ |
-| DNS API token, limited to DNS edits on one zone       | Worker secret                  |
+| DNS API token, limited to DNS edits on one zone       | Worker secret, made by Alchemy |
 | GitHub webhook secret                                 | Worker secret                  |
 | GitHub App private key                                | Worker secret                  |
 | Access service token                                  | Agent settings file on the VPS |

@@ -1,4 +1,5 @@
 export function formatDuration(ms: number): string {
+  if (ms < 1000) return "<1s";
   const total = Math.round(ms / 1000);
   if (total < 60) return `${total}s`;
   const hours = Math.floor(total / 3600);

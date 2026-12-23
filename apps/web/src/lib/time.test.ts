@@ -3,7 +3,8 @@ import { elapsedInWords, formatDuration, relativeTime } from "./time";
 
 describe("formatDuration", () => {
   it.each([
-    [0, "0s"],
+    [0, "<1s"],
+    [600, "<1s"],
     [2_400, "2s"],
     [57_000, "57s"],
     [64_000, "1m 4s"],

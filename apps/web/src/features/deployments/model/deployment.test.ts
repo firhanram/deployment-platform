@@ -8,6 +8,7 @@ import {
   isInProgress,
   isSiteBusy,
   trackSteps,
+  waterfallBars,
 } from "./deployment";
 
 const deployment = (overrides: Partial<Deployment>): Deployment => ({
@@ -123,6 +124,79 @@ describe("trackSteps", () => {
     expect(
       states(deployment({ status: "failed", failedStep: "clone" }))[0],
     ).toEqual(["failed", null]);
+  });
+});
+
+describe("waterfallBars", () => {
+  const live = deployment({
+    status: "live",
+    finishedAt: at(57),
+    steps: [
+      { name: "clone", startedAt: at(0), finishedAt: at(2) },
+      { name: "build", startedAt: at(2), finishedAt: at(50) },
+      { name: "start", startedAt: at(50), finishedAt: at(53) },
+      { name: "healthCheck", startedAt: at(53), finishedAt: at(57) },
+    ],
+  });
+  const bars = (subject: Deployment, estimate?: Deployment) =>
+    waterfallBars(
+      trackSteps(subject, now),
+      estimate && trackSteps(estimate, now),
+    ).map((bar) => bar && [bar.start, bar.length].map((n) => n.toFixed(3)));
+
+  it("starts each bar where the previous one ended", () => {
+    expect(bars(live)).toEqual([
+      ["0.000", "0.035"],
+      ["0.035", "0.842"],
+      ["0.877", "0.053"],
+      ["0.930", "0.070"],
+    ]);
+  });
+
+  it("leaves room for the expected rest while building", () => {
+    const building = deployment({
+      status: "building",
+      steps: [
+        { name: "clone", startedAt: at(0), finishedAt: at(2) },
+        { name: "build", startedAt: at(2), finishedAt: null },
+      ],
+    });
+    expect(bars(building, live)).toEqual([
+      ["0.000", "0.035"],
+      ["0.035", "0.667"],
+      null,
+      null,
+    ]);
+  });
+
+  it("fills the axis with what has run when nothing is expected", () => {
+    const building = deployment({
+      status: "building",
+      steps: [{ name: "clone", startedAt: at(0), finishedAt: null }],
+    });
+    expect(bars(building)).toEqual([["0.000", "1.000"], null, null, null]);
+  });
+
+  it("ends the axis at the failed step", () => {
+    const failed = deployment({
+      status: "failed",
+      failedStep: "build",
+      finishedAt: at(24),
+      steps: [
+        { name: "clone", startedAt: at(0), finishedAt: at(2) },
+        { name: "build", startedAt: at(2), finishedAt: null },
+      ],
+    });
+    expect(bars(failed, live)).toEqual([
+      ["0.000", "0.083"],
+      ["0.083", "0.917"],
+      null,
+      null,
+    ]);
+  });
+
+  it("draws nothing while queued", () => {
+    expect(bars(deployment({}), live)).toEqual([null, null, null, null]);
   });
 });
 

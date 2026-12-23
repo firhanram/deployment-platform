@@ -12,9 +12,10 @@ import {
   type DeploymentStatus,
   type TrackStep,
   trackSteps,
+  waterfallBars,
 } from "../model/deployment";
 
-type Size = "full" | "compact";
+type Size = "waterfall" | "full" | "compact";
 
 const doneColour: Record<DeploymentStatus, string> = {
   queued: "bg-status-building",
@@ -56,14 +57,175 @@ export function DeploymentTrack({
   deployment,
   now,
   size = "full",
+  estimate,
   className,
 }: {
   deployment: Deployment;
   now: number;
   size?: Size;
+  estimate?: Deployment;
   className?: string;
 }) {
   const steps = trackSteps(deployment, now);
+  const waterfall = (
+    <Waterfall
+      steps={steps}
+      estimate={estimate && trackSteps(estimate, now)}
+      status={deployment.status}
+      className={cn(
+        size === "full" && "sm:sr-only",
+        size === "compact" && "sr-only",
+      )}
+    />
+  );
+
+  return (
+    <div className={className}>
+      {size !== "waterfall" && (
+        <HorizontalTrack
+          steps={steps}
+          size={size}
+          status={deployment.status}
+          className={size === "full" ? "hidden sm:flex" : "flex"}
+        />
+      )}
+      {waterfall}
+      {size !== "compact" && (
+        <p aria-live="polite" className="sr-only">
+          {announcement(steps, deployment.status)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Waterfall({
+  steps,
+  estimate,
+  status,
+  className,
+}: {
+  steps: TrackStep[];
+  estimate: TrackStep[] | undefined;
+  status: DeploymentStatus;
+  className?: string;
+}) {
+  const bars = waterfallBars(steps, estimate);
+  const notReached = status === "failed" ? "Skipped" : "Waiting";
+
+  return (
+    <div className={cn("relative text-sm", className)}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-20 left-28 sm:left-35"
+      >
+        {[25, 50, 75, 100].map((at) => (
+          <div
+            key={at}
+            className="absolute inset-y-0 w-px bg-border"
+            style={{ left: `${at}%` }}
+          />
+        ))}
+      </div>
+      <ol>
+        {steps.map((step, index) => {
+          const bar = bars[index];
+          return (
+            <li
+              key={step.name}
+              aria-current={step.state === "current" ? "step" : undefined}
+              className="flex h-9 items-center border-t first:border-t-0"
+            >
+              <span className="sr-only">{describe(step)}</span>
+              <span
+                aria-hidden
+                className="flex w-28 shrink-0 items-center gap-2 sm:w-35"
+              >
+                <StepIcon step={step} status={status} />
+                <span
+                  className={cn(
+                    "truncate font-medium",
+                    step.state === "current" && "text-status-building",
+                    step.state === "failed" && "text-destructive",
+                    step.state === "pending" && "text-muted-foreground",
+                  )}
+                >
+                  {step.label}
+                </span>
+              </span>
+              <span aria-hidden className="relative mr-4 h-2 flex-1">
+                {bar && <WaterfallBar step={step} status={status} bar={bar} />}
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "w-16 shrink-0 text-right tabular-nums",
+                  step.state === "failed"
+                    ? "text-destructive"
+                    : "text-muted-foreground",
+                )}
+              >
+                {step.state === "pending"
+                  ? status === "superseded" || status === "live"
+                    ? null
+                    : notReached
+                  : step.durationMs !== null && formatDuration(step.durationMs)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function WaterfallBar({
+  step,
+  status,
+  bar,
+}: {
+  step: TrackStep;
+  status: DeploymentStatus;
+  bar: { start: number; length: number };
+}) {
+  const start = `${bar.start * 100}%`;
+  const width = `max(3px, ${bar.length * 100}%)`;
+
+  return (
+    <>
+      <span
+        className={cn(
+          "absolute inset-y-0 rounded-[2px] transition-[left,width] duration-150 motion-reduce:transition-none",
+          step.state === "current"
+            ? "track-stripe"
+            : step.state === "failed"
+              ? "bg-destructive"
+              : doneColour[status],
+        )}
+        style={{ left: start, width }}
+      />
+      {step.state === "failed" && (
+        <XIcon
+          strokeWidth={3}
+          className="-translate-y-1/2 absolute top-1/2 size-3 text-destructive"
+          style={{ left: `calc(${start} + ${width} + 3px)` }}
+        />
+      )}
+    </>
+  );
+}
+
+function HorizontalTrack({
+  steps,
+  size,
+  status,
+  className,
+}: {
+  steps: TrackStep[];
+  size: "full" | "compact";
+  status: DeploymentStatus;
+  className?: string;
+}) {
   const known = steps.filter((step) => step.state !== "pending");
   const pending = steps.filter((step) => step.state === "pending");
   const knownSeconds = known.reduce(
@@ -73,64 +235,34 @@ export function DeploymentTrack({
   const full = size === "full";
 
   return (
-    <div className={className}>
-      <div
-        aria-hidden
-        className={cn(
-          "items-end",
-          full ? "hidden gap-1 sm:flex" : "flex w-full gap-0.5",
-        )}
-      >
-        {known.map((step) => (
-          <Segment
-            key={step.name}
-            step={step}
-            size={size}
-            status={deployment.status}
-            grow={Math.max((step.durationMs ?? 0) / 1000, 1)}
-          />
-        ))}
-        {known.length > 0 && pending.length > 0 && (
-          <div className="flex-1" style={{ flexGrow: knownSeconds }}>
-            {deployment.status === "building" && <DashedBar size={size} />}
-            {full && <div className="h-5" />}
-          </div>
-        )}
-        {pending.map((step) => (
-          <Segment
-            key={step.name}
-            step={step}
-            size={size}
-            status={deployment.status}
-            fixed={known.length > 0}
-          />
-        ))}
-      </div>
-      <ol className={cn("space-y-2 text-sm", full ? "sm:sr-only" : "sr-only")}>
-        {steps.map((step) => (
-          <li
-            key={step.name}
-            aria-current={step.state === "current" ? "step" : undefined}
-            className="flex items-center gap-2"
-          >
-            <StepIcon step={step} status={deployment.status} />
-            <span className="sr-only">{describe(step)}</span>
-            <span aria-hidden className="flex-1">
-              {step.label}
-            </span>
-            {step.durationMs !== null && (
-              <span aria-hidden className="text-muted-foreground tabular-nums">
-                {formatDuration(step.durationMs)}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-      {full && (
-        <p aria-live="polite" className="sr-only">
-          {announcement(steps, deployment.status)}
-        </p>
+    <div
+      aria-hidden
+      className={cn("items-end", full ? "gap-1" : "w-full gap-0.5", className)}
+    >
+      {known.map((step) => (
+        <Segment
+          key={step.name}
+          step={step}
+          size={size}
+          status={status}
+          grow={Math.max((step.durationMs ?? 0) / 1000, 1)}
+        />
+      ))}
+      {known.length > 0 && pending.length > 0 && (
+        <div className="flex-1" style={{ flexGrow: knownSeconds }}>
+          {status === "building" && <DashedBar size={size} />}
+          {full && <div className="h-5" />}
+        </div>
       )}
+      {pending.map((step) => (
+        <Segment
+          key={step.name}
+          step={step}
+          size={size}
+          status={status}
+          fixed={known.length > 0}
+        />
+      ))}
     </div>
   );
 }
@@ -143,7 +275,7 @@ function Segment({
   fixed = false,
 }: {
   step: TrackStep;
-  size: Size;
+  size: "full" | "compact";
   status: DeploymentStatus;
   grow?: number;
   fixed?: boolean;
@@ -204,7 +336,7 @@ function Segment({
   );
 }
 
-function DashedBar({ size }: { size: Size }) {
+function DashedBar({ size }: { size: "full" | "compact" }) {
   return (
     <div className={cn("flex items-center", size === "full" ? "h-1.5" : "h-1")}>
       <div className="w-full border-muted-foreground border-t border-dashed" />

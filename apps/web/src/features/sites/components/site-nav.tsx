@@ -1,9 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { CircleDashedIcon } from "lucide-react";
+import { latestDeploymentsQueryOptions } from "@/features/deployments/api/deployments.queries";
+import { StatusIcon } from "@/features/deployments/components/status-label";
+import { statusLabels } from "@/features/deployments/model/deployment";
 import { sitesQueryOptions } from "../api/sites.queries";
 
 export function SiteNav() {
   const { data: sites = [] } = useQuery(sitesQueryOptions);
+  const { data: latest } = useQuery(latestDeploymentsQueryOptions);
   if (sites.length === 0) return null;
 
   return (
@@ -15,19 +19,28 @@ export function SiteNav() {
         Go to site
       </h2>
       <ul>
-        {sites.map((site) => (
-          <li
-            key={site.id}
-            className="flex h-9 items-center gap-2.5 px-2.5 text-sm"
-          >
-            <CircleDashedIcon
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-            <span className="truncate">{site.name}</span>
-            <span className="sr-only">, not deployed</span>
-          </li>
-        ))}
+        {sites.map((site) => {
+          const status = latest?.get(site.id)?.status;
+          return (
+            <li
+              key={site.id}
+              className="flex h-9 items-center gap-2.5 px-2.5 text-sm"
+            >
+              {status ? (
+                <StatusIcon status={status} />
+              ) : (
+                <CircleDashedIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              )}
+              <span className="truncate">{site.name}</span>
+              <span className="sr-only">
+                , {status ? statusLabels[status].toLowerCase() : "not deployed"}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

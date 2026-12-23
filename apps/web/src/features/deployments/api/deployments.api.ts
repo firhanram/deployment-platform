@@ -1,0 +1,11 @@
+import { request } from "@/lib/http";
+import type { Deployment } from "../model/deployment";
+
+export const fetchLatestDeployments = () =>
+  request<Deployment[]>("/deployments/latest");
+
+export const createDeployment = (siteId: string) =>
+  request<Deployment>("/deployments", {
+    method: "POST",
+    body: JSON.stringify({ siteId }),
+  });

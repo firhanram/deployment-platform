@@ -1,6 +1,13 @@
+import { GitCommitHorizontalIcon } from "lucide-react";
+import { DeployButton } from "@/features/deployments/components/deploy-button";
+import { StatusLabel } from "@/features/deployments/components/status-label";
+import { useLatestDeployment } from "@/features/deployments/hooks/use-latest-deployment";
+import { deploymentSource } from "@/features/deployments/model/deployment";
 import { type Site, siteAddress } from "../model/site";
 
 export function SiteCard({ site, domain }: { site: Site; domain: string }) {
+  const latest = useLatestDeployment(site.id);
+
   return (
     <article className="flex h-full flex-col gap-3.5 rounded-lg border bg-card p-5">
       <div className="flex items-center gap-3">
@@ -16,8 +23,35 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
             {siteAddress(site.slug, domain)}
           </p>
         </div>
+        {latest.deployment && <StatusLabel status={latest.deployment.status} />}
       </div>
-      <p className="text-muted-foreground text-sm">Not deployed yet.</p>
+      <div aria-live="polite" className="text-sm">
+        {latest.deployment ? (
+          <div className="space-y-1">
+            <p className="flex items-center gap-2">
+              <GitCommitHorizontalIcon
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              <span className="truncate">
+                {deploymentSource(latest.deployment)}
+              </span>
+            </p>
+            {latest.deployment.status === "queued" && (
+              <p className="text-muted-foreground">Deployment queued</p>
+            )}
+          </div>
+        ) : latest.isPending ? null : latest.error ? (
+          <p role="alert" className="text-destructive">
+            Deployments could not be loaded. Reload the page to try again.
+          </p>
+        ) : (
+          <div className="flex flex-col items-start gap-3.5">
+            <p className="text-muted-foreground">Not deployed yet.</p>
+            <DeployButton siteId={site.id} siteName={site.name} />
+          </div>
+        )}
+      </div>
     </article>
   );
 }

@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { TopBar } from "@/components/layout/top-bar";
 import { sitesQueryOptions } from "@/features/sites/api/sites.queries";
+import type { Site } from "@/features/sites/model/site";
 import { useDelayed } from "@/lib/use-delayed";
+import { useNow } from "@/lib/use-now";
 import { siteDeploymentsQueryOptions } from "../api/deployments.queries";
 import { isSiteBusy } from "../model/deployment";
 import { DeploymentRow } from "./deployment-row";
@@ -30,7 +32,7 @@ export function DeploymentsPage({ slug }: { slug: string }) {
             </p>
           </ListCard>
         ) : site ? (
-          <SiteDeployments siteId={site.id} />
+          <SiteDeployments site={site} />
         ) : (
           <ListCard>
             <p className="px-5 py-4 text-sm">No site has the address {slug}.</p>
@@ -41,10 +43,11 @@ export function DeploymentsPage({ slug }: { slug: string }) {
   );
 }
 
-function SiteDeployments({ siteId }: { siteId: string }) {
+function SiteDeployments({ site }: { site: Site }) {
   const { data, isPending, error } = useQuery(
-    siteDeploymentsQueryOptions(siteId),
+    siteDeploymentsQueryOptions(site.id),
   );
+  const now = useNow();
   const showPlaceholders = useDelayed(isPending, 300);
 
   if (isPending) {
@@ -76,13 +79,14 @@ function SiteDeployments({ siteId }: { siteId: string }) {
       ) : (
         <ul aria-live="polite" className="divide-y">
           {data.map((deployment) => (
-            <li key={deployment.id}>
-              <DeploymentRow
-                deployment={deployment}
-                live={live}
-                siteBusy={siteBusy}
-              />
-            </li>
+            <DeploymentRow
+              key={deployment.id}
+              deployment={deployment}
+              site={site}
+              live={live}
+              siteBusy={siteBusy}
+              now={now}
+            />
           ))}
         </ul>
       )}

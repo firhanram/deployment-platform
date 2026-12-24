@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import {
   ArrowUpRightIcon,
   GitBranchIcon,
@@ -16,7 +15,6 @@ import {
   isInProgress,
   shortCommit,
 } from "../model/deployment";
-import { DeploymentTrack } from "./deployment-track";
 import { StatusLabel } from "./status-label";
 
 export function DeploymentFacts({
@@ -168,56 +166,5 @@ function Outcome({
       <h2 className={cn("font-semibold text-2xl", className)}>{title}</h2>
       {children && <p className="text-sm">{children}</p>}
     </div>
-  );
-}
-
-export function DeploymentRow({
-  deployment,
-  slug,
-  now,
-}: {
-  deployment: Deployment;
-  slug: string;
-  now: number;
-}) {
-  const note =
-    deployment.status === "live"
-      ? "Current"
-      : deployment.status === "failed"
-        ? failureTitle(deployment)
-        : null;
-
-  return (
-    <li className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm">
-      <StatusLabel status={deployment.status} className="w-28" />
-      <Link
-        to="/sites/$slug/deployments/$id"
-        params={{ slug, id: deployment.id }}
-        className="flex min-w-0 flex-1 items-center gap-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        {deployment.commit && (
-          <span className="font-mono text-[13px]">
-            {shortCommit(deployment.commit)}
-          </span>
-        )}
-        <span className="truncate">
-          {deployment.commitMessage.split("\n")[0] || deployment.branch}
-        </span>
-      </Link>
-      <DeploymentTrack
-        deployment={deployment}
-        now={now}
-        size="compact"
-        className="hidden w-[200px] md:block"
-      />
-      <span className="hidden w-28 text-right text-muted-foreground sm:block">
-        {note}
-      </span>
-      <RelativeTime
-        iso={deployment.createdAt}
-        now={now}
-        className="w-24 text-right text-muted-foreground"
-      />
-    </li>
   );
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { elapsedInWords, formatDuration, relativeTime } from "./time";
+import {
+  elapsedInWords,
+  formatDuration,
+  listDate,
+  relativeTime,
+  zonedTime,
+} from "./time";
 
 describe("formatDuration", () => {
   it.each([
@@ -40,5 +46,45 @@ describe("elapsedInWords", () => {
     [3 * 3600_000, "3 hours"],
   ])("describes %i ms as %j", (ms, text) => {
     expect(elapsedInWords(ms)).toBe(text);
+  });
+});
+
+describe("listDate", () => {
+  const now = new Date("2026-12-24T02:41:00.000Z").getTime();
+
+  it("shows the day without the year in the current year", () => {
+    expect(listDate("2026-12-23T12:41:05.000Z", now, "UTC")).toBe("Dec 23");
+  });
+
+  it("adds the year for an earlier year", () => {
+    expect(listDate("2025-02-01T14:38:37.000Z", now, "UTC")).toBe(
+      "Feb 1, 2025",
+    );
+  });
+
+  it("uses the day in the given time zone", () => {
+    expect(listDate("2026-12-23T19:00:00.000Z", now, "Asia/Jakarta")).toBe(
+      "Dec 24",
+    );
+  });
+});
+
+describe("zonedTime", () => {
+  const iso = "2026-12-23T12:41:05.000Z";
+
+  it("labels UTC as UTC", () => {
+    expect(zonedTime(iso, "UTC")).toEqual({
+      zone: "UTC",
+      date: "Dec 23, 2026",
+      time: "12:41:05 PM",
+    });
+  });
+
+  it("labels another zone by its offset", () => {
+    expect(zonedTime(iso, "Asia/Jakarta")).toEqual({
+      zone: "GMT+7",
+      date: "Dec 23, 2026",
+      time: "07:41:05 PM",
+    });
   });
 });

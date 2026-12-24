@@ -278,9 +278,14 @@ A picture of the site's home page, shown on the site and deployment pages. It is
 
 ### Add a custom domain
 
-A dialog (v2), opened from **Domains** on the site page or from the site's settings. It gives a site a second name under the platform's own domain. The dashboard does not search for, sell or connect other domains.
+A dialog (v2), opened from **Domains** on the site page or from the site's settings. It gives a site a second name under the platform's own domain, or the main domain itself. The dashboard does not search for, sell or connect other domains.
 
-One field, which has focus, takes the name, and `.example.com` is fixed beside it. **Add custom domain** creates the DNS record, closes the dialog and shows the domain in the list.
+Two choices under the label **Domain**:
+
+- **A name under example.com**, chosen first. One field, which has focus, takes the name, and `.example.com` is fixed beside it. The field shows only while this choice is chosen.
+- **example.com**, with the hint "Only one site can use it." While a site holds it, the choice is disabled and the hint names who holds it: "Used by _site name_." or "Used by this site." Not drawn yet.
+
+**Add custom domain** creates the DNS record, closes the dialog and shows the domain in the list. The main domain is listed like any other custom domain.
 
 | State      | Meaning                                                            |
 | ---------- | ------------------------------------------------------------------ |

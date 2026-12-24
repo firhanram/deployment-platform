@@ -116,6 +116,18 @@ describe("syncDomains", () => {
     }),
   );
 
+  it.effect("routes the sites' zone once it points to the VPS", () =>
+    Effect.gen(function* () {
+      const { sync, state } = setup({
+        domains: [domain({ hostname: "example.com" })],
+        dns: { "my-portfolio.example.com": [vps], "example.com": [vps] },
+      });
+      yield* sync;
+
+      assert.deepStrictEqual(state.routed, { "example.com": "my-portfolio" });
+    }),
+  );
+
   it.effect("waits while the DNS record is missing or points elsewhere", () =>
     Effect.gen(function* () {
       for (const found of [[], ["198.51.100.7"], [vps, "198.51.100.7"]]) {
@@ -249,8 +261,15 @@ describe("syncDomains", () => {
 });
 
 describe("isCustomDomain", () => {
+  it("accepts the sites' zone itself", () => {
+    assert.isTrue(
+      isCustomDomain(domain({ hostname: "example.com" }), "example.com"),
+    );
+  });
+
   for (const hostname of [
-    "example.com",
+    "com",
+    "evil-example.com",
     ".example.com",
     "a.b.example.com",
     "-a.example.com",

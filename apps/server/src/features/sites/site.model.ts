@@ -46,6 +46,7 @@ export class SiteAlreadyExists extends Schema.TaggedError<SiteAlreadyExists>()(
 
 export const reservedSlugs: ReadonlySet<string> = new Set([
   "dash",
+  "platform",
   "www",
   "api",
 ]);

@@ -4,6 +4,7 @@ import {
   type Domain,
   domainsOfSite,
   isSettling,
+  mainDomainHolder,
   validateDomainName,
 } from "./domain";
 
@@ -71,5 +72,16 @@ describe("addressesBySite", () => {
       ["s1", address],
       ["other", other],
     ]);
+  });
+});
+
+describe("mainDomainHolder", () => {
+  it("names the site that holds the platform's own domain", () => {
+    const main = domain({ siteId: "s2", hostname: "example.com" });
+    expect(mainDomainHolder([domain({}), main], "example.com")).toBe("s2");
+  });
+
+  it("is undefined while no site holds it", () => {
+    expect(mainDomainHolder([domain({})], "example.com")).toBeUndefined();
   });
 });

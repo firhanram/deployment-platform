@@ -39,6 +39,7 @@ export interface DnsRecordsClient {
 
 const CloudflareRecord = Schema.Struct({
   id: Schema.String,
+  type: Schema.optional(Schema.String),
   comment: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
@@ -73,6 +74,10 @@ export const deleteFailed = (hostname: string) => (reason: string) =>
 // instead of being reported as someone else's.
 export const ownerComment = (domainId: string) =>
   `deployment-platform domain ${domainId}`;
+
+// Only records that send visitors somewhere conflict with the new A record.
+// The zone's own name usually also holds MX, TXT or CAA records, which stay.
+const addressTypes = new Set(["A", "AAAA", "CNAME"]);
 
 export const makeCloudflareDnsRecords = (config: {
   readonly apiToken: Redacted.Redacted<string>;
@@ -131,7 +136,7 @@ export const makeCloudflareDnsRecords = (config: {
       const records = existing.result ?? [];
       const ours = records.find((record) => record.comment === comment);
       if (ours) return ours.id;
-      if (records.length > 0) {
+      if (records.some((record) => addressTypes.has(record.type ?? ""))) {
         return yield* failed("a record with this name already exists");
       }
 

@@ -33,6 +33,9 @@ export function addressDomain(dashboardHostname: string): string {
   return dot === -1 ? dashboardHostname : dashboardHostname.slice(dot + 1);
 }
 
+export const siteInitial = (name: string) =>
+  name.trim().charAt(0).toUpperCase();
+
 export const siteAddress = (slug: string, domain: string) =>
   `${slug}.${domain}`;
 

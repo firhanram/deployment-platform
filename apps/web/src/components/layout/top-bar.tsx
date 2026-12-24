@@ -1,7 +1,8 @@
-import { Link, type LinkProps } from "@tanstack/react-router";
+import { Link, type LinkProps, useRouterState } from "@tanstack/react-router";
 import { MenuIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { SiteSwitcher } from "@/features/sites/components/site-switcher";
 import { useOpenMenu } from "./app-shell";
 
 export interface Crumb {
@@ -10,16 +11,21 @@ export interface Crumb {
   params?: LinkProps["params"];
 }
 
+const sitePage = /^\/sites\/([^/]+)(?:\/.*)?$/;
+
 export function TopBar({
   crumbs,
-  context,
   action,
 }: {
   crumbs: Crumb[];
-  context?: ReactNode;
   action?: ReactNode;
 }) {
   const openMenu = useOpenMenu();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+  const slug =
+    pathname === "/sites/new" ? undefined : sitePage.exec(pathname)?.[1];
 
   return (
     <header className="sticky top-0 z-10 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b bg-canvas px-4 sm:px-8">
@@ -33,9 +39,7 @@ export function TopBar({
         >
           <MenuIcon />
         </Button>
-        {context && (
-          <span className="truncate font-medium text-sm">{context}</span>
-        )}
+        <SiteSwitcher slug={slug} />
       </div>
       <nav aria-label="Breadcrumb">
         <ol className="hidden items-center gap-2 text-sm sm:flex">

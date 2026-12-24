@@ -123,7 +123,7 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 
 **Top bar**
 
-- Left: the current site, which opens a list to switch sites.
+- Left: the current site, or "All sites", which opens a list to switch sites: a search field with focus, All sites, every site with its status icon, and **Add site**. A search without matches shows the "No search results" state inside the list.
 - Centre: breadcrumbs, hidden below 640 px.
 - Right: the page's main action, if it has one.
 
@@ -165,7 +165,7 @@ Seen 20 seconds ago │ └─────────────────�
 
 - **Status** counts the sites that are online, building, failed and not deployed. A site can count twice: one whose latest deployment failed is still online if an earlier version is.
 - **Needs attention** lists failed deployments with the reason, whether the previous version is online, and **View log**. It is hidden when nothing has failed.
-- Each card shows the site's name, address, status, latest commit message, time and compact track. A site without deployments shows **Deploy**.
+- Each card shows the site's name, address, status, repository, latest commit message, when and from which branch it was deployed, and a footer with the compact track and the deployment's duration. After a failure the footer says whether the previous version is still online. A site without deployments shows **Deploy**.
 - Sites with a building or failed latest deployment come first, then the most recently deployed. The sidebar uses the same order.
 - Search appears once there are more than five sites.
 - The grid has two columns, and one below 1024 px. Below 640 px **Needs attention** is hidden, because failed sites already come near the top.

@@ -21,7 +21,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { AgentStatusCard } from "@/features/agent/components/agent-status";
-import { SiteNav } from "@/features/sites/components/site-nav";
 import { activeLinkProps } from "./active-link";
 
 const sitePage = /^\/sites\/([^/]+)(?:\/.*)?$/;
@@ -128,29 +127,26 @@ export function AppSidebar() {
               </SidebarMenu>
             </SidebarGroup>
           ) : (
-            <>
-              <SidebarGroup>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      className="h-9 font-medium"
-                      isActive={onSitesPage}
-                      render={
-                        <Link
-                          to="/"
-                          onClick={closeMobile}
-                          aria-current={onSitesPage ? "page" : undefined}
-                        />
-                      }
-                    >
-                      <LayoutGridIcon aria-hidden />
-                      <span>Sites</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroup>
-              <SiteNav onNavigate={closeMobile} />
-            </>
+            <SidebarGroup>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9 font-medium"
+                    isActive={onSitesPage}
+                    render={
+                      <Link
+                        to="/"
+                        onClick={closeMobile}
+                        aria-current={onSitesPage ? "page" : undefined}
+                      />
+                    }
+                  >
+                    <LayoutGridIcon aria-hidden />
+                    <span>Sites</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
           )}
         </nav>
       </SidebarContent>

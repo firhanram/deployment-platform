@@ -24,7 +24,7 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
   const deployment = latest.deployment;
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-lg border bg-card">
+    <article className="relative flex h-full flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:border-foreground/20">
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-center gap-3">
           <span
@@ -38,7 +38,7 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
               <Link
                 to="/sites/$slug"
                 params={{ slug: site.slug }}
-                className="hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring"
               >
                 {site.name}
               </Link>
@@ -55,7 +55,9 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
           <span className="truncate">{site.repository}</span>
         </p>
         {address?.status === "failed" && (
-          <AddressFailure address={address} siteName={site.name} />
+          <div className="relative z-10">
+            <AddressFailure address={address} siteName={site.name} />
+          </div>
         )}
         <div aria-live="polite" className="text-sm">
           {site.deletion === "removing" ? (
@@ -68,7 +70,7 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
               <Link
                 to="/sites/$slug/settings"
                 params={{ slug: site.slug }}
-                className="underline underline-offset-4"
+                className="relative z-10 underline underline-offset-4"
               >
                 Try again in settings
               </Link>
@@ -101,7 +103,7 @@ export function SiteCard({ site, domain }: { site: Site; domain: string }) {
               Deployments could not be loaded. Reload the page to try again.
             </p>
           ) : (
-            <div className="flex flex-col items-start gap-3">
+            <div className="relative z-10 flex flex-col items-start gap-3">
               <p className="text-muted-foreground">Not deployed yet.</p>
               <DeployButton siteId={site.id} siteName={site.name} />
             </div>

@@ -7,6 +7,7 @@ import {
   failureTitle,
   isInProgress,
   isSiteBusy,
+  rollBackBlocker,
   trackSteps,
   waterfallBars,
 } from "./deployment";
@@ -290,5 +291,32 @@ describe("isSiteBusy", () => {
         deployment({ status: "superseded", rollbackStatus: "failed" }),
       ]),
     ).toBe(false);
+  });
+});
+
+describe("rollBackBlocker", () => {
+  const superseded = { status: "superseded" as const };
+
+  it("allows a superseded deployment whose image is kept", () => {
+    expect(rollBackBlocker(deployment(superseded), false)).toBeNull();
+  });
+
+  it.each([
+    [{ status: "live" as const }, "This version is live"],
+    [{ status: "failed" as const }, "Never went live"],
+    [{ status: "building" as const }, "Not finished yet"],
+    [{ ...superseded, rollbackStatus: "running" as const }, "Rolling back now"],
+    [
+      { ...superseded, imageRemovedAt: "2026-01-02T00:00:00.000Z" },
+      "Image removed to save space",
+    ],
+  ])("blocks %j", (overrides, reason) => {
+    expect(rollBackBlocker(deployment(overrides), false)).toBe(reason);
+  });
+
+  it("blocks while another deployment of the site runs", () => {
+    expect(rollBackBlocker(deployment(superseded), true)).toBe(
+      "Another deployment is running",
+    );
   });
 });

@@ -202,19 +202,21 @@ My portfolio ⌄                    Overview                          [Deploy]
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Earlier deployments                                                      │
 ├──────────────────────────────────────────────────────────────────────────┤
-│ ✕ Failed      1d85d52  Add playwright tests   ━━ ━━✕   Build failed   3h │
-│ ↺ Superseded  35031c4  Add react app          ━━ ━━━━  [Roll back]    1d │
+│ Add playwright tests    ● Failed 24s      ⊸ 1d85d52  ⑂ main  Dec 23  ··· │
+│ Add react app           ● Superseded 41s  ⊸ 35031c4  ⑂ main  Dec 22  ··· │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **Deploy** is the only primary button. While a deployment is queued or building, it is disabled and the track shows why.
 - The first card shows the live deployment. While a newer deployment is queued or building, or after it fails, that deployment appears above it with its status and track. This case is not drawn in the new layout yet.
 - **Domains** lists the site's address, then its custom domains with their state until they are ready. The plus button (v2) opens [Add a custom domain](#add-a-custom-domain). Its accessible name and tooltip are "Add custom domain". Before v2 the group is labelled "Address" and has no button.
-- **Roll back** (v2) appears only on superseded deployments whose image still exists. It asks for confirmation and names the commit.
+- Each deployment row shows the commit message, which opens the deployment, then a status dot with the status and duration, the commit, the branch and the date. Below 768 px the commit is hidden, and below 1024 px the branch too.
+- The row's **···** menu holds, in this order: **View deployment** (**View log** after a failure), **Roll back to this version**, then **Copy commit hash** and **View commit on GitHub**. Every row has the same items. One that does not apply is disabled and stays focusable, and a tooltip says why, such as "Image removed to save space" or "Another deployment is running".
+- **Roll back** (v2) is available only on superseded deployments whose image still exists. It asks for confirmation and names the commit.
 
 ### Deployments
 
-Every deployment of the site, newest first, in the same rows as **Earlier deployments**. The live one is marked "Current".
+Every deployment of the site, newest first, in the same rows as **Earlier deployments**. The live one reads "Live".
 
 ### Deployment
 
@@ -323,7 +325,7 @@ Environment variables are postponed. `design/dashboard.pen` still draws their se
 - Use glossary terms: site, deployment, roll back. In the interface, say "address" for a site's hostname on the platform's own domain.
 - Name the action on the button and keep the word throughout: **Deploy**, then "Deployment queued".
 - For errors, say what happened, then what to do. Do not apologise.
-- Use relative times in lists, with the exact time on hover and focus.
+- Lists show the date, such as "Dec 23", with the year only when it is not the current one. Hover and focus show how long ago it was and the exact time in UTC and in the viewer's time zone. Elsewhere, use relative times with the exact time on hover.
 
 | Instead of           | Write                                                       |
 | -------------------- | ----------------------------------------------------------- |
@@ -340,7 +342,9 @@ Environment variables are postponed. `design/dashboard.pen` still draws their se
 | Card                 | Exists          | Sites, details, steps, log, forms   |
 | Alert dialog         | Add from shadcn | Delete, remove, roll back           |
 | Dialog               | Add from shadcn | Custom domain, change repository    |
-| Skeleton, Tooltip    | Add from shadcn | Loading, exact times                |
+| Tooltip              | Exists          | Exact times, disabled menu items    |
+| Dropdown menu        | Exists          | A deployment row's actions          |
+| Skeleton             | Add from shadcn | Loading                             |
 | `StatusLabel`        | Build           | Icon and label for a status         |
 | `DeploymentTrack`    | Build           | The track: waterfall, full, compact |
 | `LogViewer`          | Build, v2       | Live and stored logs                |

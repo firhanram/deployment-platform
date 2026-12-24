@@ -53,3 +53,46 @@ const exact = new Intl.DateTimeFormat("en", {
 });
 
 export const exactTime = (iso: string) => exact.format(new Date(iso));
+
+const yearIn = (date: Date, timeZone: string | undefined) =>
+  new Intl.DateTimeFormat("en", { year: "numeric", timeZone }).format(date);
+
+// Lists show the day only. The year appears once it is not the current one.
+export function listDate(iso: string, now: number, timeZone?: string): string {
+  const date = new Date(iso);
+  const sameYear = yearIn(date, timeZone) === yearIn(new Date(now), timeZone);
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: sameYear ? undefined : "numeric",
+    timeZone,
+  }).format(date);
+}
+
+export interface ZonedTime {
+  zone: string;
+  date: string;
+  time: string;
+}
+
+export function zonedTime(iso: string, timeZone?: string): ZonedTime {
+  const date = new Date(iso);
+  const offset =
+    new Intl.DateTimeFormat("en", { timeZoneName: "shortOffset", timeZone })
+      .formatToParts(date)
+      .find((part) => part.type === "timeZoneName")?.value ?? "GMT";
+  return {
+    zone: /^GMT([+-]0)?$/.test(offset) ? "UTC" : offset,
+    date: new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+      timeZone,
+    }).format(date),
+    time: new Intl.DateTimeFormat("en", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+      timeZone,
+    }).format(date),
+  };
+}

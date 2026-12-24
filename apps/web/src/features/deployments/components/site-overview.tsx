@@ -8,11 +8,8 @@ import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { useSiteDeployments } from "../hooks/use-site-deployments";
 import type { Deployment } from "../model/deployment";
-import {
-  DeploymentFacts,
-  DeploymentOutcome,
-  DeploymentRow,
-} from "./deployment-summary";
+import { DeploymentRow } from "./deployment-row";
+import { DeploymentFacts, DeploymentOutcome } from "./deployment-summary";
 import { DeploymentTrack } from "./deployment-track";
 
 export function SiteOverview({
@@ -26,7 +23,7 @@ export function SiteOverview({
   onDeploy: () => void;
   deploying: boolean;
 }) {
-  const { deployments, live, isPending, showPlaceholders, error } =
+  const { deployments, live, inProgress, isPending, showPlaceholders, error } =
     useSiteDeployments(site.id);
   const now = useNow();
 
@@ -103,7 +100,9 @@ export function SiteOverview({
               <DeploymentRow
                 key={deployment.id}
                 deployment={deployment}
-                slug={site.slug}
+                site={site}
+                live={live}
+                siteBusy={inProgress}
                 now={now}
               />
             ))}

@@ -64,6 +64,24 @@ export const canRollBack = (deployment: Deployment) =>
   deployment.imageRemovedAt === null &&
   !isRollingBack(deployment);
 
+// Why Roll back is unavailable, shown on the disabled menu item. Null when it
+// is available.
+export function rollBackBlocker(
+  deployment: Deployment,
+  siteBusy: boolean,
+): string | null {
+  if (deployment.status === "live") return "This version is live";
+  if (deployment.status === "failed") return "Never went live";
+  if (isInProgress(deployment)) return "Not finished yet";
+  if (isRollingBack(deployment)) return "Rolling back now";
+  if (deployment.imageRemovedAt !== null) return "Image removed to save space";
+  if (siteBusy) return "Another deployment is running";
+  return null;
+}
+
+export const commitUrl = (repository: string, commit: string) =>
+  `https://github.com/${repository}/commit/${commit}`;
+
 export const commitLabel = (deployment: Deployment) =>
   deployment.commit.slice(0, 7) || deployment.branch;
 

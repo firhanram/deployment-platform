@@ -138,6 +138,49 @@ export function trackSteps(deployment: Deployment, now: number): TrackStep[] {
   });
 }
 
+export interface WaterfallBar {
+  start: number;
+  length: number;
+}
+
+// Bars are fractions of an axis that spans the whole deployment. While a step
+// runs, the axis also holds the time the rest is expected to take, judged
+// from an earlier deployment that finished every step.
+export function waterfallBars(
+  steps: TrackStep[],
+  estimate: TrackStep[] = [],
+): (WaterfallBar | null)[] {
+  const taken = (step: TrackStep) => step.durationMs ?? 0;
+  const expected = (name: StepName) => {
+    const step = estimate.find(
+      (candidate) => candidate.name === name && candidate.state === "done",
+    );
+    return step ? taken(step) : 0;
+  };
+  const current = steps.find((step) => step.state === "current");
+  const rest = current
+    ? Math.max(0, expected(current.name) - taken(current)) +
+      steps
+        .filter((step) => step.state === "pending")
+        .reduce((sum, step) => sum + expected(step.name), 0)
+    : 0;
+  const axis =
+    steps
+      .filter((step) => step.state !== "pending")
+      .reduce((sum, step) => sum + taken(step), 0) + rest;
+
+  let elapsed = 0;
+  return steps.map((step) => {
+    if (step.state === "pending") return null;
+    const bar =
+      axis === 0
+        ? { start: 0, length: 0 }
+        : { start: elapsed / axis, length: taken(step) / axis };
+    elapsed += taken(step);
+    return bar;
+  });
+}
+
 export function deploymentDuration(
   deployment: Deployment,
   now: number,

@@ -176,7 +176,12 @@ function DeploymentDetails({
         title="Steps"
         aside={duration === null ? null : formatDuration(duration)}
       >
-        <DeploymentTrack deployment={deployment} now={now} />
+        <DeploymentTrack
+          deployment={deployment}
+          now={now}
+          size="waterfall"
+          estimate={live}
+        />
       </Collapsible>
       <LogViewer deploymentId={deployment.id} onEnd={refreshStatus} />
     </>

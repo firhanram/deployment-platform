@@ -157,7 +157,7 @@ function DeploymentCard({
         <DeploymentFacts deployment={deployment} address={address} now={now} />
       </div>
       <div className="border-t p-5">
-        <DeploymentTrack deployment={deployment} now={now} />
+        <DeploymentTrack deployment={deployment} now={now} estimate={live} />
       </div>
     </section>
   );

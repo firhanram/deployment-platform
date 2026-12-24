@@ -8,21 +8,27 @@ import {
   LayoutGridIcon,
   SettingsIcon,
 } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarSeparator,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { AgentStatusCard } from "@/features/agent/components/agent-status";
 import { SiteNav } from "@/features/sites/components/site-nav";
-import { cn } from "@/lib/utils";
-
-const itemClass =
-  "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm hover:bg-nav-active focus-visible:outline-2 focus-visible:outline-ring";
-
-const activeProps = {
-  "aria-current": "page",
-  className: "bg-nav-active font-medium",
-} as const;
+import { activeLinkProps } from "./active-link";
 
 const sitePage = /^\/sites\/([^/]+)(?:\/.*)?$/;
 
-export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function AppSidebar() {
+  const { setOpenMobile } = useSidebar();
+  const closeMobile = () => setOpenMobile(false);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -30,84 +36,127 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const siteSlug = onSitesPage ? undefined : sitePage.exec(pathname)?.[1];
 
   return (
-    <nav
-      aria-label="Main"
-      className="flex h-full flex-col gap-1 overflow-y-auto p-3"
-    >
-      <div className="flex h-10 items-center gap-2.5 px-2.5 font-medium text-sm">
-        <LayersIcon aria-hidden className="size-[18px]" />
-        Deployment Platform
-      </div>
-      {siteSlug ? (
-        <>
-          <Link to="/" onClick={onNavigate} className={cn(itemClass, "mt-1")}>
-            <ArrowLeftIcon aria-hidden className="size-4" />
-            All sites
-          </Link>
-          <div className="my-1 border-t" />
-          <Link
-            to="/sites/$slug"
-            params={{ slug: siteSlug }}
-            activeOptions={{ exact: true }}
-            activeProps={activeProps}
-            onClick={onNavigate}
-            className={itemClass}
-          >
-            <LayoutDashboardIcon aria-hidden className="size-4" />
-            Overview
-          </Link>
-          <Link
-            to="/sites/$slug/deployments"
-            params={{ slug: siteSlug }}
-            activeProps={activeProps}
-            onClick={onNavigate}
-            className={itemClass}
-          >
-            <HistoryIcon aria-hidden className="size-4" />
-            Deployments
-          </Link>
-          <Link
-            to="/sites/$slug/settings"
-            params={{ slug: siteSlug }}
-            hash="domains"
-            onClick={onNavigate}
-            className={itemClass}
-          >
-            <GlobeIcon aria-hidden className="size-4" />
-            Domains
-          </Link>
-          <Link
-            to="/sites/$slug/settings"
-            params={{ slug: siteSlug }}
-            activeProps={activeProps}
-            onClick={onNavigate}
-            className={itemClass}
-          >
-            <SettingsIcon aria-hidden className="size-4" />
-            Settings
-          </Link>
-        </>
-      ) : (
-        <>
-          <Link
-            to="/"
-            onClick={onNavigate}
-            aria-current={onSitesPage ? "page" : undefined}
-            className={cn(
-              itemClass,
-              "mt-1 font-medium",
-              onSitesPage && "bg-nav-active",
-            )}
-          >
-            <LayoutGridIcon aria-hidden className="size-4" />
-            Sites
-          </Link>
-          <SiteNav onNavigate={onNavigate} />
-        </>
-      )}
-      <div className="mt-auto pt-4">
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex h-10 items-center gap-2.5 px-2.5 font-medium text-sm">
+          <LayersIcon aria-hidden className="size-[18px]" />
+          Deployment Platform
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <nav aria-label="Main">
+          {siteSlug ? (
+            <SidebarGroup>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9"
+                    render={<Link to="/" onClick={closeMobile} />}
+                  >
+                    <ArrowLeftIcon aria-hidden />
+                    <span>All sites</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+              <SidebarSeparator className="mx-0 my-1" />
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9"
+                    render={
+                      <Link
+                        to="/sites/$slug"
+                        params={{ slug: siteSlug }}
+                        activeOptions={{ exact: true }}
+                        activeProps={activeLinkProps}
+                        onClick={closeMobile}
+                      />
+                    }
+                  >
+                    <LayoutDashboardIcon aria-hidden />
+                    <span>Overview</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9"
+                    render={
+                      <Link
+                        to="/sites/$slug/deployments"
+                        params={{ slug: siteSlug }}
+                        activeProps={activeLinkProps}
+                        onClick={closeMobile}
+                      />
+                    }
+                  >
+                    <HistoryIcon aria-hidden />
+                    <span>Deployments</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9"
+                    render={
+                      <Link
+                        to="/sites/$slug/settings"
+                        params={{ slug: siteSlug }}
+                        hash="domains"
+                        onClick={closeMobile}
+                      />
+                    }
+                  >
+                    <GlobeIcon aria-hidden />
+                    <span>Domains</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9"
+                    render={
+                      <Link
+                        to="/sites/$slug/settings"
+                        params={{ slug: siteSlug }}
+                        activeProps={activeLinkProps}
+                        onClick={closeMobile}
+                      />
+                    }
+                  >
+                    <SettingsIcon aria-hidden />
+                    <span>Settings</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+          ) : (
+            <>
+              <SidebarGroup>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      className="h-9 font-medium"
+                      isActive={onSitesPage}
+                      render={
+                        <Link
+                          to="/"
+                          onClick={closeMobile}
+                          aria-current={onSitesPage ? "page" : undefined}
+                        />
+                      }
+                    >
+                      <LayoutGridIcon aria-hidden />
+                      <span>Sites</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroup>
+              <SiteNav onNavigate={closeMobile} />
+            </>
+          )}
+        </nav>
+      </SidebarContent>
+      <SidebarFooter>
         <AgentStatusCard />
-      </div>
-    </nav>
+      </SidebarFooter>
+    </Sidebar>
   );
 }

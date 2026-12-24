@@ -152,10 +152,10 @@ Deployment Platform │ All sites ⌄              Sites
                     │ [Search sites                              ] [Add site]
 ▪ Sites             │
                     │ Status               Sites
-Go to site          │ ┌──────────────────┐ ┌────────────────┐ ┌────────────────┐
-◌ Recipes           │ │ ✓ Online  6 of 7 │ │ Recipes        │ │ Notes          │
-✕ Notes             │ │ ◌ Building     1 │ │     ◌ Building │ │       ✕ Failed │
-✓ My portfolio      │ │ ✕ Failed       1 │ │ ━━ ━━━━╌╌╌ ┄ ┄ │ │ ━━ ━━━✕    ┄ ┄ │
+                    │ ┌──────────────────┐ ┌────────────────┐ ┌────────────────┐
+                    │ │ ✓ Online  6 of 7 │ │ Recipes        │ │ Notes          │
+                    │ │ ◌ Building     1 │ │     ◌ Building │ │       ✕ Failed │
+                    │ │ ✕ Failed       1 │ │ ━━ ━━━━╌╌╌ ┄ ┄ │ │ ━━ ━━━✕    ┄ ┄ │
                     │ └──────────────────┘ └────────────────┘ └────────────────┘
                     │ Needs attention      ┌────────────────┐ ┌────────────────┐
                     │ ┌──────────────────┐ │ My portfolio   │ │ Photo archive  │
@@ -165,8 +165,8 @@ Seen 20 seconds ago │ └─────────────────�
 
 - **Status** counts the sites that are online, building, failed and not deployed. A site can count twice: one whose latest deployment failed is still online if an earlier version is.
 - **Needs attention** lists failed deployments with the reason, whether the previous version is online, and **View log**. It is hidden when nothing has failed.
-- Each card shows the site's name, address, status, repository, latest commit message, when and from which branch it was deployed, and a footer with the compact track and the deployment's duration. After a failure the footer says whether the previous version is still online. A site without deployments shows **Deploy**.
-- Sites with a building or failed latest deployment come first, then the most recently deployed. The sidebar uses the same order.
+- The whole card opens the site. Each card shows the site's name, address, status, repository, latest commit message, when and from which branch it was deployed, and a footer with the compact track and the deployment's duration. After a failure the footer says whether the previous version is still online. A site without deployments shows **Deploy**.
+- Sites with a building or failed latest deployment come first, then the most recently deployed.
 - Search appears once there are more than five sites.
 - The grid has two columns, and one below 1024 px. Below 640 px **Needs attention** is hidden, because failed sites already come near the top.
 

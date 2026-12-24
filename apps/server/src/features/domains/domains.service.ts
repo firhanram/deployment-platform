@@ -144,12 +144,14 @@ export class DomainsService extends Context.Service<
         input: CreateDomainInput,
       ) {
         const zone = yield* dns.domain;
-        const name = input.name.trim().toLowerCase();
-        const nameError = validateDomainName(name, zone);
-        if (nameError) {
-          return yield* new InvalidDomainName({ message: nameError });
+        const name = "main" in input ? zone : input.name.trim().toLowerCase();
+        if (!("main" in input)) {
+          const nameError = validateDomainName(name, zone);
+          if (nameError) {
+            return yield* new InvalidDomainName({ message: nameError });
+          }
         }
-        const hostname = `${name}.${zone}`;
+        const hostname = "main" in input ? zone : `${name}.${zone}`;
         const created = yield* domains.insertCustom({
           id: crypto.randomUUID(),
           siteId: input.siteId,
@@ -164,7 +166,10 @@ export class DomainsService extends Context.Service<
           return yield* siteNotFound();
         }
         return yield* new DomainAlreadyUsed({
-          message: `${hostname} is already used. Choose another name.`,
+          message:
+            "main" in input
+              ? `${hostname} is already used by a site. Remove it there first.`
+              : `${hostname} is already used. Choose another name.`,
         });
       });
 

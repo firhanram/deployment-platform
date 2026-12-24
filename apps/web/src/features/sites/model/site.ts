@@ -18,7 +18,7 @@ export interface CreateSiteInput {
   productionBranch: string;
 }
 
-const reservedSlugs = new Set(["dash", "www", "api"]);
+const reservedSlugs = new Set(["dash", "platform", "www", "api"]);
 
 export const toSlug = (name: string) =>
   name

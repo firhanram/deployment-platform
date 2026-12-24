@@ -56,14 +56,15 @@ export class DomainChecks extends Context.Service<
 
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-// The hostnames end up in Caddy's config, so only a single label under the
-// sites' zone is accepted, as the dashboard allows.
+// The hostnames end up in Caddy's config, so only the sites' zone itself or a
+// single label under it is accepted, as the dashboard allows.
 export const isCustomDomain = (domain: AgentDomain, siteDomain: string) => {
   const suffix = `.${siteDomain}`;
   return (
     dnsLabel.test(domain.siteSlug) &&
-    domain.hostname.endsWith(suffix) &&
-    dnsLabel.test(domain.hostname.slice(0, -suffix.length))
+    (domain.hostname === siteDomain ||
+      (domain.hostname.endsWith(suffix) &&
+        dnsLabel.test(domain.hostname.slice(0, -suffix.length))))
   );
 };
 
@@ -103,7 +104,7 @@ export const syncDomains = Effect.gen(function* () {
   for (const domain of listed) {
     if (!domains.includes(domain)) {
       yield* Effect.logWarning(
-        `Ignored the custom domain ${domain.hostname.slice(0, 300)}: it is not a single name under ${settings.siteDomain}`,
+        `Ignored the custom domain ${domain.hostname.slice(0, 300)}: it is not ${settings.siteDomain} or a single name under it`,
       );
     }
   }

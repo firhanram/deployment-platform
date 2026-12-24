@@ -24,10 +24,12 @@ export type DomainRow = typeof DomainRow.Type;
 
 export const CreateAddressInput = Schema.Struct({ siteId: Schema.String });
 
-export const CreateDomainInput = Schema.Struct({
-  siteId: Schema.String,
-  name: Schema.String,
-});
+// A name gives a hostname under the sites' zone. main gives the zone's own
+// name, which only one site can hold.
+export const CreateDomainInput = Schema.Union([
+  Schema.Struct({ siteId: Schema.String, name: Schema.String }),
+  Schema.Struct({ siteId: Schema.String, main: Schema.Literal(true) }),
+]);
 export type CreateDomainInput = typeof CreateDomainInput.Type;
 
 export class SiteNotFound extends Schema.TaggedError<SiteNotFound>()(

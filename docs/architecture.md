@@ -388,7 +388,7 @@ sequenceDiagram
 2. The agent adds the hostname to Caddy, which gets the HTTPS certificate.
 3. Deleting the site deletes exactly the records saved for it.
 
-Records are DNS only, not proxied, so Caddy can get certificates without extra setup. The VPS address is therefore public. Names such as `dash`, `www` and `api` are reserved, and existing records are never overwritten.
+Records are DNS only, not proxied, so Caddy can get certificates without extra setup. The VPS address is therefore public. Names such as `dash`, `platform`, `www` and `api` are reserved, and existing records are never overwritten. Only an `A`, `AAAA` or `CNAME` record with the same name counts as existing, so `MX`, `TXT` and `CAA` records beside it stay.
 
 ### The site's address
 
@@ -401,16 +401,16 @@ Records are DNS only, not proxied, so Caddy can get certificates without extra s
 
 ### Custom domains
 
-The owner can give a site more names under the platform's own domain, such as `portfolio.example.com` beside `my-portfolio.example.com`.
+The owner can give a site more names under the platform's own domain, such as `portfolio.example.com` beside `my-portfolio.example.com`. One site can also have the [main domain](../GLOSSARY.md), `example.com` itself, as a custom domain ([ADR 0012](./adr/0012-let-one-site-use-the-main-domain.md)).
 
-1. The owner enters a name. The Worker checks that it is a single valid DNS label, is not reserved and is not used by another site's address or another custom domain, and saves it in `domains` as `configuring`. The check and the insert are one statement, and `hostname` is unique, so a name belongs to one site only. Adding a site also refuses an address that is already a custom domain.
+1. The owner enters a name, or chooses the main domain. The Worker checks that a name is a single valid DNS label, is not reserved and is not used by another site's address or another custom domain, and saves it in `domains` as `configuring`. The main domain skips the label checks, and its unique `hostname` keeps it to one site. The check and the insert are one statement, and `hostname` is unique, so a name belongs to one site only. Adding a site also refuses an address that is already a custom domain.
 2. The Worker creates the domain's DNS record the same way as the site's address: an `A` record to `VPS_IPV4`, DNS only, with the owner comment, never over an existing record. The record ID is saved in `domains`. If the request fails, the domain is `failed` with the reason, and **Try again** creates the record again.
 3. Every 30 seconds the agent reads `GET /api/agent/domains`, the custom domains with their site and status. It is a list of what should be routed rather than a job, because a domain can wait for its DNS record for hours, and jobs run one at a time.
 4. The agent adds a `configuring` domain to Caddy only when its site is live and the name resolves, through public resolvers, to exactly the addresses of the site's own address. So Caddy never asks for a certificate before the record points to the VPS.
 5. Caddy gets the certificate by itself. When Caddy on the VPS presents a valid certificate for the name, the agent reports `ready`. If Caddy refuses the route, it reports `failed` with the reason, and **Try again** sets the domain back to `configuring` without creating the record again.
 
 - The agent saves the routed custom domains in `live-sites.json` with the live containers, so they survive restarts of Caddy and the agent. A domain is served by whichever container serves its site.
-- The agent accepts only hostnames that are one label under the sites' zone, because they end up in Caddy's config.
+- The agent accepts only the sites' zone itself or hostnames one label under it, because they end up in Caddy's config.
 - Removing a custom domain marks it `removing`. The agent takes it out of Caddy and reports it removed. The Worker then deletes the domain's DNS record, if it saved one, and only then the row, so the name cannot be reused while Caddy still routes it. If the record cannot be deleted, the row stays `removing` with the reason, and the agent's next report, 30 seconds later, tries again.
 - If the agent reports a domain removed before its new record's ID is saved, the Worker deletes that record straight away, since no row is left to delete it later.
 - The Worker refuses to remove a site's address this way.

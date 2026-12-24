@@ -48,5 +48,9 @@ A picture of a site's home page, taken after a deployment goes live.
 _Avoid_: Screenshot, thumbnail, preview deployment
 
 **Custom domain**:
-An extra hostname the owner chooses for a site, under the platform's own domain.
+An extra hostname the owner chooses for a site: a name under the platform's own domain, or the main domain itself.
 _Avoid_: Alias, external domain
+
+**Main domain**:
+The platform's own domain, such as `example.com`, used by itself as a site's custom domain. Only one site can hold it.
+_Avoid_: Apex, root domain, naked domain

@@ -10,12 +10,10 @@ export interface Domain {
   createdAt: string;
 }
 
-export interface CreateDomainInput {
-  siteId: string;
-  name: string;
-}
+export type CreateDomainInput =
+  { siteId: string; name: string } | { siteId: string; main: true };
 
-const reservedNames = new Set(["dash", "www", "api"]);
+const reservedNames = new Set(["dash", "platform", "www", "api"]);
 const dnsLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 export const normalizeDomainName = (name: string) => name.trim().toLowerCase();
@@ -53,3 +51,9 @@ export function addressesBySite(domains: Domain[]): Map<string, Domain> {
       .map((domain) => [domain.siteId, domain]),
   );
 }
+
+// The main domain is the platform's own domain, which one site at a time can
+// hold as a custom domain.
+export const mainDomainHolder = (domains: Domain[], domain: string) =>
+  domains.find((other) => other.kind === "custom" && other.hostname === domain)
+    ?.siteId;

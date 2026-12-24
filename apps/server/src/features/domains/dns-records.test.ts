@@ -102,7 +102,7 @@ describe("Cloudflare DNS records", () => {
   it.effect("refuses a name that already has a record", () =>
     Effect.gen(function* () {
       const { sent, run } = create([
-        ok([{ id: "theirs", comment: "Mail server" }]),
+        ok([{ id: "theirs", type: "A", comment: "Old host" }]),
       ]);
 
       const error = yield* Effect.flip(run);
@@ -113,6 +113,36 @@ describe("Cloudflare DNS records", () => {
       assert.deepStrictEqual(
         sent.map((request) => request.method),
         ["GET"],
+      );
+    }),
+  );
+
+  for (const type of ["AAAA", "CNAME"]) {
+    it.effect(`refuses a name that already has a ${type} record`, () =>
+      Effect.gen(function* () {
+        const { run } = create([ok([{ id: "theirs", type }])]);
+
+        const error = yield* Effect.flip(run);
+        assert.include(error.message, "a record with this name already exists");
+      }),
+    );
+  }
+
+  it.effect("keeps the mail and other records that share the name", () =>
+    Effect.gen(function* () {
+      const { sent, run } = create([
+        ok([
+          { id: "mx", type: "MX", comment: null },
+          { id: "spf", type: "TXT", comment: null },
+          { id: "caa", type: "CAA", comment: null },
+        ]),
+        ok({ id: "record-1" }),
+      ]);
+
+      assert.strictEqual(yield* run, "record-1");
+      assert.deepStrictEqual(
+        sent.map((request) => request.method),
+        ["GET", "POST"],
       );
     }),
   );
@@ -222,7 +252,7 @@ describe("Cloudflare DNS records", () => {
   it.effect("names a custom domain whose record cannot be created", () =>
     Effect.gen(function* () {
       const { run } = create(
-        [ok([{ id: "theirs", comment: "Mail server" }])],
+        [ok([{ id: "theirs", type: "CNAME", comment: null }])],
         "custom",
       );
 

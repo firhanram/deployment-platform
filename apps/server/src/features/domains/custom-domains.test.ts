@@ -72,6 +72,12 @@ const addDomain = (siteId: string, name: string) =>
 const addDomainError = (siteId: string, name: string) =>
   addDomain(siteId, name).pipe(Effect.flip);
 
+const addMainDomain = (siteId: string) =>
+  Effect.gen(function* () {
+    const client = yield* makeClient;
+    return yield* client.domains.create({ payload: { siteId, main: true } });
+  });
+
 layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
   it.effect("adds a custom domain under the sites' zone and lists it", () =>
     Effect.gen(function* () {
@@ -151,6 +157,38 @@ layer(TestLayer, { buildPerTest: true })("custom domains", (it) => {
         "someone-elses",
       );
       assert.isNull(yield* savedRecordId(domain.id));
+    }),
+  );
+
+  it.effect("gives a site the sites' zone itself as its main domain", () =>
+    Effect.gen(function* () {
+      const site = yield* createSite("My Portfolio");
+
+      const domain = yield* addMainDomain(site.id);
+
+      assert.strictEqual(domain.hostname, "example.com");
+      assert.strictEqual(domain.kind, "custom");
+      assert.strictEqual(domain.status, "configuring");
+      assert.deepStrictEqual(
+        yield* savedRecordId(domain.id),
+        dns.records.get("example.com"),
+      );
+    }),
+  );
+
+  it.effect("gives the main domain to only one site", () =>
+    Effect.gen(function* () {
+      const first = yield* createSite("My Portfolio");
+      const second = yield* createSite("Notes");
+      yield* addMainDomain(first.id);
+
+      const error = yield* addMainDomain(second.id).pipe(Effect.flip);
+
+      assert.strictEqual(error._tag, "DomainAlreadyUsed");
+      assert.strictEqual(
+        error.message,
+        "example.com is already used by a site. Remove it there first.",
+      );
     }),
   );
 

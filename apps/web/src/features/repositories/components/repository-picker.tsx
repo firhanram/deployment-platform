@@ -104,7 +104,7 @@ export function RepositoryPicker({
           </Button>
         </Notice>
       ) : (
-        <ul className="max-h-[402px] overflow-y-auto">
+        <ul className="relative max-h-[402px] overflow-y-auto">
           {repositories.map((repository) => (
             <li
               key={repository.fullName}

@@ -18,7 +18,7 @@ export function SiteSettingsPage({ slug }: { slug: string }) {
 
   return (
     <>
-      <TopBar crumbs={[{ label: "Settings" }]} context={site?.name} />
+      <TopBar crumbs={[{ label: "Settings" }]} />
       <main id="content" className="flex flex-col gap-6 p-4 sm:p-8">
         <h1 className="font-semibold text-2xl">Settings</h1>
         {isPending ? (

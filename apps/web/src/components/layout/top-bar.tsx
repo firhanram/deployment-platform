@@ -2,8 +2,8 @@ import { Link, type LinkProps, useRouterState } from "@tanstack/react-router";
 import { MenuIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useSidebar } from "@/components/ui/sidebar";
 import { SiteSwitcher } from "@/features/sites/components/site-switcher";
-import { useOpenMenu } from "./app-shell";
 
 export interface Crumb {
   label: string;
@@ -20,7 +20,7 @@ export function TopBar({
   crumbs: Crumb[];
   action?: ReactNode;
 }) {
-  const openMenu = useOpenMenu();
+  const { setOpenMobile } = useSidebar();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -35,7 +35,7 @@ export function TopBar({
           size="icon"
           aria-label="Open menu"
           className="lg:hidden"
-          onClick={openMenu}
+          onClick={() => setOpenMobile(true)}
         >
           <MenuIcon />
         </Button>

@@ -219,6 +219,18 @@ export class AgentRepository extends Context.Service<
           WHERE id = ${deploymentId}
         `.pipe(Effect.asVoid, Effect.orDie);
 
+      // The Cron Trigger takes the picture (previews.service.ts). A rollback
+      // keeps the picture the deployment already has, and tries again if it
+      // failed.
+      const addPendingPreview = (deploymentId: string) => sql`
+        INSERT INTO previews (deploymentId, status)
+        SELECT id, 'pending' FROM deployments
+        WHERE id = ${deploymentId} AND status = 'live'
+        ON CONFLICT (deploymentId) DO UPDATE
+        SET status = 'pending', attempts = 0, claimedAt = NULL
+        WHERE previews.status = 'failed'
+      `;
+
       // Marked live before the previous one is superseded, so an interruption
       // between the two never leaves the site without a live deployment.
       const markLive = Effect.fn("AgentRepository.markLive")(function* (
@@ -233,6 +245,7 @@ export class AgentRepository extends Context.Service<
           UPDATE deployments SET status = 'superseded'
           WHERE siteId = ${job.siteId} AND status = 'live' AND id != ${job.deploymentId}
         `;
+        yield* addPendingPreview(job.deploymentId);
       }, Effect.orDie);
 
       // Like markLive, the deployment goes live before the current one is
@@ -250,6 +263,7 @@ export class AgentRepository extends Context.Service<
             UPDATE deployments SET status = 'superseded'
             WHERE siteId = ${job.siteId} AND status = 'live' AND id != ${job.deploymentId}
           `;
+          yield* addPendingPreview(job.deploymentId);
         },
         Effect.orDie,
       );
@@ -352,6 +366,11 @@ export class AgentRepository extends Context.Service<
       ) {
         yield* sql`
           DELETE FROM deployment_steps WHERE deploymentId IN (
+            SELECT id FROM deployments WHERE siteId = ${siteId}
+          )
+        `;
+        yield* sql`
+          DELETE FROM previews WHERE deploymentId IN (
             SELECT id FROM deployments WHERE siteId = ${siteId}
           )
         `;

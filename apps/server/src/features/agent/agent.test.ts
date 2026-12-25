@@ -102,6 +102,7 @@ const rowCounts = Effect.gen(function* () {
     jobs: number;
     domains: number;
     usage: number;
+    previews: number;
   }>`
     SELECT
       (SELECT COUNT(*) FROM sites) AS sites,
@@ -109,7 +110,8 @@ const rowCounts = Effect.gen(function* () {
       (SELECT COUNT(*) FROM deployment_steps) AS steps,
       (SELECT COUNT(*) FROM jobs) AS jobs,
       (SELECT COUNT(*) FROM domains) AS domains,
-      (SELECT COUNT(*) FROM site_usage) AS usage
+      (SELECT COUNT(*) FROM site_usage) AS usage,
+      (SELECT COUNT(*) FROM previews) AS previews
   `;
   return counts;
 });
@@ -912,6 +914,7 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
           jobs: 0,
           domains: 0,
           usage: 0,
+          previews: 0,
         });
       }),
     );

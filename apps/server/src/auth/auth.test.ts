@@ -203,6 +203,25 @@ describe("auth", () => {
     }),
   );
 
+  it.effect("lets only the owner see a site preview", () =>
+    Effect.gen(function* () {
+      const owner = yield* Effect.promise(() => sign({ email: ownerEmail }));
+      const agent = yield* Effect.promise(() =>
+        sign({ common_name: agentClientId }),
+      );
+      const path = "/api/deployments/missing/preview";
+      assert.strictEqual(yield* call(accessConfig, path), 403);
+      assert.strictEqual(
+        yield* call(accessConfig, path, { token: agent }),
+        403,
+      );
+      assert.strictEqual(
+        yield* call(accessConfig, path, { token: owner }),
+        404,
+      );
+    }),
+  );
+
   // The router ignores case, repeated slashes and percent-encoding in paths,
   // so these reach agent and owner routes under spellings the path check
   // does not recognise.

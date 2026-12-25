@@ -31,11 +31,11 @@ export function DeploymentFacts({
   const duration = deploymentDuration(deployment, now);
 
   return (
-    <dl className="grid gap-6 text-sm">
+    <dl className="@container grid gap-6 text-sm">
       <div
         className={cn(
           "grid gap-4",
-          memory ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3",
+          memory ? "@md:grid-cols-2 @2xl:grid-cols-4" : "@md:grid-cols-3",
         )}
       >
         <Fact label="Status">
@@ -102,6 +102,24 @@ export function DeploymentFacts({
         )}
       </Fact>
     </dl>
+  );
+}
+
+// The preview sits beside the outcome and facts. Without one they take the
+// full width.
+export function DeploymentSummary({
+  preview,
+  children,
+}: {
+  preview?: ReactNode;
+  children: ReactNode;
+}) {
+  if (!preview) return <div className="space-y-6">{children}</div>;
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      {preview}
+      <div className="min-w-0 space-y-6">{children}</div>
+    </div>
   );
 }
 

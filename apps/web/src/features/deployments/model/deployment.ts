@@ -1,3 +1,5 @@
+import type { PreviewStatus } from "@/features/previews/model/preview";
+
 export type DeploymentStatus =
   "queued" | "building" | "live" | "failed" | "superseded";
 
@@ -25,6 +27,7 @@ export interface Deployment {
   imageRemovedAt: string | null;
   rollbackStatus: RollbackStatus | null;
   rollbackFailureReason: string | null;
+  preview: PreviewStatus | null;
 }
 
 export const statusLabels: Record<DeploymentStatus, string> = {

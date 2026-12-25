@@ -6,6 +6,7 @@ import { TopBar } from "@/components/layout/top-bar";
 import { CardPlaceholder, PageNotice } from "@/components/page-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AgentOfflineNotice } from "@/features/agent/components/agent-status";
+import { SitePreview } from "@/features/previews/components/site-preview";
 import { SiteNotFound } from "@/features/sites/components/site-not-found";
 import { useAddressDomain } from "@/features/sites/hooks/use-address-domain";
 import { useSite } from "@/features/sites/hooks/use-site";
@@ -20,7 +21,11 @@ import {
   deploymentDuration,
   shortCommit,
 } from "../model/deployment";
-import { DeploymentFacts, DeploymentOutcome } from "./deployment-summary";
+import {
+  DeploymentFacts,
+  DeploymentOutcome,
+  DeploymentSummary,
+} from "./deployment-summary";
 import { DeploymentTrack } from "./deployment-track";
 import { LogViewer } from "./log-viewer";
 import { CardHeader } from "./site-overview";
@@ -164,12 +169,16 @@ function DeploymentDetails({
               {deploy.error.message}
             </p>
           )}
-          <DeploymentOutcome deployment={deployment} live={live} />
-          <DeploymentFacts
-            deployment={deployment}
-            address={address}
-            now={now}
-          />
+          <DeploymentSummary
+            preview={<SitePreview deployment={deployment} address={address} />}
+          >
+            <DeploymentOutcome deployment={deployment} live={live} />
+            <DeploymentFacts
+              deployment={deployment}
+              address={address}
+              now={now}
+            />
+          </DeploymentSummary>
         </div>
       </section>
       <Collapsible

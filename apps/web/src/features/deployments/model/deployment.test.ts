@@ -27,6 +27,7 @@ const deployment = (overrides: Partial<Deployment>): Deployment => ({
   imageRemovedAt: null,
   rollbackStatus: null,
   rollbackFailureReason: null,
+  preview: null,
   ...overrides,
 });
 

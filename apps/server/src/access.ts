@@ -16,6 +16,11 @@ export const deployment = {
   githubAppPrivateKey: Config.Redacted("GITHUB_APP_PRIVATE_KEY").pipe(
     Config.withDefault(Redacted.make("")),
   ),
+  // Optional, so the dashboard still deploys before Email Service is set up.
+  // No failure emails are sent without it.
+  notificationFrom: Config.String("NOTIFICATION_FROM").pipe(
+    Config.withDefault(""),
+  ),
 };
 
 export const localOwnerEmail = "owner@localhost";

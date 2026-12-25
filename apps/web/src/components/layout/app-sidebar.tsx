@@ -6,6 +6,7 @@ import {
   LayersIcon,
   LayoutDashboardIcon,
   LayoutGridIcon,
+  ScrollTextIcon,
   SettingsIcon,
 } from "lucide-react";
 import {
@@ -90,6 +91,22 @@ export function AppSidebar() {
                   >
                     <HistoryIcon aria-hidden />
                     <span>Deployments</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-9"
+                    render={
+                      <Link
+                        to="/sites/$slug/logs"
+                        params={{ slug: siteSlug }}
+                        activeProps={activeLinkProps}
+                        onClick={closeMobile}
+                      />
+                    }
+                  >
+                    <ScrollTextIcon aria-hidden />
+                    <span>Logs</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>

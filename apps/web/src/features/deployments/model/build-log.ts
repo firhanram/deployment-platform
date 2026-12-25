@@ -78,7 +78,10 @@ export const lineCount = (shown: number, total: number) => {
     : `${shown} of ${total} ${noun(total)}`;
 };
 
-export const findInLog = (lines: LogLine[], query: string) => {
+export const findInLog = <Line extends LogLine>(
+  lines: Line[],
+  query: string,
+) => {
   const needle = query.trim().toLowerCase();
   return needle === ""
     ? lines

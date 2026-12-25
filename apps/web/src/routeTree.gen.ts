@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SitesNewRouteImport } from './routes/sites.new'
 import { Route as SitesSlugIndexRouteImport } from './routes/sites.$slug.index'
+import { Route as SitesSlugLogsRouteImport } from './routes/sites.$slug.logs'
 import { Route as SitesSlugSettingsRouteImport } from './routes/sites.$slug.settings'
 import { Route as SitesSlugDeploymentsIndexRouteImport } from './routes/sites.$slug.deployments.index'
 import { Route as SitesSlugDeploymentsIdRouteImport } from './routes/sites.$slug.deployments.$id'
@@ -29,6 +30,11 @@ const SitesNewRoute = SitesNewRouteImport.update({
 const SitesSlugIndexRoute = SitesSlugIndexRouteImport.update({
   id: '/sites/$slug/',
   path: '/sites/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitesSlugLogsRoute = SitesSlugLogsRouteImport.update({
+  id: '/sites/$slug/logs',
+  path: '/sites/$slug/logs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitesSlugSettingsRoute = SitesSlugSettingsRouteImport.update({
@@ -51,6 +57,7 @@ const SitesSlugDeploymentsIdRoute = SitesSlugDeploymentsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sites/new': typeof SitesNewRoute
+  '/sites/$slug/logs': typeof SitesSlugLogsRoute
   '/sites/$slug/settings': typeof SitesSlugSettingsRoute
   '/sites/$slug/': typeof SitesSlugIndexRoute
   '/sites/$slug/deployments/$id': typeof SitesSlugDeploymentsIdRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sites/new': typeof SitesNewRoute
+  '/sites/$slug/logs': typeof SitesSlugLogsRoute
   '/sites/$slug/settings': typeof SitesSlugSettingsRoute
   '/sites/$slug': typeof SitesSlugIndexRoute
   '/sites/$slug/deployments/$id': typeof SitesSlugDeploymentsIdRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/sites/new': typeof SitesNewRoute
+  '/sites/$slug/logs': typeof SitesSlugLogsRoute
   '/sites/$slug/settings': typeof SitesSlugSettingsRoute
   '/sites/$slug/': typeof SitesSlugIndexRoute
   '/sites/$slug/deployments/$id': typeof SitesSlugDeploymentsIdRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sites/new'
+    | '/sites/$slug/logs'
     | '/sites/$slug/settings'
     | '/sites/$slug/'
     | '/sites/$slug/deployments/$id'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/sites/new'
+    | '/sites/$slug/logs'
     | '/sites/$slug/settings'
     | '/sites/$slug'
     | '/sites/$slug/deployments/$id'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/sites/new'
+    | '/sites/$slug/logs'
     | '/sites/$slug/settings'
     | '/sites/$slug/'
     | '/sites/$slug/deployments/$id'
@@ -103,6 +115,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SitesNewRoute: typeof SitesNewRoute
+  SitesSlugLogsRoute: typeof SitesSlugLogsRoute
   SitesSlugSettingsRoute: typeof SitesSlugSettingsRoute
   SitesSlugIndexRoute: typeof SitesSlugIndexRoute
   SitesSlugDeploymentsIdRoute: typeof SitesSlugDeploymentsIdRoute
@@ -132,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitesSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sites/$slug/logs': {
+      id: '/sites/$slug/logs'
+      path: '/sites/$slug/logs'
+      fullPath: '/sites/$slug/logs'
+      preLoaderRoute: typeof SitesSlugLogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sites/$slug/settings': {
       id: '/sites/$slug/settings'
       path: '/sites/$slug/settings'
@@ -159,6 +179,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SitesNewRoute: SitesNewRoute,
+  SitesSlugLogsRoute: SitesSlugLogsRoute,
   SitesSlugSettingsRoute: SitesSlugSettingsRoute,
   SitesSlugIndexRoute: SitesSlugIndexRoute,
   SitesSlugDeploymentsIdRoute: SitesSlugDeploymentsIdRoute,

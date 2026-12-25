@@ -51,6 +51,15 @@ Before the first deploy:
 3. Connect Alchemy to Cloudflare: `pnpm --filter @dp/server exec alchemy profile edit --add Cloudflare`. The profile
    needs permission to edit Workers, D1, DNS, Access and account API tokens. Alchemy creates the Worker's DNS token,
    limited to DNS in the sites' zone.
+4. Optionally, to get an email when a deployment fails:
+   1. Under **Compute & AI → Email Service → Email Sending**, onboard a domain in your account, such as the dashboard's
+      own. Cloudflare adds its SPF, DKIM, DMARC and bounce records, which can take up to 15 minutes to work.
+   2. Under **Compute & AI → Email Service → Email Routing → Destination Addresses**, add your `OWNER_EMAIL` and open
+      the link Cloudflare sends to it.
+      On the Workers Free plan, Email Service sends only to verified addresses, and the Worker's binding is limited to
+      this one.
+   3. Set `NOTIFICATION_FROM` in `apps/server/.env` to an address on the onboarded domain, such as
+      `deployments@example.com`. Without it, nothing is sent.
 
 Then run `pnpm run deploy`.
 
@@ -104,6 +113,7 @@ Add these repository secrets under **Settings → Secrets and variables → Acti
 | `GH_APP_ID`             | `GITHUB_APP_ID` from `apps/server/.env`                                                |
 | `GH_APP_PRIVATE_KEY`    | `GITHUB_APP_PRIVATE_KEY` from `apps/server/.env`                                       |
 | `DNS_ZONE`              | Optional, as in `apps/server/.env`                                                     |
+| `NOTIFICATION_FROM`     | Optional, as in `apps/server/.env`                                                     |
 | `TS_OAUTH_CLIENT_ID`    | The Tailscale OAuth client's ID                                                        |
 | `TS_OAUTH_SECRET`       | The Tailscale OAuth client's secret                                                    |
 | `VPS_SSH_HOST`          | The VPS's Tailscale IP address or MagicDNS name                                        |

@@ -15,6 +15,8 @@ import { DomainsHandlers } from "./features/domains/domains.handlers.ts";
 import { DomainsRepository } from "./features/domains/domains.repository.ts";
 import { DomainsService } from "./features/domains/domains.service.ts";
 import { LogRoutes } from "./features/logs/logs.routes.ts";
+import { FailureEmailsRepository } from "./features/notifications/failure-emails.repository.ts";
+import { FailureEmails } from "./features/notifications/failure-emails.service.ts";
 import { PreviewsHandlers } from "./features/previews/previews.handlers.ts";
 import { PreviewsRepository } from "./features/previews/previews.repository.ts";
 import {
@@ -83,6 +85,13 @@ export const captureNextPreview = PreviewCapture.use(
 ).pipe(
   Effect.provide(PreviewCapture.layer),
   Effect.provide(PreviewsRepository.layer),
+);
+
+export const sendFailureEmails = FailureEmails.use(
+  (emails) => emails.sendPending,
+).pipe(
+  Effect.provide(FailureEmails.layer),
+  Effect.provide(FailureEmailsRepository.layer),
 );
 
 export const ApiLayer = HttpApiBuilder.layer(Api).pipe(

@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images, then the Worker deletes its DNS records. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains. The Worker creates their DNS records too, and the agent routes them once the records point to the VPS. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images, then the Worker deletes its DNS records. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains. The Worker creates their DNS records too, and the agent routes them once the records point to the VPS. When a deployment fails, the owner gets an email. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -21,6 +21,7 @@ flowchart LR
     Logs["Log stream<br/>Durable Object"]
     DNS[Cloudflare DNS]
     Browser[Browser Run]
+    Email[Email Service]
   end
 
   subgraph VPS
@@ -36,6 +37,8 @@ flowchart LR
   Worker --> Logs
   Worker -->|create or delete record| DNS
   Worker -->|capture preview| Browser
+  Worker -->|failure email| Email
+  Email --> Owner
   Browser -->|HTTPS| Caddy
   Agent -->|claim jobs, report status, send logs| Access
   GitHub -->|signed push webhook| Worker
@@ -59,6 +62,7 @@ The agent opens every connection between the two sides. Nothing connects to the 
 | D1                   | Sites, deployments, jobs, domains, previews | Cloudflare           |
 | Durable Object       | Live and stored logs, one per deployment    | Cloudflare           |
 | Browser Run          | Takes pictures of live sites                | Cloudflare           |
+| Email Service        | Emails the owner when a deployment fails    | Cloudflare           |
 | Caddy                | Hostname routing and HTTPS certificates     | VPS                  |
 
 ## Deploying a site
@@ -239,6 +243,8 @@ erDiagram
     text imageRemovedAt
     text rollbackStatus
     text rollbackFailureReason
+    text failureEmail
+    integer failureEmailAttempts
   }
   deployment_steps {
     text deploymentId PK, FK
@@ -296,6 +302,7 @@ erDiagram
 - `deliveryId` is the GitHub delivery that queued a deployment, empty for the Deploy button. It is unique per site, so a delivery GitHub sends again queues nothing.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
 - `site_usage` has at most one row for each live site: the agent's latest reading of its container's memory. Each report is written with two statements whatever the number of sites, an upsert from the report's JSON and a delete of the rows it did not write. The dashboard ignores a reading older than 3 minutes.
+- `failureEmail` is empty for deployments that did not fail, and otherwise `pending`, `sending`, `sent`, `failed` or `skipped`, as described in [Failure emails](#failure-emails).
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains. `dnsRecordId` holds the ID of the record the Worker created for the address or custom domain. It is empty when no record was created, such as for a custom domain added before the Worker created their records, and such a record is never deleted.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
@@ -395,6 +402,36 @@ sequenceDiagram
 - `POST /api/deployments/:id/preview` sets a failed preview back to pending, for **Try again**. It is refused unless the deployment is live.
 - Deleting a deployment or its site deletes its pictures.
 
+## Failure emails
+
+The reasons are in [ADR 0013](./adr/0013-email-failed-deployments-from-the-cron.md).
+
+```mermaid
+sequenceDiagram
+  participant Agent
+  participant Worker
+  participant D1
+  participant Email as Email Service
+  actor Owner
+
+  Agent->>Worker: Report failed, with step and reason
+  Worker->>D1: Mark failed, email pending
+  Note over Worker: Cron Trigger, every minute
+  Worker->>D1: Take the oldest pending email
+  Worker->>Email: Send
+  Email-->>Owner: Build failed: Garden Journal
+  Worker->>D1: Mark sent
+```
+
+- Only a deployment that fails sends an email, whether the agent reports it or the Cron finds its heartbeats stopped. A deployment that goes live, a rollback and a site deletion send none.
+- The email names the site, the branch, the commit when the agent had cloned it, the failed step and the reason, and links to `https://<DASHBOARD_HOSTNAME>/sites/<slug>/deployments/<id>`. It has a plain text and a simple HTML part, and the HTML escapes every value.
+- `failureEmail` is set to `pending` by the same statement that marks the deployment failed, which matches only a deployment still building. A report sent again matches nothing, so a deployment never has a second email.
+- Each Cron run first fails stalled jobs, then claims pending emails one at a time with one `UPDATE ... RETURNING` statement, which counts the attempt and sets `sending`. Overlapping runs never take the same email.
+- A sent email is `sent`. A failed send is logged and goes back to `pending` for the next run, which ends the current one. After 3 attempts it is `failed`. An email left `sending`, because the Worker stopped part way, is never tried again, so none is sent twice.
+- Sending never changes the deployment's status, reason or times.
+- The recipient is `OWNER_EMAIL` and the sender `NOTIFICATION_FROM`, an address on a domain onboarded to Email Sending. Without either, or without `DASHBOARD_HOSTNAME`, pending emails become `skipped` and the run logs how many. Locally, with `ALCHEMY_STATE=local`, nothing is sent.
+- The `send_email` binding is limited to `OWNER_EMAIL`, so the Worker cannot email anyone else. On the Workers Free plan, Email Service also sends only to verified addresses, so the owner verifies it once.
+
 ## Domains
 
 1. Creating a site or a custom domain makes the Worker create one DNS record that points its hostname to the VPS. The record ID is saved in `domains`.
@@ -457,6 +494,6 @@ Decide these before building the feature they affect. None are open.
 
 ## Later ideas
 
-Failure notifications, gVisor for builds, preview deployments per branch, CPU usage per site, and a history of memory usage.
+gVisor for builds, preview deployments per branch, CPU usage per site, and a history of memory usage.
 
 **Environment variables per site** are postponed, so sites that need them cannot be configured from the dashboard yet. The plan so far is to store them in D1, encrypted with a key held as a Worker secret. Still to decide: are they available during a site's build, or only when it runs?

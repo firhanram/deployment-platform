@@ -288,6 +288,9 @@ export class AgentRepository extends Context.Service<
               WHERE siteId = ${siteId} AND ${sql.in("id", deploymentIds)}
             `.pipe(Effect.asVoid, Effect.orDie);
 
+      // The failure email is queued by the statement that fails the
+      // deployment, so a report sent again finds it no longer building and
+      // queues no second email.
       const markFailed = (
         deploymentId: string,
         failure: { readonly step?: StepName; readonly reason: string },
@@ -296,7 +299,8 @@ export class AgentRepository extends Context.Service<
         sql`
           UPDATE deployments
           SET status = 'failed', failedStep = ${failure.step ?? null},
-            failureReason = ${failure.reason}, finishedAt = ${now}
+            failureReason = ${failure.reason}, finishedAt = ${now},
+            failureEmail = 'pending'
           WHERE id = ${deploymentId} AND status = 'building'
         `.pipe(Effect.asVoid, Effect.orDie);
 
@@ -328,7 +332,8 @@ export class AgentRepository extends Context.Service<
               LIMIT 1
             ), 'clone'),
             failureReason = ${reason},
-            finishedAt = ${now}
+            finishedAt = ${now},
+            failureEmail = 'pending'
           WHERE status = 'building' AND id IN (
             SELECT deploymentId FROM jobs
             WHERE status = 'claimed' AND heartbeatAt < ${lastHeartbeatBefore}

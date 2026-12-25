@@ -4,6 +4,7 @@ import { Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer } from "effect/http";
 import { ApiLayer, WebhooksLayer } from "../app.ts";
 import { testDatabaseLayer } from "../database/test-database.ts";
+import { testSiteLogStreamsLayer } from "../features/site-logs/test-site-log-streams.ts";
 import type { AuthConfig } from "./auth.config.ts";
 import { Authenticator, AuthMiddleware } from "./auth.middleware.ts";
 
@@ -71,7 +72,7 @@ const makeHandler = (config: AuthConfig) => {
   );
   return HttpRouter.toWebHandler(
     Layer.mergeAll(ApiLayer, WebhooksLayer, auth).pipe(
-      Layer.provide(testDatabaseLayer),
+      Layer.provide([testDatabaseLayer, testSiteLogStreamsLayer()]),
       Layer.provide(HttpServer.layerServices),
     ),
     { disableLogger: true },

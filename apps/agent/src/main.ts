@@ -11,6 +11,7 @@ import { DomainChecks, runDomainSync } from "./domains.ts";
 import { LiveSites } from "./live-sites.ts";
 import { SiteProbe } from "./run.ts";
 import { AgentSettings } from "./settings.ts";
+import { runSiteLogs, SiteLogs } from "./site-logs.ts";
 import { runUsageReports } from "./usage.ts";
 
 // Caddy loads only its Caddyfile when it restarts or reloads, which drops
@@ -29,6 +30,8 @@ const MainLayer = Layer.mergeAll(
   BuildLogsLive,
   DomainChecks.layer,
 ).pipe(Layer.provideMerge(BaseLayer));
+
+const AgentLayer = SiteLogs.layer.pipe(Layer.provideMerge(MainLayer));
 
 const program = Effect.gen(function* () {
   yield* Effect.logInfo("Agent started");
@@ -49,7 +52,9 @@ const program = Effect.gen(function* () {
   );
   yield* runDomainSync.pipe(Effect.forkChild);
   yield* runUsageReports.pipe(Effect.forkChild);
+  // Started after the routes are restored, so it follows the right containers.
+  yield* runSiteLogs.pipe(Effect.forkChild);
   return yield* runAgent;
 });
 
-NodeRuntime.runMain(program.pipe(Effect.provide(MainLayer)));
+NodeRuntime.runMain(program.pipe(Effect.provide(AgentLayer)));

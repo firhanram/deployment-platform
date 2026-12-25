@@ -31,6 +31,11 @@ import {
   EmailSender,
 } from "./features/notifications/email-sender.ts";
 import { PreviewBrowser } from "./features/previews/preview-browser.ts";
+import { SiteLogStream } from "./features/site-logs/site-log-stream.object.ts";
+import {
+  SiteLogStreams,
+  siteLogStreamPath,
+} from "./features/site-logs/site-logs.routes.ts";
 
 // HttpPlatform.layer needs a FileSystem, which Workers do not have.
 const HttpPlatformStub = Layer.succeed(HttpPlatform.HttpPlatform, {
@@ -141,6 +146,46 @@ export default Cloudflare.Worker(
       }),
     );
 
+    const siteLogStreams = yield* SiteLogStream;
+    const SiteLogStreamsLayer = Layer.succeed(
+      SiteLogStreams,
+      SiteLogStreams.of({
+        connect: (siteId, side) =>
+          siteLogStreams
+            .getByName(siteId)
+            .fetch(
+              HttpServerRequest.fromWeb(
+                new Request(
+                  `https://site-log-stream${siteLogStreamPath(side)}`,
+                  {
+                    headers: { upgrade: "websocket" },
+                  },
+                ),
+              ),
+            )
+            .pipe(
+              Effect.catch((error) =>
+                Effect.as(
+                  Effect.logError("Could not open a site log stream", error),
+                  HttpServerResponse.jsonUnsafe(
+                    { message: "The site log is not available right now" },
+                    { status: 502 },
+                  ),
+                ),
+              ),
+            ),
+        remove: (siteId) =>
+          siteLogStreams
+            .getByName(siteId)
+            .remove()
+            .pipe(
+              Effect.catchCause((cause) =>
+                Effect.logWarning("Could not clear a site log stream", cause),
+              ),
+            ),
+      }),
+    );
+
     const browser = yield* Cloudflare.Browser("BROWSER");
 
     // Run apart, so a failure of one never stops the others. Failure emails
@@ -150,6 +195,7 @@ export default Cloudflare.Worker(
       Effect.all(
         [
           failStalledJobs.pipe(
+            Effect.provide(SiteLogStreamsLayer),
             Effect.tapCause(Effect.logError),
             Effect.exit,
             Effect.andThen(sendFailureEmails),
@@ -177,7 +223,7 @@ export default Cloudflare.Worker(
       fetch: yield* HttpRouter.toHttpEffect(
         AppLayer.pipe(
           Layer.provide(SQL.D1Layer(database)),
-          Layer.provide(LogStreamsLayer),
+          Layer.provide([LogStreamsLayer, SiteLogStreamsLayer]),
           Layer.provide([Etag.layer, HttpPlatformStub, Path.layer]),
         ),
       ),

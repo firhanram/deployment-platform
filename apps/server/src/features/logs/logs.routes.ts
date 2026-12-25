@@ -1,4 +1,4 @@
-import { Context, Effect, Option } from "effect";
+import { Context, Effect, Option, Result } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
 import type { Caller } from "../../auth/caller.ts";
@@ -24,13 +24,36 @@ export class LogStreams extends Context.Service<
 export const logStreamPath = (side: LogSide) =>
   side._tag === "Agent" ? "/agent" : `/viewer?after=${side.after}`;
 
-const fail = (status: number, message: string) =>
+export const fail = (status: number, message: string) =>
   HttpServerResponse.jsonUnsafe({ message }, { status });
 
 const requestUrl = (request: HttpServerRequest.HttpServerRequest) =>
   request.source instanceof Request
     ? new URL(request.source.url)
     : new URL(request.url, "http://localhost");
+
+// Checks who may open a log WebSocket, before anything is looked up. Returns
+// the refusal, or the request's URL.
+export const checkLogRequest = (allowed: Caller["_tag"], what: string) =>
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const caller = yield* CurrentCaller;
+    if (Option.isNone(caller) || caller.value._tag !== allowed) {
+      return Result.fail(fail(403, "Forbidden"));
+    }
+    const url = requestUrl(request);
+    // A page on another site cannot open the owner's log with their Access
+    // cookie, because browsers always send the page's origin.
+    if (allowed === "Owner" && request.headers.origin !== url.origin) {
+      return Result.fail(
+        fail(403, `The ${what} can only be opened from the dashboard`),
+      );
+    }
+    if (request.headers.upgrade?.toLowerCase() !== "websocket") {
+      return Result.fail(fail(426, `Open the ${what} with a WebSocket`));
+    }
+    return Result.succeed(url);
+  });
 
 export const LogRoutes = HttpRouter.use(
   Effect.fn(function* (router) {
@@ -47,20 +70,9 @@ export const LogRoutes = HttpRouter.use(
 
     const openLog = (allowed: Caller["_tag"]) =>
       Effect.gen(function* () {
-        const request = yield* HttpServerRequest.HttpServerRequest;
-        const caller = yield* CurrentCaller;
-        if (Option.isNone(caller) || caller.value._tag !== allowed) {
-          return fail(403, "Forbidden");
-        }
-        const url = requestUrl(request);
-        // A page on another site cannot open the owner's log with their Access
-        // cookie, because browsers always send the page's origin.
-        if (allowed === "Owner" && request.headers.origin !== url.origin) {
-          return fail(403, "The log can only be opened from the dashboard");
-        }
-        if (request.headers.upgrade?.toLowerCase() !== "websocket") {
-          return fail(426, "Open the log with a WebSocket");
-        }
+        const checked = yield* checkLogRequest(allowed, "log");
+        if (Result.isFailure(checked)) return checked.failure;
+        const url = checked.success;
 
         const { id = "" } = yield* HttpRouter.params;
         const status = yield* deploymentStatus(id);

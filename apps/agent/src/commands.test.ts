@@ -38,6 +38,26 @@ describe("Commands", () => {
     }).pipe(Effect.provide(TestLayer)),
   );
 
+  it.live("says which stream each piece of output came from", () =>
+    Effect.gen(function* () {
+      const commands = yield* Commands;
+      const received: Array<[string, string]> = [];
+      yield* commands.run(
+        process.execPath,
+        ["-e", "process.stdout.write('out'); process.stderr.write('err')"],
+        {
+          timeout: "10 seconds",
+          echo: false,
+          onOutput: (text, stream) => received.push([stream, text]),
+        },
+      );
+      assert.sameDeepMembers(received, [
+        ["stdout", "out"],
+        ["stderr", "err"],
+      ]);
+    }).pipe(Effect.provide(TestLayer)),
+  );
+
   it.live("stops a command that runs past its timeout", () =>
     Effect.gen(function* () {
       const commands = yield* Commands;

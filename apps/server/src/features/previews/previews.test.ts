@@ -14,6 +14,7 @@ import { DeploymentsHandlers } from "../deployments/deployments.handlers.ts";
 import { DeploymentsRepository } from "../deployments/deployments.repository.ts";
 import { DeploymentsService } from "../deployments/deployments.service.ts";
 import { testDomainsLayer } from "../domains/test-dns-records.ts";
+import { testSiteLogStreamsLayer } from "../site-logs/test-site-log-streams.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -77,7 +78,7 @@ const TestLayer = Layer.mergeAll(
   ),
 ).pipe(
   Layer.provide([PreviewsRepository.layer, DeploymentsRepository.layer]),
-  Layer.provide(testDomainsLayer()),
+  Layer.provide([testDomainsLayer(), testSiteLogStreamsLayer()]),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),

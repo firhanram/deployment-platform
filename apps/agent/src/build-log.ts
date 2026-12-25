@@ -19,7 +19,7 @@ import { AgentSettings } from "./settings.ts";
 
 export const flushDelay = 100;
 const endTimeout = 10_000;
-const reconnectDelays = [1000, 2000, 5000, 10_000];
+export const reconnectDelays = [1000, 2000, 5000, 10_000];
 
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).byteLength;
@@ -48,7 +48,9 @@ const escapes =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: terminal escapes and control characters are removed from logs
   /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|[\x00-\x08\x0b-\x1f\x7f]/g;
 
-const clean = (line: string) => {
+// Shows a line as plain text: terminal colours and control characters go,
+// and a long line is shortened.
+export const cleanLine = (line: string) => {
   // A carriage return redraws the line, as progress bars do: keep the last.
   const shown = line.slice(line.lastIndexOf("\r") + 1).replace(escapes, "");
   return shown.length > logLimits.lineLength
@@ -56,14 +58,12 @@ const clean = (line: string) => {
     : shown;
 };
 
-// Turns output into whole lines. Secrets are masked per line, so one split
-// across two reads is still caught.
-export const makeLineReader = (mask: (text: string) => string) => {
+// Turns output into whole lines, without their line endings.
+export const makeLineSplitter = () => {
   let partial = "";
-  const toLines = (texts: ReadonlyArray<string>, time: number): LogLine[] =>
-    texts.map((text) => ({ time, text: clean(mask(text.replace(/\r$/, ""))) }));
+  const withoutEnd = (line: string) => line.replace(/\r$/, "");
   return {
-    push: (text: string, time = Date.now()) => {
+    push: (text: string): Array<string> => {
       const parts = (partial + text).split("\n");
       partial = parts.pop() ?? "";
       // A line without an end is not held forever.
@@ -71,13 +71,26 @@ export const makeLineReader = (mask: (text: string) => string) => {
         parts.push(partial);
         partial = "";
       }
-      return toLines(parts, time);
+      return parts.map(withoutEnd);
     },
-    flush: (time = Date.now()) => {
+    flush: (): Array<string> => {
       const rest = partial;
       partial = "";
-      return rest === "" ? [] : toLines([rest], time);
+      return rest === "" ? [] : [withoutEnd(rest)];
     },
+  };
+};
+
+// Turns output into whole log lines. Secrets are masked per line, so one
+// split across two reads is still caught.
+export const makeLineReader = (mask: (text: string) => string) => {
+  const splitter = makeLineSplitter();
+  const toLines = (texts: ReadonlyArray<string>, time: number): LogLine[] =>
+    texts.map((text) => ({ time, text: cleanLine(mask(text)) }));
+  return {
+    push: (text: string, time = Date.now()) =>
+      toLines(splitter.push(text), time),
+    flush: (time = Date.now()) => toLines(splitter.flush(), time),
   };
 };
 
@@ -274,7 +287,7 @@ export class BuildLogs extends Context.Service<
   { open(deploymentId: string): Effect.Effect<BuildLog, never, Scope.Scope> }
 >()("agent/BuildLogs") {}
 
-const connectWithWebSocket =
+export const connectWithWebSocket =
   (settings: AgentSettings["Service"]): ConnectLog =>
   (path, handlers) => {
     const url = new URL(path, settings.dashboardUrl);

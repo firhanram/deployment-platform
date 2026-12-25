@@ -25,6 +25,7 @@ import {
 } from "./features/previews/previews.service.ts";
 import { GithubRepositories } from "./features/repositories/github-repositories.ts";
 import { RepositoriesHandlers } from "./features/repositories/repositories.handlers.ts";
+import { SiteLogRoutes } from "./features/site-logs/site-logs.routes.ts";
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
 import { SitesRepository } from "./features/sites/sites.repository.ts";
 import { SitesService } from "./features/sites/sites.service.ts";
@@ -107,6 +108,7 @@ export const WebhooksLayer = GithubWebhookRoute.pipe(
 export const AppLayer = Layer.mergeAll(
   ApiLayer,
   LogRoutes,
+  SiteLogRoutes,
   WebhooksLayer,
   AuthLayer,
 );

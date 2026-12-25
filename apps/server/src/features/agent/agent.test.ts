@@ -15,6 +15,10 @@ import {
   FakeDnsRecords,
   testDomainsLayer,
 } from "../domains/test-dns-records.ts";
+import {
+  FakeSiteLogStreams,
+  testSiteLogStreamsLayer,
+} from "../site-logs/test-site-log-streams.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -25,6 +29,7 @@ import { AgentRepository } from "./agent.repository.ts";
 import { AgentService, stalledReason } from "./agent.service.ts";
 
 const dns = new FakeDnsRecords();
+const siteLogs = new FakeSiteLogStreams();
 
 const TestLayer = Layer.mergeAll(
   SitesHandlers.pipe(
@@ -43,7 +48,7 @@ const TestLayer = Layer.mergeAll(
   UsageHandlers,
 ).pipe(
   Layer.provide(UsageRepository.layer),
-  Layer.provide(testDomainsLayer(dns)),
+  Layer.provide([testDomainsLayer(dns), testSiteLogStreamsLayer(siteLogs)]),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),
@@ -906,6 +911,7 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
           payload: { status: "succeeded" },
         });
 
+        assert.include(siteLogs.removed, site.id);
         assert.deepStrictEqual(yield* client.sites.list(), []);
         assert.deepStrictEqual(yield* rowCounts, {
           sites: 0,
@@ -994,6 +1000,7 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
           payload: { status: "failed", reason: "docker rm exited with code 1" },
         });
 
+        assert.notInclude(siteLogs.removed, site.id);
         const [failed] = yield* client.sites.list();
         assert.strictEqual(failed?.deletion, "failed");
         assert.strictEqual(

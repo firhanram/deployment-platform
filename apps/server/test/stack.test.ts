@@ -120,3 +120,37 @@ test(
     }
   }),
 );
+
+test(
+  "opens a site's log stream for the owner",
+  Effect.gen(function* () {
+    const { url } = yield* stack;
+
+    const site = (yield* (yield* createSite(url, "Log reader")).json) as {
+      id: string;
+    };
+    const logUrl = new URL(`/api/sites/${site.id}/logs`, url);
+    logUrl.protocol = logUrl.protocol === "https:" ? "wss:" : "ws:";
+
+    const first = yield* Effect.promise(
+      () =>
+        new Promise<unknown>((resolve, reject) => {
+          // Node's WebSocket takes headers, and the Worker wants the
+          // dashboard's own origin, as a browser would send.
+          const ws = new WebSocket(logUrl.href, {
+            headers: { origin: new URL(url).origin },
+          } as unknown as string[]);
+          ws.addEventListener("message", (event) => {
+            resolve(JSON.parse(String(event.data)));
+            ws.close(1000);
+          });
+          ws.addEventListener("error", () =>
+            reject(new Error("The site log did not open")),
+          );
+        }),
+    );
+
+    // No agent runs in the test, so the stream says so.
+    expect(first).toEqual({ type: "agent", connected: false });
+  }),
+);

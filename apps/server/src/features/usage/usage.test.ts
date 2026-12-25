@@ -13,6 +13,7 @@ import {
   FakeDnsRecords,
   testDomainsLayer,
 } from "../domains/test-dns-records.ts";
+import { testSiteLogStreamsLayer } from "../site-logs/test-site-log-streams.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -33,7 +34,7 @@ const TestLayer = Layer.mergeAll(
   UsageHandlers,
 ).pipe(
   Layer.provide(UsageRepository.layer),
-  Layer.provide(testDomainsLayer(dns)),
+  Layer.provide([testDomainsLayer(dns), testSiteLogStreamsLayer()]),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),

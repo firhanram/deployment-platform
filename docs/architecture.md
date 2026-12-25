@@ -2,7 +2,7 @@
 
 A private, single-user deployment platform. The dashboard runs on Cloudflare's free plan. The sites it deploys run on a VPS.
 
-This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images, then the Worker deletes its DNS records. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains. The Worker creates their DNS records too, and the agent routes them once the records point to the VPS. When a deployment fails, the owner gets an email. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
+This describes the **target** design. Today sites can be created with a repository and production branch, and listed, on a Worker with D1. The owner can queue a deployment, or push to a site's production branch, and the agent claims it, clones the repository, builds an image, starts it and routes the site's address to it once it answers. The owner can roll a site back to a superseded deployment whose image is still kept. The owner can delete a site, and the agent takes it offline and removes its containers and images, then the Worker deletes its DNS records. The owner can follow a live site's output, its [site log](#site-logs), over a WebSocket; the dashboard does not show it yet. Adding a site creates the DNS record for its address. A failed DNS request is shown on the site and can be tried again. A site can have custom domains. The Worker creates their DNS records too, and the agent routes them once the records point to the VPS. When a deployment fails, the owner gets an email. How to prepare the VPS for it is in [Set up the VPS](./vps-setup.md). Progress is tracked in [GitHub issues](https://github.com/firhanram/deployment-platform/issues).
 
 Terms are defined in the [glossary](../GLOSSARY.md). The reasons behind the main choices are in the [decision records](./adr).
 
@@ -60,7 +60,8 @@ The agent opens every connection between the two sides. Nothing connects to the 
 | `packages/agent-api` | API definition shared by server and agent   | Library              |
 | `apps/agent`         | Clones, builds, runs and routes sites       | VPS, under `systemd` |
 | D1                   | Sites, deployments, jobs, domains, previews | Cloudflare           |
-| Durable Object       | Live and stored logs, one per deployment    | Cloudflare           |
+| Durable Object       | Build logs, one per deployment              | Cloudflare           |
+| Durable Object       | Site logs while a page shows them, per site | Cloudflare           |
 | Browser Run          | Takes pictures of live sites                | Cloudflare           |
 | Email Service        | Emails the owner when a deployment fails    | Cloudflare           |
 | Caddy                | Hostname routing and HTTPS certificates     | VPS                  |
@@ -148,7 +149,8 @@ The agent writes each site's Dockerfile from what its repository contains. The r
 The agent starts each new image next to the version already online, and moves traffic only once the new container answers.
 
 ```text
-docker run   --publish 127.0.0.1:<port>:3000, restarts unless stopped, no capabilities
+docker run   --publish 127.0.0.1:<port>:3000, restarts unless stopped, no capabilities,
+             logs capped at 3 files of 10 MB
 health check every second for up to 60 s: the container still running, and GET / answering below 500
 switch       write live-sites.json, then load Caddy's routes from it
 clean up     remove the previous container; on any failure, remove the new container and its image
@@ -305,7 +307,7 @@ erDiagram
 - `failureEmail` is empty for deployments that did not fail, and otherwise `pending`, `sending`, `sent`, `failed` or `skipped`, as described in [Failure emails](#failure-emails).
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains. `dnsRecordId` holds the ID of the record the Worker created for the address or custom domain. It is empty when no record was created, such as for a custom domain added before the Worker created their records, and such a record is never deleted.
-- Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
+- Build logs live in the Durable Object, not D1. Site logs are kept by Docker on the VPS. Site files live on the VPS as Docker images.
 
 ## API
 
@@ -316,6 +318,7 @@ erDiagram
 | `/api/repositories`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/domains`                   | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/usage`                     | Owner's browser | Access login; Worker checks the owner's email      |
+| `/api/sites/:id/logs`            | Owner's browser | Access login; owner's email and dashboard `Origin` |
 | `/api/agent/*`                   | Agent           | Access service token; Worker checks its Client ID  |
 | `/api/webhooks/github`           | GitHub          | Access bypass; Worker checks the webhook signature |
 
@@ -328,6 +331,7 @@ Agent endpoints:
 | `POST /api/agent/jobs/:id/steps`      | Report that a deployment step started or finished, with the commit |
 | `POST /api/agent/jobs/:id/result`     | Report success, or the reason, the failed step and removed images  |
 | `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                 |
+| `GET /api/agent/sites/:slug/logs`     | Open the WebSocket that says when to send a live site's output     |
 | `GET /api/agent/domains`              | List the custom domains, with their site and status                |
 | `POST /api/agent/domains/:id/status`  | Report a custom domain ready, failed or removed                    |
 | `POST /api/agent/usage`               | Report the memory of every live site's container                   |
@@ -369,6 +373,42 @@ flowchart LR
 - Secret values are masked line by line before they leave the VPS: the Access client ID and secret, and the GitHub token, also in the encoded form git sends. Terminal colours and control characters are removed. The browser shows logs as text, never as HTML.
 - Lines are cut at 2,000 characters, chunks at 128 KB and a whole log at 2 MB, after which one line says the rest was not kept. The agent and the stream both apply these limits.
 - The browser opens `GET /api/deployments/:id/logs`. The Worker checks the owner, that the request's `Origin` is the dashboard's own, and that the deployment exists. The agent opens `GET /api/agent/deployments/:id/logs`, which is accepted only while the deployment is building. A newer agent connection replaces an older one.
+
+## Site logs
+
+A site log is the output of the container serving a site. Docker keeps it on the VPS, and the dashboard only relays it while a page shows it. The reasons are in [ADR 0014](./adr/0014-stream-site-logs-only-while-watched.md).
+
+```mermaid
+sequenceDiagram
+  participant Docker
+  participant Agent
+  participant Stream as Site log stream<br/>Durable Object
+  actor Owner
+
+  Agent->>Stream: Connect, for each live site
+  Stream-->>Agent: Stop: no page is open
+  Owner->>Stream: Open the site's log
+  Stream-->>Agent: Start
+  Agent->>Docker: docker logs --follow --tail 100
+  Agent->>Stream: Session of the live deployment
+  loop Output, at most every half second
+    Docker-->>Agent: Lines
+    Agent->>Stream: Lines
+    Stream-->>Owner: Lines
+  end
+  Owner--xStream: Close the last page
+  Stream-->>Agent: Stop
+  Agent->>Docker: Stop docker logs
+```
+
+- Every 10 seconds the agent opens a WebSocket to `GET /api/agent/sites/:slug/logs` for each site in `live-sites.json` that has none, and closes those of sites no longer there. The Worker refuses a site that does not exist or is being deleted. A newer connection replaces an older one.
+- The connection idles until the stream says `start`, when the first page opens, or `stop`, when the last one closes. On connecting, the agent is told which. The agent pings every 30 seconds; the stream answers without waking, and a ping left unanswered makes the agent reconnect. A lost connection also stops the output, since no page can see it.
+- Each run of `docker logs` is a session: it starts with the container's newest 100 lines, and a new session replaces what a page shows. A deployment or rollback removes the old container, which ends `docker logs`, and the agent starts a session for the new one. If the container stops and Docker starts it again, the session goes on from the line after the last one sent, with a line from the agent saying it was not running.
+- Lines keep their source, `stdout` or `stderr`, and the time Docker gives them. Lines the agent writes itself have the source `agent`.
+- The agent sends at most one batch every half second, of at most 1,000 lines and 128 KB, and drops the rest with a line saying how many were skipped. Lines are cut at 2,000 characters, and terminal colours and control characters are removed. The stream applies the same limits. The browser shows site logs as text, never as HTML.
+- The stream keeps the current session's last 1,000 lines, at most 256 KB, in memory, and sends them to a page that opens mid-session. It stores nothing. If it is evicted from memory, the next page to open asks the agent for a new session.
+- The browser opens `GET /api/sites/:id/logs`. The Worker checks the owner, that the request's `Origin` is the dashboard's own, and that the site exists. The stream sends the browser `agent` with whether the agent is connected, `session` with the deployment ID and the lines so far, and `lines` with new ones.
+- Deleting a site disconnects its stream's pages and agent, after the agent has removed the site.
 
 ## Site previews
 
@@ -494,6 +534,6 @@ Decide these before building the feature they affect. None are open.
 
 ## Later ideas
 
-gVisor for builds, preview deployments per branch, CPU usage per site, and a history of memory usage.
+gVisor for builds, preview deployments per branch, CPU usage per site, a history of memory usage, and searching or downloading a site log.
 
 **Environment variables per site** are postponed, so sites that need them cannot be configured from the dashboard yet. The plan so far is to store them in D1, encrypted with a key held as a Worker secret. Still to decide: are they available during a site's build, or only when it runs?

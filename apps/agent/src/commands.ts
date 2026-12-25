@@ -14,6 +14,8 @@ export class CommandFailed extends Data.TaggedError("CommandFailed")<{
   readonly output: string;
 }> {}
 
+export type OutputStream = "stdout" | "stderr";
+
 export interface RunOptions {
   readonly cwd?: string;
   readonly env?: Record<string, string | Redacted.Redacted<string>>;
@@ -21,7 +23,7 @@ export interface RunOptions {
   // Whether the output also goes to the agent's own log.
   readonly echo?: boolean;
   // Receives output as it arrives. The build log masks secrets per line.
-  readonly onOutput?: (text: string) => void;
+  readonly onOutput?: (text: string, stream: OutputStream) => void;
 }
 
 // Only these variables reach the commands the agent starts. The agent's
@@ -73,13 +75,17 @@ export class Commands extends Context.Service<
         const display = [command, ...args.slice(0, 2)].join(" ");
 
         let output = "";
-        const decoder = new TextDecoder();
-        const append = (chunk: Uint8Array) => {
-          const text = decoder.decode(chunk, { stream: true });
-          if (options.echo !== false) process.stdout.write(mask(text));
-          options.onOutput?.(text);
-          output = (output + text).slice(-outputLimit);
+        const decoders = {
+          stdout: new TextDecoder(),
+          stderr: new TextDecoder(),
         };
+        const append = (stream: OutputStream) => (chunk: Uint8Array) =>
+          Effect.sync(() => {
+            const text = decoders[stream].decode(chunk, { stream: true });
+            if (options.echo !== false) process.stdout.write(mask(text));
+            options.onOutput?.(text, stream);
+            output = (output + text).slice(-outputLimit);
+          });
 
         return Effect.scoped(
           Effect.gen(function* () {
@@ -93,8 +99,14 @@ export class Commands extends Context.Service<
                 forceKillAfter: "10 seconds",
               }),
             );
-            yield* Stream.runForEach(handle.all, (chunk) =>
-              Effect.sync(() => append(chunk)),
+            // Read apart rather than through handle.all, so a line written
+            // to one is never split by output written to the other.
+            yield* Effect.all(
+              [
+                Stream.runForEach(handle.stdout, append("stdout")),
+                Stream.runForEach(handle.stderr, append("stderr")),
+              ],
+              { concurrency: 2, discard: true },
             );
             const status = yield* handle.exitStatus;
             if (status._tag === "Exited" && status.code === 0) {

@@ -16,7 +16,7 @@ import { handleNextJob } from "./agent.ts";
 import { builderName, imageName } from "./build.ts";
 import { BuildLogs, makeLineReader } from "./build-log.ts";
 import { Caddy, CaddyError } from "./caddy.ts";
-import { CommandFailed, Commands } from "./commands.ts";
+import { CommandFailed, Commands, type RunOptions } from "./commands.ts";
 import { Dashboard } from "./dashboard.ts";
 import { LiveSites, type LiveState, liveSitesFile } from "./live-sites.ts";
 import { containerName, SiteProbe } from "./run.ts";
@@ -40,7 +40,7 @@ interface Call {
   readonly command: string;
   readonly args: ReadonlyArray<string>;
   readonly env: Record<string, unknown>;
-  readonly onOutput?: (text: string) => void;
+  readonly onOutput?: RunOptions["onOutput"];
 }
 
 type Reply = (call: Call) => Effect.Effect<string, CommandFailed>;
@@ -732,8 +732,11 @@ describe("handleNextJob", () => {
         claimed: job,
         reply: (call, fallback) => {
           if (call.args[1] !== "build") return fallback(call);
-          call.onOutput?.("#5 [build 3/4] RUN npm run build\n#5 0.4 > vi");
-          call.onOutput?.("te build\n");
+          call.onOutput?.(
+            "#5 [build 3/4] RUN npm run build\n#5 0.4 > vi",
+            "stderr",
+          );
+          call.onOutput?.("te build\n", "stderr");
           return fail("docker buildx build exited with code 1");
         },
       });

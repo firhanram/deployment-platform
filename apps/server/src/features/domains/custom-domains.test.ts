@@ -9,6 +9,7 @@ import { testDatabaseLayer } from "../../database/test-database.ts";
 import { AgentHandlers } from "../agent/agent.handlers.ts";
 import { AgentRepository } from "../agent/agent.repository.ts";
 import { AgentService } from "../agent/agent.service.ts";
+import { testSiteLogStreamsLayer } from "../site-logs/test-site-log-streams.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
@@ -29,7 +30,7 @@ const TestLayer = Layer.mergeAll(
     Layer.provide([AgentRepository.layer, UsageRepository.layer]),
   ),
 ).pipe(
-  Layer.provide(testDomainsLayer(dns)),
+  Layer.provide([testDomainsLayer(dns), testSiteLogStreamsLayer()]),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
   Layer.provideMerge(allowEveryCallerLayer),

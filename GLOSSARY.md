@@ -31,6 +31,14 @@ _Avoid_: Task, command
 **Build**:
 The part of a deployment that turns a site's code into something that can run.
 
+**Build log**:
+The output of one deployment's build, kept with that deployment.
+_Avoid_: Deployment log
+
+**Site log**:
+The output of the container serving a site's live deployment, while it runs.
+_Avoid_: Runtime log, container log, app log
+
 **Live**:
 The state of the one deployment currently serving a site's visitors.
 _Avoid_: Active, deployed

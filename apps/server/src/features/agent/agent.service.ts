@@ -7,6 +7,7 @@ import {
 } from "@dp/agent-api";
 import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
 import { DomainsService } from "../domains/domains.service.ts";
+import { SiteLogStreams } from "../site-logs/site-logs.routes.ts";
 import { AgentRepository } from "./agent.repository.ts";
 
 const seenInterval = Duration.minutes(1);
@@ -42,6 +43,7 @@ export class AgentService extends Context.Service<
     Effect.gen(function* () {
       const agent = yield* AgentRepository;
       const domains = yield* DomainsService;
+      const siteLogs = yield* SiteLogStreams;
 
       const now = Effect.map(DateTime.now, DateTime.formatIso);
 
@@ -115,7 +117,10 @@ export class AgentService extends Context.Service<
           if (result.status === "succeeded") {
             return yield* domains.deleteRecordsOfSite(siteId).pipe(
               Effect.matchEffect({
-                onSuccess: () => agent.deleteSite(siteId),
+                onSuccess: () =>
+                  siteLogs
+                    .remove(siteId)
+                    .pipe(Effect.andThen(agent.deleteSite(siteId))),
                 onFailure: (error) =>
                   agent
                     .markDeletionFailed(siteId, error.message)

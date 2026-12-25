@@ -117,7 +117,7 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 
 - The product name, then **Find a site**, which `F` focuses.
 - On the sites pages: Sites, then every site with its status icon. The icon has a text equivalent for screen readers.
-- On a site's pages: All sites, Overview, Deployments, Domains and Settings. Domains links to its section of the settings page.
+- On a site's pages: All sites, Overview, Deployments, Logs, Domains and Settings. Domains links to its section of the settings page.
 - The agent's connection state stays at the bottom.
 - Below 1024 px the sidebar is hidden, and a menu button in the top bar opens it.
 
@@ -142,6 +142,7 @@ Use tabular numbers for times. Use sentence case everywhere. Monospace is only f
 | `/sites/$slug`                 | Site          | v1                       |
 | `/sites/$slug/deployments`     | Deployments   | v1                       |
 | `/sites/$slug/deployments/$id` | Deployment    | v1, live log in v2       |
+| `/sites/$slug/logs`            | Logs          | v2                       |
 | `/sites/$slug/settings`        | Site settings | v1, custom domains in v2 |
 
 ### Sites
@@ -258,6 +259,45 @@ Notes ⌄                   Deployments / 4be81c7
 - Lost connection: "Connection lost. Reconnecting…" appears above the log, and existing lines stay.
 - Log lines are not announced to screen readers one by one. Step changes are, politely.
 
+### Logs
+
+The site log: what the live deployment's container prints while it runs. The [architecture](docs/architecture.md#site-logs) describes how it reaches the page. Not drawn yet.
+
+```text
+My portfolio ⌄                      Logs
+────────────────────────────────────────────────────────────────────────────
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Log                                                   Deployment 9edba12 │
+├──────────────────────────────────────────────────────────────────────────┤
+│ [Copy] [Follow log] 214 lines                         [Find in log   ⌘F] │
+│ 10:02:11  GET / 200 4ms                                                  │
+│▎10:02:12  Warning: NODE_ENV is not set                                   │
+│ 10:02:15  The container was not running. It started again.               │
+│                                                  [↓ Jump to newest line] │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- One card that cannot be collapsed and fills the height of the window. It is the build log's card, with the same toolbar, times, **Find in log**, following and lost-connection message, so both logs behave the same.
+- The header names the deployment the lines come from, linking to it. A new session, after a deployment or a rollback, replaces every line shown.
+- Output the site wrote to `stderr` has a neutral bar at its left edge, and screen readers hear "Error output" before it. It is not red: programs write warnings and progress there too. Lines from the agent, such as how many lines it skipped, are in the regular typeface and muted.
+- While scrolled up, **Jump to newest line** sits in the log's corner and starts following again. The build log has it too.
+- The page keeps the newest 5,000 lines, and **Copy** copies all of them.
+- Lines are not announced one by one. The messages above the log are, politely.
+
+| Situation                  | What appears                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| Connecting                 | A placeholder after 300 ms, then "Loading the log…" in the card                                     |
+| Not deployed               | "Not deployed yet. The log starts once a deployment is live." and **Deploy**                        |
+| No live deployment         | "No deployment is live, so nothing is writing a log." with **Deploy** and **View deployments**      |
+| Agent not connected        | "The agent is not connected. New lines appear once it is back." above the log. Existing lines stay. |
+| Agent not connected, empty | "The log starts once the agent is back." in the card                                                |
+| Waiting for output         | "Waiting for output…" in the card                                                                   |
+| Lost connection            | "Connection lost. Reconnecting…" above the log, retried after 1, 2, 4 and 8 seconds, then every 10  |
+| Site deleted               | "This site was deleted, so its log has stopped." and **All sites**                                  |
+
+- **Deploy** opens the new deployment's page.
+- Without a live deployment no container runs, so the page says so instead of that the agent is offline.
+
 ### Site preview
 
 A picture of the site's home page, shown on the site and deployment pages. It is taken about a minute after a deployment goes live and shows the site at that moment. The [architecture](docs/architecture.md#site-previews) describes how. Until that is built, leave the preview out and let the details use the full width.
@@ -353,7 +393,7 @@ Environment variables are postponed. `design/dashboard.pen` still draws their se
 | Skeleton             | Add from shadcn | Loading                             |
 | `StatusLabel`        | Build           | Icon and label for a status         |
 | `DeploymentTrack`    | Build           | The track: waterfall, full, compact |
-| `LogViewer`          | Build, v2       | Live and stored logs                |
+| `LogViewer`          | Exists          | Build logs and site logs            |
 | `AgentStatus`        | Build           | Sidebar state and offline message   |
 | `AppSidebar`         | Build           | Navigation, on every page           |
 | `SiteSwitcher`       | Build           | Changing site from the top bar      |

@@ -250,6 +250,7 @@ const setup = (options: {
             }),
           domains: Effect.succeed({ domains: [] }),
           reportDomain: () => Effect.void,
+          reportUsage: () => Effect.void,
         }),
       ),
       Layer.succeed(

@@ -12,6 +12,7 @@ import { AgentService } from "../agent/agent.service.ts";
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
+import { UsageRepository } from "../usage/usage.repository.ts";
 import { DomainsHandlers } from "./domains.handlers.ts";
 import { FakeDnsRecords, testDomainsLayer } from "./test-dns-records.ts";
 
@@ -25,7 +26,7 @@ const TestLayer = Layer.mergeAll(
   DomainsHandlers,
   AgentHandlers.pipe(
     Layer.provide(AgentService.layer),
-    Layer.provide(AgentRepository.layer),
+    Layer.provide([AgentRepository.layer, UsageRepository.layer]),
   ),
 ).pipe(
   Layer.provide(testDomainsLayer(dns)),

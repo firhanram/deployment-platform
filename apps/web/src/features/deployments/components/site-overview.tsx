@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CardPlaceholder, PageNotice } from "@/components/page-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Site } from "@/features/sites/model/site";
+import { MemoryUsage } from "@/features/usage/components/memory-usage";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { useSiteDeployments } from "../hooks/use-site-deployments";
@@ -153,7 +154,16 @@ function DeploymentCard({
       </CardHeader>
       <div className="space-y-6 p-5">
         <DeploymentOutcome deployment={deployment} live={live} />
-        <DeploymentFacts deployment={deployment} address={address} now={now} />
+        <DeploymentFacts
+          deployment={deployment}
+          address={address}
+          now={now}
+          memory={
+            deployment.status === "live" && (
+              <MemoryUsage siteId={site.id} now={now} />
+            )
+          }
+        />
       </div>
       <div className="border-t p-5">
         <DeploymentTrack deployment={deployment} now={now} estimate={live} />

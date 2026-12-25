@@ -53,6 +53,7 @@ const setup = (options: {
         domains: Effect.succeed({ domains: options.domains }),
         reportDomain: (id, report) =>
           Effect.sync(() => void reports.push({ id, report })),
+        reportUsage: () => Effect.void,
       }),
     ),
     Layer.succeed(

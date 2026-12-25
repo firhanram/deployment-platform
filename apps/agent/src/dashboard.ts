@@ -4,6 +4,7 @@ import {
   type DomainReport,
   type JobResult,
   type StepReport,
+  type UsageReport,
 } from "@dp/agent-api";
 import { Context, Data, Effect, Layer, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -40,6 +41,7 @@ export class Dashboard extends Context.Service<
       domainId: string,
       report: DomainReport,
     ): Effect.Effect<void, DashboardError>;
+    reportUsage(report: UsageReport): Effect.Effect<void, DashboardError>;
   }
 >()("agent/Dashboard") {
   static readonly layer = Layer.effect(
@@ -98,6 +100,10 @@ export class Dashboard extends Context.Service<
           client.agent
             .reportDomain({ params: { id }, payload })
             .pipe(Effect.mapError(failWith("report a custom domain's state"))),
+        reportUsage: (payload) =>
+          client.agent
+            .reportUsage({ payload })
+            .pipe(Effect.mapError(failWith("report memory usage"))),
       });
     }),
   );

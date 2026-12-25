@@ -156,6 +156,7 @@ clean up     remove the previous container; on any failure, remove the new conta
 - Caddy loads only its Caddyfile when it restarts or reloads, so it forgets the routes. The agent compares them with `live-sites.json` every 30 seconds and loads them again if they differ.
 - When the agent starts, it starts any stopped live container, removes site containers that are not live, such as one left by a deployment it was stopped in the middle of, and restores the routes. If `live-sites.json` is missing it removes nothing.
 - If Caddy refuses the new routes, the agent puts back the previous file and routes, and the deployment fails at the health check.
+- Every minute the agent reads each live container's memory with `docker stats` and sends it in one report to `POST /api/agent/usage`, which lists every live site. The dashboard keeps only the latest reading of each site and drops sites missing from the report. A container has no memory limit of its own, so the available memory Docker reports is the VPS's.
 - Images of earlier deployments are kept for rollback: the live deployment's and the 2 newest others of each site, or as many as `ROLLBACK_IMAGES` says. After a deployment or rollback goes live, the agent removes the rest and reports which deployments lost their image, so the dashboard stops offering them.
 
 ## Rolling back
@@ -211,6 +212,7 @@ erDiagram
   deployments |o--o{ jobs : "is carried out by"
   deployments ||--o{ deployment_steps : "goes through"
   deployments ||--o| previews : "is pictured in"
+  sites ||--o| site_usage : "is measured in"
 
   sites {
     text id PK
@@ -255,6 +257,12 @@ erDiagram
     integer id PK
     text lastSeenAt
   }
+  site_usage {
+    text siteId PK, FK
+    integer memoryBytes
+    integer memoryLimitBytes
+    text measuredAt
+  }
   jobs {
     text id PK
     text siteId FK
@@ -286,6 +294,7 @@ erDiagram
 - `imageRemovedAt` is set when the agent reports that a deployment's image was removed. Only superseded deployments without it can be rolled back to.
 - `deliveryId` is the GitHub delivery that queued a deployment, empty for the Deploy button. It is unique per site, so a delivery GitHub sends again queues nothing.
 - `agent_status` has a single row. It is updated when the agent claims jobs or sends heartbeats, at most once a minute to limit D1 writes. The dashboard shows the agent as offline after 3 minutes.
+- `site_usage` has at most one row for each live site: the agent's latest reading of its container's memory. Each report is written with two statements whatever the number of sites, an upsert from the report's JSON and a delete of the rows it did not write. The dashboard ignores a reading older than 3 minutes.
 - `previews` has at most one row for each deployment that has gone live, with the status `pending`, `ready` or `failed`. It is a separate table so that listing deployments never reads images.
 - `domains.kind` is `address` or `custom`. A site has one address and any number of custom domains. `dnsRecordId` holds the ID of the record the Worker created for the address or custom domain. It is empty when no record was created, such as for a custom domain added before the Worker created their records, and such a record is never deleted.
 - Logs live in the Durable Object, not D1. Site files live on the VPS as Docker images.
@@ -298,6 +307,7 @@ erDiagram
 | `/api/agent-status`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/repositories`              | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/domains`                   | Owner's browser | Access login; Worker checks the owner's email      |
+| `/api/usage`                     | Owner's browser | Access login; Worker checks the owner's email      |
 | `/api/agent/*`                   | Agent           | Access service token; Worker checks its Client ID  |
 | `/api/webhooks/github`           | GitHub          | Access bypass; Worker checks the webhook signature |
 
@@ -312,6 +322,7 @@ Agent endpoints:
 | `GET /api/agent/deployments/:id/logs` | Open the WebSocket that sends logs                                 |
 | `GET /api/agent/domains`              | List the custom domains, with their site and status                |
 | `POST /api/agent/domains/:id/status`  | Report a custom domain ready, failed or removed                    |
+| `POST /api/agent/usage`               | Report the memory of every live site's container                   |
 
 ## Repositories
 
@@ -444,6 +455,6 @@ Decide these before building the feature they affect. None are open.
 
 ## Later ideas
 
-Failure notifications, gVisor for builds, preview deployments per branch, and CPU and memory usage per site.
+Failure notifications, gVisor for builds, preview deployments per branch, CPU usage per site, and a history of memory usage.
 
 **Environment variables per site** are postponed, so sites that need them cannot be configured from the dashboard yet. The plan so far is to store them in D1, encrypted with a key held as a Worker secret. Still to decide: are they available during a site's build, or only when it runs?

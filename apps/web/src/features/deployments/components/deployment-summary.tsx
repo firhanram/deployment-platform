@@ -21,16 +21,23 @@ export function DeploymentFacts({
   deployment,
   address,
   now,
+  memory,
 }: {
   deployment: Deployment;
   address: string;
   now: number;
+  memory?: ReactNode;
 }) {
   const duration = deploymentDuration(deployment, now);
 
   return (
     <dl className="grid gap-6 text-sm">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div
+        className={cn(
+          "grid gap-4",
+          memory ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3",
+        )}
+      >
         <Fact label="Status">
           <StatusLabel status={deployment.status} />
         </Fact>
@@ -46,6 +53,7 @@ export function DeploymentFacts({
                 : formatDuration(duration)}
           </span>
         </Fact>
+        {memory && <Fact label="Memory">{memory}</Fact>}
       </div>
       <Fact label="Address">
         <span className="flex items-center gap-2">

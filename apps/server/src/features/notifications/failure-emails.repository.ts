@@ -14,6 +14,7 @@ const FailedDeploymentRow = Schema.Struct({
   commitMessage: Schema.String,
   failedStep: Schema.NullOr(StepName),
   failureReason: Schema.NullOr(Schema.String),
+  online: Schema.Literals(["previous", "none", "newer"]),
 });
 
 export interface ClaimedEmail {
@@ -60,8 +61,14 @@ export class FailureEmailsRepository extends Context.Service<
         Result: FailedDeploymentRow,
         execute: (deploymentId) => sql`
           SELECT d.id, s.name, s.slug, d.branch, d."commit", d.commitMessage,
-            d.failedStep, d.failureReason
+            d.failedStep, d.failureReason,
+            CASE
+              WHEN l.id IS NULL THEN 'none'
+              WHEN (l.createdAt, l.rowid) < (d.createdAt, d.rowid) THEN 'previous'
+              ELSE 'newer'
+            END AS online
           FROM deployments AS d JOIN sites AS s ON s.id = d.siteId
+          LEFT JOIN deployments AS l ON l.siteId = d.siteId AND l.status = 'live'
           WHERE d.id = ${deploymentId}
         `,
       });

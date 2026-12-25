@@ -156,7 +156,10 @@ layer(TestLayer, { buildPerTest: true })("failure emails", (it) => {
       yield* sendPending();
 
       const url = `https://dash.example.com/sites/garden-journal/deployments/${deployment.id}`;
-      assert.deepStrictEqual(sender.sent, [
+      const [email] = sender.sent;
+      assert.strictEqual(sender.sent.length, 1);
+      assert.deepStrictEqual(
+        { ...email, html: undefined },
         {
           from: "deployments@notify.example.com",
           to: "owner@example.com",
@@ -165,22 +168,23 @@ layer(TestLayer, { buildPerTest: true })("failure emails", (it) => {
             "Garden Journal was not deployed. Build failed.",
             "",
             "npm run build exited with code 1.",
+            "The site is not online yet.",
             "",
             "Branch: main",
             "Commit: 9edba12 Listen on localhost by default",
             "",
-            "The log is on the deployment's page:",
+            "Read the log on the deployment's page:",
             url,
             "",
           ].join("\n"),
-          html: [
-            "<p>Garden Journal was not deployed. Build failed.</p>",
-            "<p>npm run build exited with code 1.</p>",
-            "<p>Branch: main<br>Commit: 9edba12 Listen on localhost by default</p>",
-            `<p><a href="${url}">Open the deployment</a> to read its log.</p>`,
-          ].join("\n"),
+          html: undefined,
         },
-      ]);
+      );
+      assert.include(email?.html, "<h1");
+      assert.include(email?.html, "Build failed</h1>");
+      assert.include(email?.html, "npm run build exited with code 1.");
+      assert.include(email?.html, "Listen on localhost by default");
+      assert.include(email?.html, `<a href="${url}"`);
     }),
   );
 
@@ -232,6 +236,31 @@ layer(TestLayer, { buildPerTest: true })("failure emails", (it) => {
       yield* sendPending();
 
       assert.deepStrictEqual(sender.sent, []);
+    }),
+  );
+
+  it.effect("says the previous version is still online", () =>
+    Effect.gen(function* () {
+      const client = yield* makeClient;
+      const { site, job } = yield* startDeployment;
+      yield* client.agent.reportResult({
+        params: { id: job.id },
+        payload: { status: "succeeded" },
+      });
+      yield* client.deployments.create({ payload: { siteId: site.id } });
+      const { job: second } = yield* client.agent.claim();
+      if (second === null) return assert.fail("Expected a job");
+      yield* client.agent.reportResult({
+        params: { id: second.id },
+        payload: { status: "failed", step: "clone", reason: "No access." },
+      });
+
+      yield* sendPending();
+
+      assert.include(
+        sender.sent[0]?.text,
+        "No access.\nThe previous version is still online.",
+      );
     }),
   );
 
@@ -288,6 +317,7 @@ describe("failureEmail", () => {
     commitMessage: "",
     failedStep: "clone",
     failureReason: "Git exited with code 128.",
+    online: "none",
   };
 
   it("leaves out the commit before the repository is cloned", () => {
@@ -316,6 +346,32 @@ describe("failureEmail", () => {
     assert.include(email.html, "Tom &amp; Jerry");
     assert.include(email.html, "&lt;script&gt;alert(1)&lt;/script&gt;");
     assert.notInclude(email.html, "<script>");
+  });
+
+  it("says whether visitors still see the previous version", () => {
+    const previous = failureEmail(
+      { ...deployment, online: "previous" },
+      "dash.example.com",
+    );
+    assert.include(previous.text, "The previous version is still online.");
+    assert.include(previous.html, "The previous version is still online.");
+
+    const newer = failureEmail(
+      { ...deployment, online: "newer" },
+      "dash.example.com",
+    );
+    assert.notInclude(newer.text, "online");
+  });
+
+  it("names the step that failed", () => {
+    const email = failureEmail(
+      { ...deployment, failedStep: "healthCheck" },
+      "dash.example.com",
+    );
+    assert.match(
+      email.html,
+      />Step<\/td>\n<td[^>]*><span[^>]*>Health check<\/span>/,
+    );
   });
 
   it("keeps the subject on one line", () => {

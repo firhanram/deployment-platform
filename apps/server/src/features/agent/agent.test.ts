@@ -18,6 +18,8 @@ import {
 import { SitesHandlers } from "../sites/sites.handlers.ts";
 import { SitesRepository } from "../sites/sites.repository.ts";
 import { SitesService } from "../sites/sites.service.ts";
+import { UsageHandlers } from "../usage/usage.handlers.ts";
+import { UsageRepository } from "../usage/usage.repository.ts";
 import { AgentHandlers } from "./agent.handlers.ts";
 import { AgentRepository } from "./agent.repository.ts";
 import { AgentService, stalledReason } from "./agent.service.ts";
@@ -38,7 +40,9 @@ const TestLayer = Layer.mergeAll(
     Layer.provide(AgentRepository.layer),
   ),
   AgentStatusHandlers,
+  UsageHandlers,
 ).pipe(
+  Layer.provide(UsageRepository.layer),
   Layer.provide(testDomainsLayer(dns)),
   Layer.provideMerge(testDatabaseLayer),
   Layer.merge(HttpServer.layerServices),
@@ -50,6 +54,7 @@ const makeClient = HttpApiTest.groups(Api, [
   "deployments",
   "agent",
   "agentStatus",
+  "usage",
 ]);
 
 const failStalledJobs = AgentService.use((agent) => agent.failStalledJobs);
@@ -96,13 +101,15 @@ const rowCounts = Effect.gen(function* () {
     steps: number;
     jobs: number;
     domains: number;
+    usage: number;
   }>`
     SELECT
       (SELECT COUNT(*) FROM sites) AS sites,
       (SELECT COUNT(*) FROM deployments) AS deployments,
       (SELECT COUNT(*) FROM deployment_steps) AS steps,
       (SELECT COUNT(*) FROM jobs) AS jobs,
-      (SELECT COUNT(*) FROM domains) AS domains
+      (SELECT COUNT(*) FROM domains) AS domains,
+      (SELECT COUNT(*) FROM site_usage) AS usage
   `;
   return counts;
 });
@@ -868,6 +875,17 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
         const client = yield* makeClient;
         const { site } = yield* queueDeployment();
         yield* deployLive;
+        yield* client.agent.reportUsage({
+          payload: {
+            sites: [
+              {
+                slug: "garden-journal",
+                memoryBytes: 1,
+                memoryLimitBytes: 2,
+              },
+            ],
+          },
+        });
 
         const deleting = yield* client.sites.delete({
           params: { id: site.id },
@@ -893,6 +911,7 @@ layer(TestLayer, { buildPerTest: true })("agent", (it) => {
           steps: 0,
           jobs: 0,
           domains: 0,
+          usage: 0,
         });
       }),
     );

@@ -143,6 +143,24 @@ export class DomainNotFound extends Schema.TaggedError<DomainNotFound>()(
   { message: Schema.String },
 ) {}
 
+const byteCount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+// The memory each live site's container uses now, and how much it may use.
+// A container without its own limit may use all of the VPS's memory.
+export const SiteUsage = Schema.Struct({
+  slug: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(63)),
+  memoryBytes: byteCount,
+  memoryLimitBytes: byteCount,
+});
+export type SiteUsage = typeof SiteUsage.Type;
+
+// Every live site at once, so a site missing from the report is no longer
+// measured.
+export const UsageReport = Schema.Struct({
+  sites: Schema.Array(SiteUsage).check(Schema.isMaxLength(1000)),
+});
+export type UsageReport = typeof UsageReport.Type;
+
 const jobParams = { id: Schema.String };
 
 export class AgentApi extends HttpApiGroup.make("agent")
@@ -174,6 +192,9 @@ export class AgentApi extends HttpApiGroup.make("agent")
       params: { id: Schema.String },
       payload: DomainReport,
       error: DomainNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+    HttpApiEndpoint.post("reportUsage", "/usage", {
+      payload: UsageReport,
     }),
   )
   .prefix("/agent") {}

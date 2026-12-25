@@ -11,6 +11,7 @@ import { DomainChecks, runDomainSync } from "./domains.ts";
 import { LiveSites } from "./live-sites.ts";
 import { SiteProbe } from "./run.ts";
 import { AgentSettings } from "./settings.ts";
+import { runUsageReports } from "./usage.ts";
 
 // Caddy loads only its Caddyfile when it restarts or reloads, which drops
 // every site's route until the agent sets them again.
@@ -47,6 +48,7 @@ const program = Effect.gen(function* () {
     Effect.forkChild,
   );
   yield* runDomainSync.pipe(Effect.forkChild);
+  yield* runUsageReports.pipe(Effect.forkChild);
   return yield* runAgent;
 });
 

@@ -209,6 +209,7 @@ My portfolio ⌄                    Overview                          [Deploy]
 
 - **Deploy** is the only primary button. While a deployment is queued or building, it is disabled and the track shows why.
 - The first card shows the live deployment. While a newer deployment is queued or building, or after it fails, that deployment appears above it with its status and track. This case is not drawn in the new layout yet.
+- On the live deployment, **Memory** follows **Duration**: the memory its container uses, a neutral bar and the share of what is available, such as "1% of 3.8 GB". Without a reading from the last 3 minutes it reads "Not measured yet". Not drawn yet.
 - **Domains** lists the site's address, then its custom domains with their state until they are ready. The plus button (v2) opens [Add a custom domain](#add-a-custom-domain). Its accessible name and tooltip are "Add custom domain". Before v2 the group is labelled "Address" and has no button.
 - Each deployment row shows the commit message, which opens the deployment, then a status dot with the status and duration, the commit, the branch and the date. Below 768 px the commit is hidden, and below 1024 px the branch too.
 - The row's **···** menu holds, in this order: **View deployment** (**View log** after a failure), **Roll back to this version**, then **Copy commit hash** and **View commit on GitHub**. Every row has the same items. One that does not apply is disabled and stays focusable, and a tooltip says why, such as "Image removed to save space" or "Another deployment is running".
@@ -375,6 +376,7 @@ The [architecture](docs/architecture.md#data-model) defines these:
 
 - **Deployment track:** `deployment_steps`, with the start and end time of each step
 - **Agent connection:** `agent_status`, shown as offline after 3 minutes
+- **Memory:** `site_usage`, the agent's latest reading for each live site
 - **Site status counts:** the latest deployment of each site, and whether it has a live one
 - **Commit and message:** saved with the deployment once the repository is cloned. Until then, show the branch name.
 - **Site preview:** `previews`, with its status and image

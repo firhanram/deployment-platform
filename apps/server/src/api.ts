@@ -6,6 +6,7 @@ import { DeploymentsApi } from "./features/deployments/deployments.api.ts";
 import { DomainsApi } from "./features/domains/domains.api.ts";
 import { RepositoriesApi } from "./features/repositories/repositories.api.ts";
 import { SitesApi } from "./features/sites/sites.api.ts";
+import { UsageApi } from "./features/usage/usage.api.ts";
 
 export class Api extends HttpApi.make("deployment-platform")
   .add(SitesApi.middleware(RequireOwner))
@@ -13,5 +14,6 @@ export class Api extends HttpApi.make("deployment-platform")
   .add(AgentStatusApi.middleware(RequireOwner))
   .add(DomainsApi.middleware(RequireOwner))
   .add(RepositoriesApi.middleware(RequireOwner))
+  .add(UsageApi.middleware(RequireOwner))
   .add(AgentApi.middleware(RequireAgent))
   .prefix("/api") {}

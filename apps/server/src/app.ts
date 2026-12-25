@@ -20,6 +20,8 @@ import { RepositoriesHandlers } from "./features/repositories/repositories.handl
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
 import { SitesRepository } from "./features/sites/sites.repository.ts";
 import { SitesService } from "./features/sites/sites.service.ts";
+import { UsageHandlers } from "./features/usage/usage.handlers.ts";
+import { UsageRepository } from "./features/usage/usage.repository.ts";
 import { GithubWebhookRoute } from "./features/webhooks/github-webhook.ts";
 
 const DomainsServiceLayer = DomainsService.layer.pipe(
@@ -40,7 +42,11 @@ const DeploymentsLayer = DeploymentsHandlers.pipe(
 
 const AgentLayer = AgentHandlers.pipe(
   Layer.provide(AgentService.layer),
-  Layer.provide([AgentRepository.layer, DomainsServiceLayer]),
+  Layer.provide([
+    AgentRepository.layer,
+    DomainsServiceLayer,
+    UsageRepository.layer,
+  ]),
 );
 
 export const FeaturesLayer = Layer.mergeAll(
@@ -50,6 +56,7 @@ export const FeaturesLayer = Layer.mergeAll(
   AgentLayer,
   AgentStatusHandlers,
   RepositoriesHandlers.pipe(Layer.provide(GithubRepositories.layer)),
+  UsageHandlers.pipe(Layer.provide(UsageRepository.layer)),
 );
 
 export const failStalledJobs = AgentService.use(

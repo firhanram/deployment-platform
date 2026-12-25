@@ -1,5 +1,6 @@
 import { StepName } from "@dp/agent-api";
 import { Schema } from "effect";
+import { PreviewStatus } from "../previews/preview.model.ts";
 
 export const DeploymentStatus = Schema.Literals([
   "queued",
@@ -42,6 +43,8 @@ export type DeploymentRow = typeof DeploymentRow.Type;
 export const Deployment = Schema.Struct({
   ...DeploymentRow.fields,
   steps: Schema.Array(DeploymentStep),
+  // Empty until the deployment goes live.
+  preview: Schema.NullOr(PreviewStatus),
 });
 export type Deployment = typeof Deployment.Type;
 

@@ -15,11 +15,12 @@ import {
   local,
   localOwnerEmail,
 } from "./access.ts";
-import { AppLayer, failStalledJobs } from "./app.ts";
+import { AppLayer, captureNextPreview, failStalledJobs } from "./app.ts";
 import { Database } from "./database/database.ts";
 import { addressDomain, DnsToken, DnsZone, vpsIpv4 } from "./dns.ts";
 import { LogStream } from "./features/logs/log-stream.object.ts";
 import { LogStreams, logStreamPath } from "./features/logs/logs.routes.ts";
+import { PreviewBrowser } from "./features/previews/preview-browser.ts";
 
 // HttpPlatform.layer needs a FileSystem, which Workers do not have.
 const HttpPlatformStub = Layer.succeed(HttpPlatform.HttpPlatform, {
@@ -95,10 +96,28 @@ export default Cloudflare.Worker(
       }),
     );
 
+    const browser = yield* Cloudflare.Browser("BROWSER");
+
+    // Run apart, so a failure of one never stops the other.
     yield* Cloudflare.Workers.cron("* * * * *", () =>
-      failStalledJobs.pipe(
-        Effect.provide(SQL.D1Layer(database)),
-        Effect.tapCause(Effect.logError),
+      Effect.all(
+        [
+          failStalledJobs,
+          browser.raw.pipe(
+            Effect.flatMap((binding) =>
+              captureNextPreview.pipe(
+                Effect.provide(PreviewBrowser.fromBinding(binding)),
+              ),
+            ),
+          ),
+        ].map((task) =>
+          task.pipe(
+            Effect.provide(SQL.D1Layer(database)),
+            Effect.tapCause(Effect.logError),
+            Effect.exit,
+          ),
+        ),
+        { concurrency: "unbounded", discard: true },
       ),
     );
 
@@ -114,6 +133,7 @@ export default Cloudflare.Worker(
   }).pipe(
     Effect.provide([
       Cloudflare.D1.QueryDatabaseBinding,
+      Cloudflare.Workers.BrowserBinding,
       Cloudflare.Workers.CronEventSourceLive,
     ]),
   ),

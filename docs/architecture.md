@@ -252,6 +252,7 @@ erDiagram
     integer attempts
     blob image
     text capturedAt
+    text claimedAt
   }
   agent_status {
     integer id PK
@@ -385,9 +386,10 @@ sequenceDiagram
 ```
 
 - The picture is a 1280 × 800 JPEG of the top of the home page, taken once the page has loaded. Taking longer than 30 seconds, or an image over 1 MB, counts as a failed attempt. The size limit keeps rows well within what D1 allows.
-- Each run claims one preview and counts the attempt before capturing, so overlapping runs do not take the same one. After three failed attempts the preview is `failed`. Reaching the browser limit does not count as an attempt.
+- Each run claims one preview and counts the attempt before capturing, so overlapping runs do not take the same one. The claim sets `claimedAt`, and a claim older than 2 minutes counts as abandoned, such as by a Worker stopped mid-capture, so the preview can be claimed again. After three failed attempts the preview is `failed`. Reaching the browser limit, a `429` from Browser Run, does not count as an attempt. A site whose address is not ready counts as a failed attempt.
 - The Worker checks that the deployment is still live before capturing and again before saving. If it is not, the row is deleted, because the address now shows another version.
-- A rollback reuses the picture the deployment already has. If it has none, a new pending row is added.
+- A rollback reuses the picture the deployment already has. If it has none, a new pending row is added, and a failed one is set back to pending.
+- The migration that adds `previews` adds a pending row for each deployment that is live then.
 - The Worker builds the URL only from the site's address in `domains`, never from a request, and sends no cookies or credentials.
 - Pictures are served from `GET /api/deployments/:id/preview`, behind the same Access login and owner check as the rest of the API, with a fixed `image/jpeg` type and `nosniff`.
 - `POST /api/deployments/:id/preview` sets a failed preview back to pending, for **Try again**. It is refused unless the deployment is live.

@@ -1,6 +1,7 @@
 import { StepName } from "@dp/agent-api";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { PreviewStatus } from "../previews/preview.model.ts";
 import {
   type Deployment,
   DeploymentRow,
@@ -61,14 +62,35 @@ export class DeploymentsRepository extends Context.Service<
         `,
       });
 
+      // Reads the status only: listing deployments never reads images.
+      const findPreviews = SqlSchema.findAll({
+        Request: Schema.Array(Schema.String),
+        Result: Schema.Struct({
+          deploymentId: Schema.String,
+          status: PreviewStatus,
+        }),
+        execute: (ids) => sql`
+          SELECT deploymentId, status FROM previews
+          WHERE ${sql.in("deploymentId", ids)}
+        `,
+      });
+
       const withSteps = Effect.fn("DeploymentsRepository.withSteps")(function* (
         rows: ReadonlyArray<DeploymentRow>,
       ) {
         if (rows.length === 0) return [];
-        const steps = yield* findSteps(rows.map((row) => row.id));
+        const ids = rows.map((row) => row.id);
+        const steps = yield* findSteps(ids);
+        const previews = new Map(
+          (yield* findPreviews(ids)).map((preview) => [
+            preview.deploymentId,
+            preview.status,
+          ]),
+        );
         return rows.map(
           (row): Deployment => ({
             ...row,
+            preview: previews.get(row.id) ?? null,
             steps: steps
               .filter((step) => step.deploymentId === row.id)
               .sort(
@@ -153,7 +175,7 @@ export class DeploymentsRepository extends Context.Service<
         if (Option.isSome(deployment)) yield* insertJob(input);
         return Option.map(
           deployment,
-          (row): Deployment => ({ ...row, steps: [] }),
+          (row): Deployment => ({ ...row, steps: [], preview: null }),
         );
       }, Effect.orDie);
 
@@ -212,7 +234,7 @@ export class DeploymentsRepository extends Context.Service<
           if (Option.isSome(deployment)) yield* insertJob(input);
           return Option.map(
             deployment,
-            (row): Deployment => ({ ...row, steps: [] }),
+            (row): Deployment => ({ ...row, steps: [], preview: null }),
           );
         },
         Effect.orDie,

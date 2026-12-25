@@ -15,6 +15,12 @@ import { DomainsHandlers } from "./features/domains/domains.handlers.ts";
 import { DomainsRepository } from "./features/domains/domains.repository.ts";
 import { DomainsService } from "./features/domains/domains.service.ts";
 import { LogRoutes } from "./features/logs/logs.routes.ts";
+import { PreviewsHandlers } from "./features/previews/previews.handlers.ts";
+import { PreviewsRepository } from "./features/previews/previews.repository.ts";
+import {
+  PreviewCapture,
+  PreviewsService,
+} from "./features/previews/previews.service.ts";
 import { GithubRepositories } from "./features/repositories/github-repositories.ts";
 import { RepositoriesHandlers } from "./features/repositories/repositories.handlers.ts";
 import { SitesHandlers } from "./features/sites/sites.handlers.ts";
@@ -40,6 +46,11 @@ const DeploymentsLayer = DeploymentsHandlers.pipe(
   Layer.provide(DeploymentsRepository.layer),
 );
 
+const PreviewsLayer = PreviewsHandlers.pipe(
+  Layer.provide(PreviewsService.layer),
+  Layer.provide([PreviewsRepository.layer, DeploymentsRepository.layer]),
+);
+
 const AgentLayer = AgentHandlers.pipe(
   Layer.provide(AgentService.layer),
   Layer.provide([
@@ -53,6 +64,7 @@ export const FeaturesLayer = Layer.mergeAll(
   SitesLayer,
   DomainsLayer,
   DeploymentsLayer,
+  PreviewsLayer,
   AgentLayer,
   AgentStatusHandlers,
   RepositoriesHandlers.pipe(Layer.provide(GithubRepositories.layer)),
@@ -64,6 +76,13 @@ export const failStalledJobs = AgentService.use(
 ).pipe(
   Effect.provide(AgentService.layer),
   Effect.provide([AgentRepository.layer, DomainsServiceLayer]),
+);
+
+export const captureNextPreview = PreviewCapture.use(
+  (capture) => capture.captureNext,
+).pipe(
+  Effect.provide(PreviewCapture.layer),
+  Effect.provide(PreviewsRepository.layer),
 );
 
 export const ApiLayer = HttpApiBuilder.layer(Api).pipe(

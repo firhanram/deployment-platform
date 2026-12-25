@@ -260,20 +260,24 @@ Notes ⌄                   Deployments / 4be81c7
 
 ### Site preview
 
-A picture of the site's home page, shown on the site and deployment pages. It is taken about a minute after a deployment goes live and shows the site at that moment. The [architecture](docs/architecture.md#site-previews) describes how. Until that is built, leave the preview out and let the details use the full width.
+A picture of the site's home page, shown on the site and deployment pages. It is taken about a minute after a deployment goes live and shows the site at that moment. The [architecture](docs/architecture.md#site-previews) describes how.
 
-| Situation         | What appears                                                  |
-| ----------------- | ------------------------------------------------------------- |
-| Queued, building  | "The preview appears once this is live."                      |
-| Live, not ready   | "Taking a picture of the site…"                               |
-| Live, ready       | The picture, linking to the site                              |
-| Superseded        | The picture from when it was live, without a link             |
-| Superseded, none  | "No picture was taken while this was live."                   |
-| Capture failed    | "The preview could not be captured." and **Try again**        |
-| Deployment failed | "No preview. The build did not finish." Name the failed step. |
+On the site page it sits in the live deployment's card. A newer deployment's card shows it only while the site has never been live, and otherwise its details use the full width. The deployment page always shows it.
+
+| Situation         | What appears                                                           |
+| ----------------- | ---------------------------------------------------------------------- |
+| Queued, building  | "The preview appears once this is live."                               |
+| Live, not ready   | "Taking a picture of the site…"                                        |
+| Live, ready       | The picture, linking to the site                                       |
+| Superseded        | The picture from when it was live, without a link                      |
+| Superseded, none  | "No picture was taken while this was live."                            |
+| Capture failed    | "The preview could not be captured." and **Try again**                 |
+| Deployment failed | "No preview." and the failed step, such as "The build did not finish." |
 
 - A missing preview never changes the deployment's status and is never shown in red.
 - The box keeps the picture's 16:10 shape in every situation, so the page does not jump.
+- While a live deployment's picture is being taken, the page checks again every 10 seconds.
+- The failed step reads "The clone did not finish.", "The build did not finish.", "The site did not start." or "The health check did not pass."
 - The picture has empty alternative text. Its link is hidden from keyboards and screen readers, because the address beside it goes to the same place.
 - "Live, not ready", "Superseded" and "Capture failed" are not drawn yet.
 
@@ -359,7 +363,7 @@ Environment variables are postponed. `design/dashboard.pen` still draws their se
 | `SiteSwitcher`       | Build           | Changing site from the top bar      |
 | `SiteCard`           | Build           | A site in the grid                  |
 | `RepositoryPicker`   | Build           | Choosing a GitHub repository        |
-| `SitePreview`        | Build, later    | Picture of the live site            |
+| `SitePreview`        | Build           | Picture of the live site            |
 
 ## Accessibility
 

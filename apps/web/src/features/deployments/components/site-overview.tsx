@@ -3,6 +3,7 @@ import { BoxIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CardPlaceholder, PageNotice } from "@/components/page-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { SitePreview } from "@/features/previews/components/site-preview";
 import type { Site } from "@/features/sites/model/site";
 import { MemoryUsage } from "@/features/usage/components/memory-usage";
 import { useNow } from "@/lib/use-now";
@@ -10,7 +11,11 @@ import { cn } from "@/lib/utils";
 import { useSiteDeployments } from "../hooks/use-site-deployments";
 import type { Deployment } from "../model/deployment";
 import { DeploymentRow } from "./deployment-row";
-import { DeploymentFacts, DeploymentOutcome } from "./deployment-summary";
+import {
+  DeploymentFacts,
+  DeploymentOutcome,
+  DeploymentSummary,
+} from "./deployment-summary";
 import { DeploymentTrack } from "./deployment-track";
 
 export function SiteOverview({
@@ -73,6 +78,7 @@ export function SiteOverview({
           address={address}
           live={live}
           now={now}
+          showPreview={!live}
         />
       )}
       {live && (
@@ -83,6 +89,7 @@ export function SiteOverview({
           address={address}
           live={live}
           now={now}
+          showPreview
         />
       )}
       {earlier.length > 0 && (
@@ -121,6 +128,7 @@ function DeploymentCard({
   address,
   live,
   now,
+  showPreview,
 }: {
   title: string;
   deployment: Deployment;
@@ -128,6 +136,9 @@ function DeploymentCard({
   address: string;
   live: Deployment | undefined;
   now: number;
+  // The live card already shows the site, so a newer deployment's card
+  // shows a preview only while the site has never been live.
+  showPreview: boolean;
 }) {
   const id = `deployment-${deployment.id}`;
 
@@ -152,18 +163,26 @@ function DeploymentCard({
           </a>
         )}
       </CardHeader>
-      <div className="space-y-6 p-5">
-        <DeploymentOutcome deployment={deployment} live={live} />
-        <DeploymentFacts
-          deployment={deployment}
-          address={address}
-          now={now}
-          memory={
-            deployment.status === "live" && (
-              <MemoryUsage siteId={site.id} now={now} />
+      <div className="p-5">
+        <DeploymentSummary
+          preview={
+            showPreview && (
+              <SitePreview deployment={deployment} address={address} />
             )
           }
-        />
+        >
+          <DeploymentOutcome deployment={deployment} live={live} />
+          <DeploymentFacts
+            deployment={deployment}
+            address={address}
+            now={now}
+            memory={
+              deployment.status === "live" && (
+                <MemoryUsage siteId={site.id} now={now} />
+              )
+            }
+          />
+        </DeploymentSummary>
       </div>
       <div className="border-t p-5">
         <DeploymentTrack deployment={deployment} now={now} estimate={live} />

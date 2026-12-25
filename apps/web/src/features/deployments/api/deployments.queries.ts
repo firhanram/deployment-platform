@@ -3,6 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { isCapturing } from "@/features/previews/model/preview";
 import { type Deployment, isSiteBusy, latestBySite } from "../model/deployment";
 import {
   createDeployment,
@@ -12,9 +13,14 @@ import {
 } from "./deployments.api";
 
 // Polled quickly only while something is moving, so a finished page costs
-// little but still notices deployments started elsewhere.
-const refreshInterval = (deployments: Deployment[] | undefined) =>
-  deployments && isSiteBusy(deployments) ? 3_000 : 30_000;
+// little but still notices deployments started elsewhere. A picture is taken
+// by a cron that runs every minute, so waiting for one needs less haste.
+const refreshInterval = (deployments: Deployment[] | undefined) => {
+  if (!deployments) return 30_000;
+  if (isSiteBusy(deployments)) return 3_000;
+  if (deployments.some(isCapturing)) return 10_000;
+  return 30_000;
+};
 
 export const latestDeploymentsQueryOptions = queryOptions({
   queryKey: ["deployments", "latest"],
